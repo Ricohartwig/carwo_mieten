@@ -80,7 +80,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-full bg-carwo-bg">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-slate-900 px-4 py-6 text-white lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-slate-900 px-4 py-6 text-white print:hidden lg:flex">
         <div className="mb-8 px-2">
           <p className="font-[family-name:var(--font-syne)] text-2xl font-extrabold tracking-tight">
             Car<span className="text-amber-400">Wo</span>
@@ -90,8 +90,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         {nav}
       </aside>
 
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur lg:hidden">
+      <div className="lg:pl-64 print:pl-0">
+        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur print:hidden lg:hidden">
           <div className="flex min-h-14 items-center justify-between px-4">
             <p className="font-[family-name:var(--font-syne)] text-xl font-extrabold">
               Car<span className="text-amber-400">Wo</span>
@@ -112,7 +112,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           ) : null}
         </header>
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0">
           {children}
         </main>
       </div>

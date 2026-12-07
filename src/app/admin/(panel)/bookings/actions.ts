@@ -1,0 +1,222 @@
+"use server";
+
+import { requireAdminSession } from "@/lib/auth/require-admin";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { generateAccessCode } from "@/lib/utils/code-generator";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+export type BookingActionState = {
+  error?: string;
+  success?: string;
+  bookingId?: string;
+  accessCode?: string;
+  regenerated?: boolean;
+};
+
+function parseIsoDate(value: FormDataEntryValue | null): string | null {
+  const raw = String(value ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+  return raw;
+}
+
+async function assertUniqueBookingNumber(
+  bookingNumber: string,
+  excludeId?: string,
+): Promise<string | null> {
+  const supabase = createAdminClient();
+  let query = supabase
+    .from("bookings")
+    .select("id")
+    .eq("booking_number", bookingNumber)
+    .limit(1);
+
+  if (excludeId) {
+    query = query.neq("id", excludeId);
+  }
+
+  const { data, error } = await query.maybeSingle();
+  if (error && error.code !== "PGRST116") {
+    return `Prüfung der Buchungsnummer fehlgeschlagen: ${error.message}`;
+  }
+  if (data) {
+    return "Diese Buchungsnummer ist bereits vergeben. Bitte eine andere wählen.";
+  }
+  return null;
+}
+
+function buildPayload(formData: FormData) {
+  const customerName = String(formData.get("customer_name") ?? "").trim();
+  const bookingNumber = String(formData.get("booking_number") ?? "")
+    .trim()
+    .toUpperCase();
+  const vehicleId = String(formData.get("vehicle_id") ?? "").trim();
+  const startDate = parseIsoDate(formData.get("start_date"));
+  const endDate = parseIsoDate(formData.get("end_date"));
+  const adminNotes = String(formData.get("admin_notes") ?? "").trim() || null;
+
+  if (!customerName) {
+    return { error: "Mietername ist Pflicht." } as const;
+  }
+  if (!bookingNumber) {
+    return { error: "Buchungsnummer ist Pflicht." } as const;
+  }
+  if (!vehicleId) {
+    return { error: "Bitte ein Fahrzeug wählen." } as const;
+  }
+  if (!startDate || !endDate) {
+    return { error: "Start- und Enddatum müssen gültig sein (JJJJ-MM-TT)." } as const;
+  }
+  if (endDate < startDate) {
+    return { error: "Das Enddatum darf nicht vor dem Startdatum liegen." } as const;
+  }
+
+  return {
+    payload: {
+      customer_name: customerName,
+      booking_number: bookingNumber,
+      vehicle_id: vehicleId,
+      start_date: startDate,
+      end_date: endDate,
+      admin_notes: adminNotes,
+    },
+  } as const;
+}
+
+export async function createBookingAction(
+  _prev: BookingActionState,
+  formData: FormData,
+): Promise<BookingActionState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  const built = buildPayload(formData);
+  if ("error" in built) return { error: built.error };
+
+  const uniqueError = await assertUniqueBookingNumber(built.payload.booking_number);
+  if (uniqueError) return { error: uniqueError };
+
+  const accessCode = generateAccessCode();
+
+  try {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from("bookings")
+      .insert({
+        ...built.payload,
+        access_code: accessCode,
+      })
+      .select("id, access_code")
+      .single();
+
+    if (error) {
+      if (error.code === "23505") {
+        return {
+          error:
+            "Diese Buchungsnummer ist bereits vergeben. Bitte eine andere wählen.",
+        };
+      }
+      return { error: `Speichern fehlgeschlagen: ${error.message}` };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/bookings");
+    redirect(`/admin/bookings/${data.id}?created=1`);
+  } catch (err) {
+    if (err && typeof err === "object" && "digest" in err) throw err;
+    const message = err instanceof Error ? err.message : "Unbekannter Fehler";
+    return { error: message };
+  }
+}
+
+export async function updateBookingAction(
+  id: string,
+  _prev: BookingActionState,
+  formData: FormData,
+): Promise<BookingActionState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  const built = buildPayload(formData);
+  if ("error" in built) return { error: built.error };
+
+  const uniqueError = await assertUniqueBookingNumber(
+    built.payload.booking_number,
+    id,
+  );
+  if (uniqueError) return { error: uniqueError };
+
+  const regenerate = formData.get("regenerate_code") === "true";
+  const updatePayload: Record<string, unknown> = { ...built.payload };
+  let newCode: string | undefined;
+
+  if (regenerate) {
+    newCode = generateAccessCode();
+    updatePayload.access_code = newCode;
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase
+      .from("bookings")
+      .update(updatePayload)
+      .eq("id", id);
+
+    if (error) {
+      if (error.code === "23505") {
+        return {
+          error:
+            "Diese Buchungsnummer ist bereits vergeben. Bitte eine andere wählen.",
+        };
+      }
+      return { error: `Aktualisieren fehlgeschlagen: ${error.message}` };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/bookings");
+    revalidatePath(`/admin/bookings/${id}`);
+    revalidatePath(`/admin/print/${id}`);
+
+    return {
+      success: regenerate
+        ? "Vermietung gespeichert. Neuer Freischaltcode wurde erzeugt."
+        : "Vermietung erfolgreich gespeichert.",
+      bookingId: id,
+      accessCode: newCode,
+      regenerated: regenerate,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unbekannter Fehler";
+    return { error: message };
+  }
+}
+
+export async function deleteBookingAction(
+  id: string,
+): Promise<BookingActionState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase.from("bookings").delete().eq("id", id);
+    if (error) return { error: `Löschen fehlgeschlagen: ${error.message}` };
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/bookings");
+    redirect("/admin");
+  } catch (err) {
+    if (err && typeof err === "object" && "digest" in err) throw err;
+    const message = err instanceof Error ? err.message : "Unbekannter Fehler";
+    return { error: message };
+  }
+}
