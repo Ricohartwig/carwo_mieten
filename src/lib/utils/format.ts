@@ -1,3 +1,5 @@
+import type { InquiryStatus, InquiryType } from "@/types/database";
+
 const euroFormatter = new Intl.NumberFormat("de-DE", {
   style: "currency",
   currency: "EUR",
@@ -101,4 +103,43 @@ function parseIsoDate(value: string): Date | null {
   const [y, m, d] = value.split("-").map(Number);
   const date = new Date(y!, m! - 1, d!);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function inquiryTypeLabel(type: InquiryType): string {
+  switch (type) {
+    case "purchase":
+      return "Kaufanfrage";
+    case "extension":
+      return "Verlängerung";
+    default:
+      return type;
+  }
+}
+
+export function inquiryStatusLabel(status: InquiryStatus): string {
+  switch (status) {
+    case "neu":
+      return "Neu";
+    case "in_bearbeitung":
+      return "In Bearbeitung";
+    case "erledigt":
+      return "Erledigt";
+    default:
+      return status;
+  }
+}
+
+export function inquiryStatusTone(
+  status: InquiryStatus,
+): "warning" | "accent" | "success" | "neutral" {
+  switch (status) {
+    case "neu":
+      return "warning";
+    case "in_bearbeitung":
+      return "accent";
+    case "erledigt":
+      return "success";
+    default:
+      return "neutral";
+  }
 }

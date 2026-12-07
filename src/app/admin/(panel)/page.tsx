@@ -1,7 +1,13 @@
 import { BookingList } from "@/components/admin/BookingList";
 import { Card } from "@/components/ui/Card";
 import { getAdminKpis, listBookings } from "@/lib/admin/data";
-import { Caravan, ClipboardList, CalendarClock, Video } from "lucide-react";
+import {
+  Caravan,
+  ClipboardList,
+  CalendarClock,
+  MessageSquare,
+  Video,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -14,8 +20,8 @@ export const instant = false;
 
 function KpiSkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {Array.from({ length: 4 }).map((_, i) => (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {Array.from({ length: 5 }).map((_, i) => (
         <div
           key={i}
           className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white"
@@ -42,6 +48,17 @@ async function KpiGrid() {
       icon: CalendarClock,
     },
     {
+      label: "Offene Anfragen",
+      value: kpis.openInquiries,
+      href: "/admin/inquiries",
+      icon: MessageSquare,
+      highlight: kpis.newInquiries > 0,
+      hint:
+        kpis.newInquiries > 0
+          ? `${kpis.newInquiries} neu`
+          : undefined,
+    },
+    {
       label: "Fuhrpark gesamt",
       value: kpis.vehicleCount,
       href: "/admin/vehicles",
@@ -63,18 +80,27 @@ async function KpiGrid() {
           leere Werte. Bitte `.env.local` bzw. Vercel-Env setzen.
         </p>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
             <Link key={card.label} href={card.href} className="block">
-              <Card className="h-full transition-colors hover:border-amber-300">
+              <Card
+                className={`h-full transition-colors hover:border-amber-300 ${
+                  card.highlight ? "border-amber-300 ring-1 ring-amber-200" : ""
+                }`}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-sm font-medium text-slate-500">{card.label}</p>
                     <p className="mt-2 font-[family-name:var(--font-syne)] text-3xl font-bold tracking-tight">
                       {card.value}
                     </p>
+                    {card.hint ? (
+                      <p className="mt-1 text-xs font-semibold text-amber-700">
+                        {card.hint}
+                      </p>
+                    ) : null}
                   </div>
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-amber-400">
                     <Icon className="h-5 w-5" />

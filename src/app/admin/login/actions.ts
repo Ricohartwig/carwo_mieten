@@ -13,22 +13,34 @@ export type AdminLoginState = {
   error?: string;
 };
 
+function normalizeAdminEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
 export async function loginAdminAction(
   _prev: AdminLoginState,
   formData: FormData,
 ): Promise<AdminLoginState> {
+  const email = normalizeAdminEmail(String(formData.get("email") ?? ""));
   const password = String(formData.get("password") ?? "");
-  const expected = process.env.ADMIN_PASSWORD;
+  const expectedEmail = process.env.ADMIN_EMAIL
+    ? normalizeAdminEmail(process.env.ADMIN_EMAIL)
+    : "";
+  const expectedPassword = process.env.ADMIN_PASSWORD;
 
-  if (!expected || !process.env.SESSION_SECRET) {
+  if (!expectedEmail || !expectedPassword || !process.env.SESSION_SECRET) {
     return {
       error:
-        "Admin-Login ist nicht konfiguriert (ADMIN_PASSWORD / SESSION_SECRET fehlen).",
+        "Admin-Login ist nicht konfiguriert (ADMIN_EMAIL / ADMIN_PASSWORD / SESSION_SECRET fehlen).",
     };
   }
 
-  if (!password || !timingSafeEqualString(password, expected)) {
-    return { error: "Falsches Passwort. Bitte erneut versuchen." };
+  const emailOk = Boolean(email) && timingSafeEqualString(email, expectedEmail);
+  const passwordOk =
+    Boolean(password) && timingSafeEqualString(password, expectedPassword);
+
+  if (!emailOk || !passwordOk) {
+    return { error: "E-Mail oder Passwort ungültig. Bitte erneut versuchen." };
   }
 
   const token = await createAdminSessionToken();

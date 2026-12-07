@@ -32,7 +32,8 @@ export default function AdminLoginPage() {
             Mitarbeiter-Login
           </h1>
           <p className="mt-2 max-w-[36ch] text-sm leading-relaxed text-slate-300">
-            Geschützter Bereich für Fuhrpark, Videothek und Vermietungen.
+            Mit E-Mail und Passwort anmelden – Fuhrpark, Videothek, Vermietungen
+            und Kundenanfragen.
           </p>
         </div>
 
