@@ -1,4 +1,9 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  getBookingStatus,
+  todayIsoDate,
+  type BookingStatus,
+} from "@/lib/utils/format";
 import type { Booking, Inquiry, Vehicle, Video, VideoVehicle } from "@/types/database";
 import { connection } from "next/server";
 
@@ -16,6 +21,26 @@ async function requireAdmin() {
   }
   return createAdminClient();
 }
+
+export type BookingWithVehicle = Booking & {
+  vehicles: Pick<
+    Vehicle,
+    | "id"
+    | "name"
+    | "internal_number"
+    | "license_plate"
+    | "category"
+    | "length_cm"
+    | "width_cm"
+    | "height_cm"
+    | "sleeping_places"
+    | "main_image_url"
+  > | null;
+};
+
+export type BookingListItem = BookingWithVehicle & {
+  status: BookingStatus;
+};
 
 export async function listVehicles(): Promise<Vehicle[]> {
   const supabase = await requireAdmin();
@@ -93,6 +118,79 @@ export async function getVideo(id: string): Promise<VideoWithVehicles | null> {
   return (data as VideoWithVehicles | null) ?? null;
 }
 
+export async function listBookings(): Promise<BookingListItem[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(
+      "*, vehicles(id, name, internal_number, license_plate, category, length_cm, width_cm, height_cm, sleeping_places, main_image_url)",
+    )
+    .order("start_date", { ascending: false })
+    .order("booking_number", { ascending: false });
+
+  if (error) {
+    console.error("listBookings", error.message);
+    return [];
+  }
+
+  const today = todayIsoDate();
+  return ((data ?? []) as BookingWithVehicle[]).map((booking) => ({
+    ...booking,
+    status: getBookingStatus(booking.start_date, booking.end_date, today),
+  }));
+}
+
+export async function getBooking(id: string): Promise<BookingWithVehicle | null> {
+  const supabase = await requireAdmin();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(
+      "*, vehicles(id, name, internal_number, license_plate, category, length_cm, width_cm, height_cm, sleeping_places, main_image_url)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("getBooking", error.message);
+    return null;
+  }
+  return (data as BookingWithVehicle | null) ?? null;
+}
+
+/** Nächster Vorschlag im Format CW-YYYY-XXX basierend auf bestehenden Nummern. */
+export async function suggestNextBookingNumber(year?: number): Promise<string> {
+  const supabase = await requireAdmin();
+  // Nach connection() – aktuelles Jahr erst zur Request-Zeit lesen
+  const resolvedYear = year ?? new Date().getFullYear();
+  const prefix = `CW-${resolvedYear}-`;
+  if (!supabase) return `${prefix}001`;
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("booking_number")
+    .like("booking_number", `${prefix}%`);
+
+  if (error) {
+    console.error("suggestNextBookingNumber", error.message);
+    return `${prefix}001`;
+  }
+
+  let max = 0;
+  for (const row of data ?? []) {
+    const raw = String((row as { booking_number?: string }).booking_number ?? "");
+    const match = raw.match(new RegExp(`^CW-${resolvedYear}-(\\d+)$`, "i"));
+    if (!match) continue;
+    const n = Number.parseInt(match[1]!, 10);
+    if (Number.isFinite(n) && n > max) max = n;
+  }
+
+  return `${prefix}${String(max + 1).padStart(3, "0")}`;
+}
+
 export async function getAdminKpis() {
   const supabase = await requireAdmin();
   if (!supabase) {
@@ -100,14 +198,15 @@ export async function getAdminKpis() {
       vehicleCount: 0,
       videoCount: 0,
       activeBookings: 0,
+      plannedHandovers: 0,
       openInquiries: 0,
       configured: false,
     };
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIsoDate();
 
-  const [vehicles, videos, bookings, inquiries] = await Promise.all([
+  const [vehicles, videos, active, planned, inquiries] = await Promise.all([
     supabase.from("vehicles").select("id", { count: "exact", head: true }),
     supabase.from("videos").select("id", { count: "exact", head: true }),
     supabase
@@ -115,6 +214,10 @@ export async function getAdminKpis() {
       .select("id", { count: "exact", head: true })
       .lte("start_date", today)
       .gte("end_date", today),
+    supabase
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .gt("start_date", today),
     supabase
       .from("inquiries")
       .select("id", { count: "exact", head: true })
@@ -124,7 +227,8 @@ export async function getAdminKpis() {
   return {
     vehicleCount: vehicles.count ?? 0,
     videoCount: videos.count ?? 0,
-    activeBookings: bookings.count ?? 0,
+    activeBookings: active.count ?? 0,
+    plannedHandovers: planned.count ?? 0,
     openInquiries: inquiries.count ?? 0,
     configured: true,
   };

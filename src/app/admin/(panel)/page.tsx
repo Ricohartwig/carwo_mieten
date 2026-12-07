@@ -1,7 +1,7 @@
-import { Badge } from "@/components/ui/Badge";
-import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
-import { getAdminKpis } from "@/lib/admin/data";
-import { Caravan, ClipboardList, MessageSquare, Video } from "lucide-react";
+import { BookingList } from "@/components/admin/BookingList";
+import { Card } from "@/components/ui/Card";
+import { getAdminKpis, listBookings } from "@/lib/admin/data";
+import { Caravan, ClipboardList, CalendarClock, Video } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -30,28 +30,28 @@ async function KpiGrid() {
 
   const cards = [
     {
-      label: "Fahrzeuge",
-      value: kpis.vehicleCount,
-      href: "/admin/vehicles",
-      icon: Caravan,
-    },
-    {
-      label: "Videos",
-      value: kpis.videoCount,
-      href: "/admin/videos",
-      icon: Video,
-    },
-    {
-      label: "Aktive Vermietungen",
+      label: "Aktive heute",
       value: kpis.activeBookings,
       href: "/admin",
       icon: ClipboardList,
     },
     {
-      label: "Offene Anfragen",
-      value: kpis.openInquiries,
-      href: "/admin/inquiries",
-      icon: MessageSquare,
+      label: "Geplante Übergaben",
+      value: kpis.plannedHandovers,
+      href: "/admin",
+      icon: CalendarClock,
+    },
+    {
+      label: "Fuhrpark gesamt",
+      value: kpis.vehicleCount,
+      href: "/admin/vehicles",
+      icon: Caravan,
+    },
+    {
+      label: "Hinterlegte Videos",
+      value: kpis.videoCount,
+      href: "/admin/videos",
+      icon: Video,
     },
   ];
 
@@ -59,8 +59,8 @@ async function KpiGrid() {
     <>
       {!kpis.configured ? (
         <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Supabase-Umgebungsvariablen fehlen – Kennzahlen zeigen 0. Bitte
-          `.env.local` bzw. Vercel-Env setzen.
+          Supabase-Umgebungsvariablen fehlen – Kennzahlen und Buchungen zeigen
+          leere Werte. Bitte `.env.local` bzw. Vercel-Env setzen.
         </p>
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -89,18 +89,21 @@ async function KpiGrid() {
   );
 }
 
+async function BookingsSection() {
+  const bookings = await listBookings();
+  return <BookingList bookings={bookings} />;
+}
+
 export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
-            Vermietungen
-          </h1>
-          <Badge tone="warning">Schritt 3 folgt</Badge>
-        </div>
+        <h1 className="font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
+          Vermietungen
+        </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Überblick über Fuhrpark, Videos und aktuelle Vermietungen.
+          Cockpit für aktive und geplante Vermietungen, Freischaltcodes und
+          Zugangsblätter.
         </p>
       </div>
 
@@ -108,28 +111,13 @@ export default function AdminDashboardPage() {
         <KpiGrid />
       </Suspense>
 
-      <Card>
-        <CardTitle>Buchungsverwaltung</CardTitle>
-        <CardDescription>
-          Freischaltcodes, Buchungsübersicht und druckbare Übergabeseiten kommen
-          in Schritt 3. Bis dahin kannst du Fahrzeuge und die YouTube-Videothek
-          pflegen.
-        </CardDescription>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Link
-            href="/admin/vehicles"
-            className="inline-flex min-h-11 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white"
-          >
-            Zum Fuhrpark
-          </Link>
-          <Link
-            href="/admin/videos"
-            className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900"
-          >
-            Zur Videothek
-          </Link>
-        </div>
-      </Card>
+      <Suspense
+        fallback={
+          <div className="h-40 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+        }
+      >
+        <BookingsSection />
+      </Suspense>
     </div>
   );
 }

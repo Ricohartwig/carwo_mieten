@@ -10,13 +10,21 @@ const dateFormatter = new Intl.DateTimeFormat("de-DE", {
   year: "numeric",
 });
 
+export type BookingStatus = "Aktiv" | "Geplant" | "Beendet";
+
 export function formatEuro(value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return "–";
   return euroFormatter.format(value);
 }
 
+/** Deutsches Datum im Format DD.MM.YYYY */
 export function formatDateDe(value: string | Date | null | undefined): string {
   if (!value) return "–";
+  // Datum-only Strings (YYYY-MM-DD) ohne TZ-Verschiebung parsen
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [y, m, d] = value.split("-").map(Number);
+    return dateFormatter.format(new Date(y!, m! - 1, d!));
+  }
   const date = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return "–";
   return dateFormatter.format(date);
@@ -35,4 +43,62 @@ export function formatKg(value: number | null | undefined): string {
 export function formatLiters(value: number | null | undefined): string {
   if (value == null) return "–";
   return `${value} l`;
+}
+
+/** Heutiges Datum als YYYY-MM-DD (lokale Kalenderzeit). */
+export function todayIsoDate(now = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Buchungsstatus relativ zum heutigen Tag:
+ * Aktiv (inkl. Start-/Endtag), Geplant, Beendet.
+ */
+export function getBookingStatus(
+  startDate: string,
+  endDate: string,
+  today = todayIsoDate(),
+): BookingStatus {
+  if (endDate < today) return "Beendet";
+  if (startDate > today) return "Geplant";
+  return "Aktiv";
+}
+
+export function bookingStatusTone(
+  status: BookingStatus,
+): "success" | "accent" | "neutral" {
+  switch (status) {
+    case "Aktiv":
+      return "success";
+    case "Geplant":
+      return "accent";
+    default:
+      return "neutral";
+  }
+}
+
+/** Nächte zwischen Start- und Enddatum (inkl. Anreise-Tag-Differenz). */
+export function countNights(startDate: string, endDate: string): number {
+  const start = parseIsoDate(startDate);
+  const end = parseIsoDate(endDate);
+  if (!start || !end) return 0;
+  const ms = end.getTime() - start.getTime();
+  return Math.max(0, Math.round(ms / (1000 * 60 * 60 * 24)));
+}
+
+export function formatDateRangeDe(startDate: string, endDate: string): string {
+  const nights = countNights(startDate, endDate);
+  const nightsLabel =
+    nights === 1 ? "1 Nacht" : `${nights} Nächte`;
+  return `${formatDateDe(startDate)} – ${formatDateDe(endDate)} · ${nightsLabel}`;
+}
+
+function parseIsoDate(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(y!, m! - 1, d!);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
