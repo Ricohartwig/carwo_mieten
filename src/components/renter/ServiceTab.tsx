@@ -1,0 +1,575 @@
+"use client";
+
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
+import {
+  CHECKLISTS,
+  checklistStorageKey,
+  emptyChecklistState,
+  itemsForCategory,
+  parseChecklistState,
+  type ChecklistId,
+  type ChecklistStorageState,
+} from "@/lib/renter/checklists";
+import {
+  appleMapsDirectionsUrl,
+  CARWO_ADDRESS,
+  formatCoords,
+  getCarwoPhone,
+  googleMapsDirectionsUrl,
+  googleMapsSearchNearUrl,
+  mapsPinUrl,
+  normalizePhoneForLinks,
+  SERVICE_FAQS,
+  smsShareUrl,
+  whatsappShareUrl,
+} from "@/lib/renter/service";
+import { cn } from "@/lib/utils/cn";
+import type { VehicleCategory } from "@/types/database";
+import {
+  CheckSquare,
+  ChevronDown,
+  ClipboardList,
+  Copy,
+  Fuel,
+  LifeBuoy,
+  MapPin,
+  MessageCircle,
+  Navigation,
+  Phone,
+  PhoneCall,
+  RefreshCcw,
+  Share2,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+
+type SegmentId = "checklists" | "emergency" | "dresden";
+
+const SEGMENTS: Array<{ id: SegmentId; label: string; icon: typeof ClipboardList }> = [
+  { id: "checklists", label: "Checklisten", icon: ClipboardList },
+  { id: "emergency", label: "Notfall", icon: LifeBuoy },
+  { id: "dresden", label: "Dresden", icon: MapPin },
+];
+
+type Props = {
+  bookingNumber: string;
+  category: VehicleCategory;
+};
+
+export function ServiceTab({ bookingNumber, category }: Props) {
+  const [segment, setSegment] = useState<SegmentId>("checklists");
+
+  return (
+    <div className="space-y-4 pb-4">
+      <div>
+        <h1 className="font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
+          Service &amp; Hilfe
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Checklisten, Pannenhilfe mit GPS und Rückgabe-Guide für Dresden.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-slate-100/80 p-1">
+        {SEGMENTS.map((item) => {
+          const Icon = item.icon;
+          const active = segment === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setSegment(item.id)}
+              className={cn(
+                "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-semibold transition-colors",
+                active
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-500 hover:text-slate-800",
+              )}
+            >
+              <Icon
+                className={cn(
+                  "h-4 w-4",
+                  active ? "text-amber-500" : "text-slate-400",
+                )}
+              />
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {segment === "checklists" ? (
+        <ChecklistsSegment bookingNumber={bookingNumber} category={category} />
+      ) : null}
+      {segment === "emergency" ? <EmergencySegment /> : null}
+      {segment === "dresden" ? <DresdenSegment /> : null}
+    </div>
+  );
+}
+
+function ChecklistsSegment({
+  bookingNumber,
+  category,
+}: {
+  bookingNumber: string;
+  category: VehicleCategory;
+}) {
+  const storageKey = checklistStorageKey(bookingNumber);
+  const [state, setState] = useState<ChecklistStorageState>(emptyChecklistState);
+  const [hydrated, setHydrated] = useState(false);
+  const [openId, setOpenId] = useState<ChecklistId | null>("departure");
+
+  useEffect(() => {
+    const stored = parseChecklistState(
+      typeof window !== "undefined" ? window.localStorage.getItem(storageKey) : null,
+    );
+    setState(stored);
+    setHydrated(true);
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    window.localStorage.setItem(storageKey, JSON.stringify(state));
+  }, [hydrated, state, storageKey]);
+
+  const toggle = (checklistId: ChecklistId, itemId: string) => {
+    setState((prev) => {
+      const current = prev[checklistId][itemId] ?? false;
+      return {
+        ...prev,
+        [checklistId]: {
+          ...prev[checklistId],
+          [itemId]: !current,
+        },
+      };
+    });
+  };
+
+  const resetAll = () => {
+    setState(emptyChecklistState());
+    window.localStorage.removeItem(storageKey);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm text-slate-600">
+          Fortschritt wird lokal für Buchung{" "}
+          <span className="font-semibold text-slate-800">{bookingNumber}</span>{" "}
+          gespeichert.
+        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="md"
+          className="shrink-0 px-2"
+          onClick={resetAll}
+          aria-label="Checklisten zurücksetzen"
+        >
+          <RefreshCcw className="h-4 w-4" />
+          Reset
+        </Button>
+      </div>
+
+      {CHECKLISTS.map((checklist) => {
+        const items = itemsForCategory(checklist, category);
+        const checkedCount = items.filter(
+          (item) => state[checklist.id][item.id],
+        ).length;
+        const total = items.length;
+        const percent = total === 0 ? 0 : Math.round((checkedCount / total) * 100);
+        const open = openId === checklist.id;
+
+        return (
+          <div
+            key={checklist.id}
+            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+          >
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpenId(open ? null : checklist.id)}
+              className="flex w-full flex-col gap-2 px-4 py-3 text-left"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900">
+                    {checklist.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">{checklist.summary}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Badge tone={percent === 100 ? "success" : "accent"}>
+                    {checkedCount}/{total}
+                  </Badge>
+                  <ChevronDown
+                    className={cn(
+                      "h-5 w-5 text-slate-400 transition-transform",
+                      open && "rotate-180 text-amber-500",
+                    )}
+                  />
+                </div>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-amber-500 transition-[width] duration-300"
+                  style={{ width: `${percent}%` }}
+                />
+              </div>
+            </button>
+
+            {open ? (
+              <ul className="space-y-1 border-t border-slate-100 px-2 py-2">
+                {items.map((item) => {
+                  const checked = Boolean(state[checklist.id][item.id]);
+                  return (
+                    <li key={item.id}>
+                      <label
+                        className={cn(
+                          "flex min-h-12 cursor-pointer items-start gap-3 rounded-xl px-2 py-2",
+                          checked ? "bg-amber-50/70" : "hover:bg-slate-50",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggle(checklist.id, item.id)}
+                          className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-amber-500 focus:ring-amber-500"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={cn(
+                              "block text-sm leading-snug",
+                              checked
+                                ? "text-slate-500 line-through"
+                                : "font-medium text-slate-900",
+                            )}
+                          >
+                            {item.label}
+                          </span>
+                          {item.wohnwagenOnly ? (
+                            <span className="mt-1 inline-flex">
+                              <Badge tone="neutral">Wohnwagen</Badge>
+                            </span>
+                          ) : null}
+                        </span>
+                        {checked ? (
+                          <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                        ) : null}
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </div>
+        );
+      })}
+
+      <button
+        type="button"
+        onClick={resetAll}
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+      >
+        <Trash2 className="h-4 w-4" />
+        Alle Häkchen löschen
+      </button>
+    </div>
+  );
+}
+
+function EmergencySegment() {
+  const carwoPhone = getCarwoPhone();
+  const telHref = carwoPhone
+    ? `tel:${normalizePhoneForLinks(carwoPhone)}`
+    : null;
+
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [openFaq, setOpenFaq] = useState<string | null>(SERVICE_FAQS[0]?.id ?? null);
+
+  const locationText = useMemo(() => {
+    if (!coords) return null;
+    const pretty = formatCoords(coords.lat, coords.lng);
+    const pin = mapsPinUrl(coords.lat, coords.lng);
+    return `CarWo Panne – mein Standort: ${pretty}\n${pin}`;
+  }, [coords]);
+
+  const requestGps = () => {
+    setGeoError(null);
+    setCopied(false);
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoError("Standort ist auf diesem Gerät nicht verfügbar.");
+      return;
+    }
+    setGeoLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        });
+        setGeoLoading(false);
+      },
+      (err) => {
+        setGeoLoading(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          setGeoError("Standortzugriff verweigert. Bitte in den Browser-Einstellungen erlauben.");
+        } else if (err.code === err.TIMEOUT) {
+          setGeoError("Standort-Timeout – bitte erneut versuchen.");
+        } else {
+          setGeoError("Standort konnte nicht ermittelt werden.");
+        }
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  };
+
+  const copyLocation = async () => {
+    if (!locationText) return;
+    try {
+      await navigator.clipboard.writeText(locationText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setGeoError("Kopieren nicht möglich – Text manuell markieren.");
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card className="border-rose-200 bg-rose-50/60">
+        <CardTitle>Soforthilfe</CardTitle>
+        <CardDescription className="mt-1">
+          Bei akuter Gefahr zuerst den Notruf – danach CarWo informieren.
+        </CardDescription>
+        <div className="mt-4 grid gap-2">
+          <a
+            href="tel:112"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-base font-semibold text-white hover:bg-rose-500"
+          >
+            <PhoneCall className="h-5 w-5" />
+            Notruf 112
+          </a>
+          {telHref ? (
+            <a
+              href={telHref}
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-base font-semibold text-white hover:bg-slate-800"
+            >
+              <Phone className="h-5 w-5 text-amber-400" />
+              CarWo anrufen
+            </a>
+          ) : (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
+              CarWo-Telefonnummer fehlt – bitte{" "}
+              <code className="font-mono text-xs">NEXT_PUBLIC_CARWO_PHONE</code>{" "}
+              in Vercel setzen.
+            </p>
+          )}
+        </div>
+      </Card>
+
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="flex items-start gap-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <Navigation className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">GPS-Standort teilen</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Koordinaten ermitteln und per Kopieren, WhatsApp oder SMS senden.
+            </p>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full"
+          onClick={requestGps}
+          disabled={geoLoading}
+        >
+          <MapPin className="h-4 w-4" />
+          {geoLoading ? "Ermittle Standort…" : "Standort ermitteln"}
+        </Button>
+
+        {coords ? (
+          <div className="space-y-2 rounded-xl bg-slate-50 px-3 py-3">
+            <p className="font-mono text-sm font-semibold text-slate-900">
+              {formatCoords(coords.lat, coords.lng)}
+            </p>
+            <a
+              href={mapsPinUrl(coords.lat, coords.lng)}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-semibold text-amber-700 underline-offset-2 hover:underline"
+            >
+              In Google Maps öffnen
+            </a>
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => void copyLocation()}
+                className="inline-flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-800"
+              >
+                <Copy className="h-4 w-4 text-amber-500" />
+                {copied ? "Kopiert" : "Kopieren"}
+              </button>
+              <a
+                href={whatsappShareUrl(carwoPhone, locationText ?? "")}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-800"
+              >
+                <MessageCircle className="h-4 w-4 text-amber-500" />
+                WhatsApp
+              </a>
+              <a
+                href={smsShareUrl(carwoPhone, locationText ?? "")}
+                className="inline-flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-800"
+              >
+                <Share2 className="h-4 w-4 text-amber-500" />
+                SMS
+              </a>
+            </div>
+          </div>
+        ) : null}
+
+        {geoError ? (
+          <p className="text-sm text-rose-700" role="alert">
+            {geoError}
+          </p>
+        ) : null}
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
+          FAQ Pannenhilfe
+        </h2>
+        <div className="space-y-2">
+          {SERVICE_FAQS.map((faq) => {
+            const open = openFaq === faq.id;
+            return (
+              <div
+                key={faq.id}
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+              >
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setOpenFaq(open ? null : faq.id)}
+                  className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                >
+                  <span className="text-sm font-semibold text-slate-900">
+                    {faq.question}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "h-5 w-5 shrink-0 text-slate-400 transition-transform",
+                      open && "rotate-180 text-amber-500",
+                    )}
+                  />
+                </button>
+                {open ? (
+                  <p className="border-t border-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-700">
+                    {faq.answer}
+                  </p>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function DresdenSegment() {
+  const address = CARWO_ADDRESS.full;
+  const nearby = [
+    { id: "fuel", label: "Tanken", query: "Tankstelle", icon: Fuel },
+    { id: "waste", label: "Entsorgung", query: "Wohnmobil Entsorgung Station", icon: Trash2 },
+    { id: "gas", label: "Gasflasche", query: "Camping Gasflasche kaufen", icon: LifeBuoy },
+  ] as const;
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <div className="flex items-start gap-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <MapPin className="h-5 w-5" />
+          </span>
+          <div>
+            <CardTitle>Rückgabe bei CarWo</CardTitle>
+            <CardDescription className="mt-1">
+              {CARWO_ADDRESS.line1}
+              <br />
+              {CARWO_ADDRESS.line2}
+            </CardDescription>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <a
+            href={googleMapsDirectionsUrl(address)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            <Navigation className="h-4 w-4 text-amber-400" />
+            Google Maps
+          </a>
+          <a
+            href={appleMapsDirectionsUrl(address)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+          >
+            <Navigation className="h-4 w-4 text-amber-500" />
+            Apple Maps
+          </a>
+        </div>
+      </Card>
+
+      <section>
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
+          Umkreis Dresden
+        </h2>
+        <p className="mb-3 text-sm text-slate-600">
+          Schnellsuche in der Nähe von {CARWO_ADDRESS.line1}.
+        </p>
+        <div className="grid gap-2">
+          {nearby.map((item) => {
+            const Icon = item.icon;
+            return (
+              <a
+                key={item.id}
+                href={googleMapsSearchNearUrl(item.query, address)}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 shadow-sm hover:border-amber-300"
+              >
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="flex-1 text-sm font-semibold text-slate-900">
+                  {item.label}
+                </span>
+                <span className="text-xs font-semibold text-amber-700">Öffnen</span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+        Vor der Rückfahrt die Checkliste „Vor Rückgabe“ abhaken – so vermeidest du
+        Wartezeit bei der Übergabe.
+      </div>
+    </div>
+  );
+}

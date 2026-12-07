@@ -2,6 +2,7 @@
 
 import { logoutRenterAction } from "@/app/login/actions";
 import { FloorplanLightbox } from "@/components/renter/FloorplanLightbox";
+import { ServiceTab } from "@/components/renter/ServiceTab";
 import { TipsTab } from "@/components/renter/TipsTab";
 import { VideoPlayerModal } from "@/components/renter/VideoPlayerModal";
 import { Badge } from "@/components/ui/Badge";
@@ -38,13 +39,12 @@ const TABS: Array<{
   id: TabId;
   label: string;
   icon: typeof Home;
-  placeholder?: boolean;
 }> = [
   { id: "start", label: "Start", icon: Home },
   { id: "videos", label: "Videos", icon: Video },
   { id: "vehicle", label: "Fahrzeug", icon: Caravan },
   { id: "tips", label: "Tipps", icon: Sparkles },
-  { id: "service", label: "Service", icon: Wrench, placeholder: true },
+  { id: "service", label: "Service", icon: Wrench },
 ];
 
 function scopeTone(
@@ -165,9 +165,9 @@ export function RenterDashboard({ data }: { data: RenterDashboardData }) {
         {tab === "tips" ? <TipsTab data={data} /> : null}
 
         {tab === "service" ? (
-          <PlaceholderTab
-            title="Service & Hilfe"
-            body="Checklisten, Pannenhilfe und Rückgabe-Guide kommen in einem späteren Schritt."
+          <ServiceTab
+            bookingNumber={booking.booking_number}
+            category={vehicle.category}
           />
         ) : null}
       </main>
@@ -312,9 +312,8 @@ function StartTab({
           <QuickTile
             icon={Wrench}
             title="Service"
-            subtitle="Bald verfügbar"
+            subtitle="Checklisten, Panne, Dresden"
             onClick={onOpenService}
-            muted
           />
         </div>
       </section>
@@ -582,18 +581,6 @@ function VehicleTab({
         </section>
       ) : null}
     </div>
-  );
-}
-
-function PlaceholderTab({ title, body }: { title: string; body: string }) {
-  return (
-    <Card className="mt-2">
-      <div className="mb-2 flex items-center gap-2">
-        <CardTitle>{title}</CardTitle>
-        <Badge tone="neutral">Bald</Badge>
-      </div>
-      <CardDescription>{body}</CardDescription>
-    </Card>
   );
 }
 

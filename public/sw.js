@@ -1,8 +1,21 @@
-/* CarWo Mieter-App – leichtgewichtiger Service Worker (App-Shell + Offline-Fallback) */
-const CACHE_NAME = "carwo-shell-v1";
-const OFFLINE_URL = "/offline.html";
+/* CarWo Mieter-App – Service Worker
+ * Navigations: Network-First (+ Offline-Fallback)
+ * Statische Assets: Cache-First
+ * YouTube & Supabase: Bypass (kein Cache)
+ */
+const CACHE_NAME = "carwo-shell-v2";
+const OFFLINE_URL = "/offline";
 
-const PRECACHE_URLS = ["/", "/login", "/dashboard", "/offline.html", "/manifest.webmanifest"];
+const PRECACHE_URLS = [
+  "/",
+  "/login",
+  "/dashboard",
+  "/offline",
+  "/manifest.webmanifest",
+  "/icon-192x192.png",
+  "/icon-512x512.png",
+  "/apple-touch-icon.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -30,13 +43,26 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-function isYouTubeRequest(url) {
-  return (
-    url.hostname.includes("youtube.com") ||
-    url.hostname.includes("youtu.be") ||
-    url.hostname.includes("ytimg.com") ||
-    url.hostname.includes("googlevideo.com")
-  );
+function shouldBypass(url) {
+  const host = url.hostname;
+  if (
+    host.includes("youtube.com") ||
+    host.includes("youtu.be") ||
+    host.includes("ytimg.com") ||
+    host.includes("googlevideo.com")
+  ) {
+    return true;
+  }
+  if (host.includes("supabase.co") || host.includes("supabase.in")) {
+    return true;
+  }
+  return false;
+}
+
+function isNavigationRequest(request) {
+  if (request.mode === "navigate") return true;
+  const accept = request.headers.get("accept") || "";
+  return accept.includes("text/html");
 }
 
 self.addEventListener("fetch", (event) => {
@@ -45,18 +71,21 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // YouTube-Streams und -Assets nie cachen / blockieren
-  if (isYouTubeRequest(url)) return;
+  // Externe Streams / API nie vom SW abfangen
+  if (shouldBypass(url)) return;
 
-  // Nur same-origin navigations & assets
+  // Nur same-origin
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === "navigate") {
+  // HTML / Navigations: Network-First
+  if (isNavigationRequest(request)) {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
         .catch(async () => {
@@ -67,9 +96,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Statische Assets: Cache-First
   event.respondWith(
     caches.match(request).then((cached) => {
-      const network = fetch(request)
+      if (cached) return cached;
+
+      return fetch(request)
         .then((response) => {
           if (response && response.status === 200 && response.type === "basic") {
             const copy = response.clone();
@@ -77,8 +109,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cached);
-      return cached || network;
+        .catch(() => caches.match(OFFLINE_URL));
     }),
   );
 });
