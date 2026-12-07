@@ -1,0 +1,121 @@
+"use client";
+
+import { logoutAdminAction } from "@/app/admin/login/actions";
+import { cn } from "@/lib/utils/cn";
+import {
+  Caravan,
+  ExternalLink,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Video,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+
+const NAV_ITEMS = [
+  { href: "/admin", label: "Vermietungen", icon: LayoutDashboard, exact: true },
+  { href: "/admin/vehicles", label: "Fuhrpark (Fahrzeuge)", icon: Caravan },
+  { href: "/admin/videos", label: "YouTube-Videothek", icon: Video },
+  { href: "/admin/inquiries", label: "Kundenanfragen", icon: MessageSquare },
+] as const;
+
+function isActive(pathname: string, href: string, exact?: boolean) {
+  if (exact) return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function AdminShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  const nav = (
+    <nav className="flex flex-col gap-1">
+      {NAV_ITEMS.map((item) => {
+        const active = isActive(pathname, item.href, "exact" in item ? item.exact : false);
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={() => setOpen(false)}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
+              active
+                ? "bg-amber-500 text-slate-900"
+                : "text-slate-300 hover:bg-white/10 hover:text-white",
+            )}
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            {item.label}
+          </Link>
+        );
+      })}
+
+      <div className="my-3 h-px bg-white/10" />
+
+      <Link
+        href="/login"
+        onClick={() => setOpen(false)}
+        className="inline-flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
+      >
+        <ExternalLink className="h-4 w-4 shrink-0" />
+        Zur Mieter-Ansicht
+      </Link>
+
+      <form action={logoutAdminAction}>
+        <button
+          type="submit"
+          className="inline-flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          Abmelden
+        </button>
+      </form>
+    </nav>
+  );
+
+  return (
+    <div className="min-h-full bg-carwo-bg">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-slate-900 px-4 py-6 text-white lg:flex">
+        <div className="mb-8 px-2">
+          <p className="font-[family-name:var(--font-syne)] text-2xl font-extrabold tracking-tight">
+            Car<span className="text-amber-400">Wo</span>
+          </p>
+          <p className="mt-1 text-xs font-medium text-slate-400">Admin · Dresden</p>
+        </div>
+        {nav}
+      </aside>
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur lg:hidden">
+          <div className="flex min-h-14 items-center justify-between px-4">
+            <p className="font-[family-name:var(--font-syne)] text-xl font-extrabold">
+              Car<span className="text-amber-400">Wo</span>
+            </p>
+            <button
+              type="button"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200"
+              aria-label={open ? "Menü schließen" : "Menü öffnen"}
+              onClick={() => setOpen((v) => !v)}
+            >
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+          {open ? (
+            <div className="border-t border-slate-800 bg-slate-900 px-4 py-4 text-white">
+              {nav}
+            </div>
+          ) : null}
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
