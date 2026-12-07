@@ -1,7 +1,7 @@
-import { Badge } from "@/components/ui/Badge";
+import { RenterLoginForm } from "@/components/renter/RenterLoginForm";
+import { InstallPwaBanner } from "@/components/pwa/InstallPwaBanner";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -9,6 +9,8 @@ import { Suspense } from "react";
 export const metadata: Metadata = {
   title: "Mieter-Login",
 };
+
+export const instant = false;
 
 async function LoginForm({
   searchParams,
@@ -20,40 +22,15 @@ async function LoginForm({
 
   return (
     <Card className="mt-8">
-      <div className="mb-4 flex items-center gap-2">
-        <CardTitle>Zugang zur Vermietung</CardTitle>
-        <Badge tone="accent">Platzhalter</Badge>
-      </div>
+      <CardTitle>Zugang zur Vermietung</CardTitle>
       <CardDescription>
-        Beispiel: Buchung <code className="font-semibold">CW-2026-101</code>,
-        Code <code className="font-semibold">CARWO6</code>
+        Melde dich mit der Buchungsnummer und dem Freischaltcode von deinem
+        Übergabeblatt an.
       </CardDescription>
 
-      <form className="mt-5 space-y-4" action="#" method="post">
-        <Input
-          name="booking"
-          label="Buchungsnummer"
-          placeholder="CW-2026-101"
-          defaultValue={bookingParam}
-          autoComplete="username"
-          disabled
-        />
-        <Input
-          name="accessCode"
-          label="Freischaltcode"
-          placeholder="6-stelliger Code"
-          inputMode="text"
-          autoComplete="current-password"
-          disabled
-        />
-        <button
-          type="button"
-          disabled
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-slate-900 px-5 text-base font-semibold text-white opacity-60"
-        >
-          Anmelden (kommt in Schritt 4)
-        </button>
-      </form>
+      <div className="mt-5">
+        <RenterLoginForm defaultBooking={bookingParam} />
+      </div>
     </Card>
   );
 }
@@ -86,14 +63,27 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           Mieter-Login
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600">
-          Melde dich mit Buchungsnummer und Freischaltcode an. (Login-Logik folgt
-          in einem späteren Schritt.)
+          Buchungsnummer und Freischaltcode findest du auf dem Übergabeblatt
+          bzw. im QR-Code von CarWo Dresden.
         </p>
       </div>
 
       <Suspense fallback={<LoginFormFallback />}>
         <LoginForm searchParams={searchParams} />
       </Suspense>
+
+      <div className="mt-5 flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+        <FileText className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+        <p>
+          Kein Code zur Hand? Schau auf dem{" "}
+          <strong className="font-semibold text-slate-800">Übergabeblatt</strong>{" "}
+          nach – dort stehen Buchungsnummer, Freischaltcode und der QR-Link.
+        </p>
+      </div>
+
+      <div className="mt-6">
+        <InstallPwaBanner />
+      </div>
     </div>
   );
 }

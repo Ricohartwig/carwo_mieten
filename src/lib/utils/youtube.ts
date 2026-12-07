@@ -51,7 +51,7 @@ export function extractYouTubeId(urlOrId: string): string | null {
 }
 
 export function youtubeEmbedUrl(youtubeId: string): string {
-  return `https://www.youtube.com/embed/${youtubeId}`;
+  return `https://www.youtube-nocookie.com/embed/${youtubeId}`;
 }
 
 export function youtubeThumbnailUrl(youtubeId: string): string {

@@ -1,42 +1,42 @@
-import { Badge } from "@/components/ui/Badge";
-import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
+import { RenterDashboard } from "@/components/renter/RenterDashboard";
+import { getRenterDashboardData } from "@/lib/data/renter";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
+export const instant = false;
+
+function DashboardFallback() {
+  return (
+    <div className="mx-auto flex min-h-full w-full max-w-lg flex-1 flex-col px-4 py-8">
+      <div className="h-8 w-28 animate-pulse rounded-lg bg-slate-200" />
+      <div className="mt-4 h-4 w-48 animate-pulse rounded bg-slate-200" />
+      <div className="mt-6 aspect-[16/10] animate-pulse rounded-2xl bg-slate-200" />
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-20 animate-pulse rounded-2xl bg-slate-200" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+async function DashboardContent() {
+  const data = await getRenterDashboardData();
+  if (!data) {
+    redirect("/login");
+  }
+  return <RenterDashboard data={data} />;
+}
+
 export default function DashboardPage() {
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-lg flex-1 flex-col px-5 py-8">
-      <p className="font-[family-name:var(--font-syne)] text-2xl font-extrabold tracking-tight">
-        Car<span className="text-amber-500">Wo</span>
-      </p>
-      <div className="mt-4 flex items-center gap-2">
-        <h1 className="font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
-          Mieter-Dashboard
-        </h1>
-        <Badge tone="neutral">Platzhalter</Badge>
-      </div>
-      <p className="mt-2 text-sm leading-relaxed text-slate-600">
-        Hier erscheinen später Videos, Technikdaten, Checklisten und Service für
-        dein Mietfahrzeug.
-      </p>
-
-      <Card className="mt-8">
-        <CardTitle>Noch nicht freigeschaltet</CardTitle>
-        <CardDescription>
-          Melde dich über den Mieter-Login an, sobald die Session-Auth
-          implementiert ist.
-        </CardDescription>
-        <Link
-          href="/login"
-          className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-900 hover:bg-amber-400"
-        >
-          Zum Login
-        </Link>
-      </Card>
-    </div>
+    <Suspense fallback={<DashboardFallback />}>
+      <DashboardContent />
+    </Suspense>
   );
 }
