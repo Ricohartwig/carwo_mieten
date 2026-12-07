@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  --carwo-ink: #0f172a;
+  --carwo-amber: #f59e0b;
+  --carwo-bg: #f8fafc;
+  --carwo-card: #ffffff;
+  --carwo-border: #e2e8f0;
+  --background: var(--carwo-bg);
+  --foreground: var(--carwo-ink);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-carwo-ink: var(--carwo-ink);
+  --color-carwo-amber: var(--carwo-amber);
+  --color-carwo-bg: var(--carwo-bg);
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-syne);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-figtree), ui-sans-serif, sans-serif;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--carwo-amber) 35%, white);
+  color: var(--carwo-ink);
+}
+
+@keyframes carwo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes carwo-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes carwo-drift {
+  from {
+    transform: translateX(-2%);
+  }
+  to {
+    transform: translateX(2%);
+  }
+}
+
+.carwo-rise {
+  animation: carwo-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.carwo-rise-delay {
+  animation: carwo-rise 800ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.carwo-glow {
+  animation: carwo-glow 5s ease-in-out infinite;
+}
+
+.carwo-drift {
+  animation: carwo-drift 12s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carwo-rise,
+  .carwo-rise-delay,
+  .carwo-glow,
+  .carwo-drift {
+    animation: none !important;
+  }
+}
