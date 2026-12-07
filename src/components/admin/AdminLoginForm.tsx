@@ -16,9 +16,19 @@ export function AdminLoginForm() {
   return (
     <form action={formAction} className="space-y-4">
       <Input
+        name="email"
+        type="email"
+        label="E-Mail"
+        placeholder="service@carwo.de"
+        autoComplete="username"
+        inputMode="email"
+        required
+        disabled={isPending}
+      />
+      <Input
         name="password"
         type="password"
-        label="Admin-Passwort"
+        label="Passwort"
         placeholder="••••••••"
         autoComplete="current-password"
         required

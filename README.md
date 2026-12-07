@@ -28,7 +28,8 @@ npm run dev
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase-Projekt-URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Anon/Public Key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service Role (nur Server) |
-| `ADMIN_PASSWORD` | Admin-Bereich |
+| `ADMIN_EMAIL` | Admin-Login (E-Mail, case-insensitive) |
+| `ADMIN_PASSWORD` | Admin-Login (Passwort) |
 | `SESSION_SECRET` | Session-Cookies |
 
 ## Scripts

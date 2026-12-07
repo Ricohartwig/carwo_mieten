@@ -2,6 +2,7 @@
 
 import { logoutRenterAction } from "@/app/login/actions";
 import { FloorplanLightbox } from "@/components/renter/FloorplanLightbox";
+import { TipsTab } from "@/components/renter/TipsTab";
 import { VideoPlayerModal } from "@/components/renter/VideoPlayerModal";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
@@ -42,7 +43,7 @@ const TABS: Array<{
   { id: "start", label: "Start", icon: Home },
   { id: "videos", label: "Videos", icon: Video },
   { id: "vehicle", label: "Fahrzeug", icon: Caravan },
-  { id: "tips", label: "Tipps", icon: Sparkles, placeholder: true },
+  { id: "tips", label: "Tipps", icon: Sparkles },
   { id: "service", label: "Service", icon: Wrench, placeholder: true },
 ];
 
@@ -161,12 +162,7 @@ export function RenterDashboard({ data }: { data: RenterDashboardData }) {
           />
         ) : null}
 
-        {tab === "tips" ? (
-          <PlaceholderTab
-            title="Vermietungstipps"
-            body="Beladung, Gas, Markise, Strom und weitere Tipps folgen im nächsten Schritt."
-          />
-        ) : null}
+        {tab === "tips" ? <TipsTab data={data} /> : null}
 
         {tab === "service" ? (
           <PlaceholderTab
@@ -309,10 +305,9 @@ function StartTab({
           />
           <QuickTile
             icon={Sparkles}
-            title="Tipps"
-            subtitle="Bald verfügbar"
+            title="Tipps & Kauf"
+            subtitle="Praxis, Kauf, Verlängerung"
             onClick={onOpenTips}
-            muted
           />
           <QuickTile
             icon={Wrench}

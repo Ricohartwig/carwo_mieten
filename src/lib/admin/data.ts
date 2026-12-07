@@ -200,29 +200,35 @@ export async function getAdminKpis() {
       activeBookings: 0,
       plannedHandovers: 0,
       openInquiries: 0,
+      newInquiries: 0,
       configured: false,
     };
   }
 
   const today = todayIsoDate();
 
-  const [vehicles, videos, active, planned, inquiries] = await Promise.all([
-    supabase.from("vehicles").select("id", { count: "exact", head: true }),
-    supabase.from("videos").select("id", { count: "exact", head: true }),
-    supabase
-      .from("bookings")
-      .select("id", { count: "exact", head: true })
-      .lte("start_date", today)
-      .gte("end_date", today),
-    supabase
-      .from("bookings")
-      .select("id", { count: "exact", head: true })
-      .gt("start_date", today),
-    supabase
-      .from("inquiries")
-      .select("id", { count: "exact", head: true })
-      .neq("status", "erledigt"),
-  ]);
+  const [vehicles, videos, active, planned, inquiries, newInquiries] =
+    await Promise.all([
+      supabase.from("vehicles").select("id", { count: "exact", head: true }),
+      supabase.from("videos").select("id", { count: "exact", head: true }),
+      supabase
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .lte("start_date", today)
+        .gte("end_date", today),
+      supabase
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .gt("start_date", today),
+      supabase
+        .from("inquiries")
+        .select("id", { count: "exact", head: true })
+        .neq("status", "erledigt"),
+      supabase
+        .from("inquiries")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "neu"),
+    ]);
 
   return {
     vehicleCount: vehicles.count ?? 0,
@@ -230,8 +236,54 @@ export async function getAdminKpis() {
     activeBookings: active.count ?? 0,
     plannedHandovers: planned.count ?? 0,
     openInquiries: inquiries.count ?? 0,
+    newInquiries: newInquiries.count ?? 0,
     configured: true,
   };
+}
+
+export type InquiryWithRelations = Inquiry & {
+  bookings: Pick<
+    Booking,
+    "id" | "booking_number" | "customer_name" | "start_date" | "end_date"
+  > | null;
+  vehicles: Pick<
+    Vehicle,
+    "id" | "name" | "internal_number" | "license_plate" | "category"
+  > | null;
+};
+
+export async function listInquiries(): Promise<InquiryWithRelations[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("inquiries")
+    .select(
+      "*, bookings(id, booking_number, customer_name, start_date, end_date), vehicles(id, name, internal_number, license_plate, category)",
+    )
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("listInquiries", error.message);
+    return [];
+  }
+  return (data ?? []) as InquiryWithRelations[];
+}
+
+export async function countNewInquiries(): Promise<number> {
+  const supabase = await requireAdmin();
+  if (!supabase) return 0;
+
+  const { count, error } = await supabase
+    .from("inquiries")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "neu");
+
+  if (error) {
+    console.error("countNewInquiries", error.message);
+    return 0;
+  }
+  return count ?? 0;
 }
 
 export type { Booking, Inquiry };

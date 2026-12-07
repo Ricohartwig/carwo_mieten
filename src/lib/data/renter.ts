@@ -7,7 +7,13 @@ import {
   getBookingStatus,
   type BookingStatus,
 } from "@/lib/utils/format";
-import type { Booking, Vehicle, Video, VideoScopeType } from "@/types/database";
+import type {
+  Booking,
+  Inquiry,
+  Vehicle,
+  Video,
+  VideoScopeType,
+} from "@/types/database";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 
@@ -27,6 +33,7 @@ export type RenterDashboardData = {
   vehicle: Vehicle;
   status: BookingStatus;
   videos: RenterVideo[];
+  inquiries: Inquiry[];
 };
 
 function originLabel(scope: VideoScopeType, category: string): string {
@@ -90,20 +97,31 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
 
   const vehicle = vehicleRow as Vehicle;
 
-  const [{ data: allVideos, error: videosError }, { data: vehicleLinks, error: linksError }] =
-    await Promise.all([
-      supabase.from("videos").select("*"),
-      supabase
-        .from("video_vehicles")
-        .select("video_id")
-        .eq("vehicle_id", vehicle.id),
-    ]);
+  const [
+    { data: allVideos, error: videosError },
+    { data: vehicleLinks, error: linksError },
+    { data: inquiryRows, error: inquiriesError },
+  ] = await Promise.all([
+    supabase.from("videos").select("*"),
+    supabase
+      .from("video_vehicles")
+      .select("video_id")
+      .eq("vehicle_id", vehicle.id),
+    supabase
+      .from("inquiries")
+      .select("*")
+      .eq("booking_id", booking.id)
+      .order("created_at", { ascending: false }),
+  ]);
 
   if (videosError) {
     console.error("getRenterDashboardData videos", videosError.message);
   }
   if (linksError) {
     console.error("getRenterDashboardData video_vehicles", linksError.message);
+  }
+  if (inquiriesError) {
+    console.error("getRenterDashboardData inquiries", inquiriesError.message);
   }
 
   const linkedVideoIds = new Set(
@@ -142,5 +160,6 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     vehicle,
     status: getBookingStatus(booking.start_date, booking.end_date),
     videos,
+    inquiries: (inquiryRows ?? []) as Inquiry[],
   };
 }

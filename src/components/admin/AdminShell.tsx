@@ -28,7 +28,13 @@ function isActive(pathname: string, href: string, exact?: boolean) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({
+  children,
+  newInquiryCount = 0,
+}: {
+  children: React.ReactNode;
+  newInquiryCount?: number;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -37,6 +43,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       {NAV_ITEMS.map((item) => {
         const active = isActive(pathname, item.href, "exact" in item ? item.exact : false);
         const Icon = item.icon;
+        const showBadge =
+          item.href === "/admin/inquiries" && newInquiryCount > 0;
         return (
           <Link
             key={item.href}
@@ -50,7 +58,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             )}
           >
             <Icon className="h-4 w-4 shrink-0" />
-            {item.label}
+            <span className="flex-1">{item.label}</span>
+            {showBadge ? (
+              <span
+                className={cn(
+                  "inline-flex min-h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold",
+                  active
+                    ? "bg-slate-900 text-amber-300"
+                    : "bg-amber-500 text-slate-900",
+                )}
+                aria-label={`${newInquiryCount} neue Anfragen`}
+              >
+                {newInquiryCount > 99 ? "99+" : newInquiryCount}
+              </span>
+            ) : null}
           </Link>
         );
       })}
@@ -93,9 +114,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="lg:pl-64 print:pl-0">
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur print:hidden lg:hidden">
           <div className="flex min-h-14 items-center justify-between px-4">
-            <p className="font-[family-name:var(--font-syne)] text-xl font-extrabold">
-              Car<span className="text-amber-400">Wo</span>
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="font-[family-name:var(--font-syne)] text-xl font-extrabold">
+                Car<span className="text-amber-400">Wo</span>
+              </p>
+              {newInquiryCount > 0 ? (
+                <span className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-slate-900">
+                  {newInquiryCount > 99 ? "99+" : newInquiryCount}
+                </span>
+              ) : null}
+            </div>
             <button
               type="button"
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200"
