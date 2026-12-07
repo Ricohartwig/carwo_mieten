@@ -1,0 +1,288 @@
+-- CarWo Mieter-App – Schema + Seeds
+-- Im Supabase SQL-Editor ausführen (einmalig / bei Reset).
+
+create extension if not exists "pgcrypto";
+
+-- ---------------------------------------------------------------------------
+-- vehicles
+-- ---------------------------------------------------------------------------
+create table if not exists public.vehicles (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  internal_number text,
+  license_plate text,
+  category text not null
+    check (category in ('Wohnwagen', 'Teilintegrierter', 'Kastenwagen', 'Vollintegrierter', 'Alkoven')),
+  description text,
+  length_cm int,
+  width_cm int,
+  height_cm int,
+  max_weight_kg int,
+  payload_kg int,
+  sleeping_places int,
+  seats_with_belt int,
+  fresh_water_l int,
+  waste_water_l int,
+  heating_type text,
+  transmission text,
+  required_license text,
+  equipment_highlights text[] default '{}',
+  main_image_url text,
+  floorplan_urls text[] default '{}',
+  is_for_sale boolean not null default true,
+  sale_price numeric(10, 2),
+  sale_note text,
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- videos
+-- ---------------------------------------------------------------------------
+create table if not exists public.videos (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text,
+  topic text not null,
+  youtube_url text not null,
+  youtube_id text not null,
+  scope_type text not null default 'global'
+    check (scope_type in ('global', 'category', 'vehicle')),
+  target_categories text[] not null default '{}',
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- video_vehicles (Junction)
+-- ---------------------------------------------------------------------------
+create table if not exists public.video_vehicles (
+  video_id uuid not null references public.videos (id) on delete cascade,
+  vehicle_id uuid not null references public.vehicles (id) on delete cascade,
+  primary key (video_id, vehicle_id)
+);
+
+-- ---------------------------------------------------------------------------
+-- bookings
+-- ---------------------------------------------------------------------------
+create table if not exists public.bookings (
+  id uuid primary key default gen_random_uuid(),
+  booking_number text not null unique,
+  customer_name text not null,
+  vehicle_id uuid not null references public.vehicles (id) on delete restrict,
+  start_date date not null,
+  end_date date not null,
+  access_code text not null,
+  admin_notes text,
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- inquiries (Kauf- & Verlängerungsanfragen)
+-- ---------------------------------------------------------------------------
+create table if not exists public.inquiries (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null references public.bookings (id) on delete cascade,
+  vehicle_id uuid not null references public.vehicles (id) on delete cascade,
+  inquiry_type text not null check (inquiry_type in ('purchase', 'extension')),
+  desired_end_date date,
+  customer_phone text,
+  customer_email text,
+  message text,
+  status text not null default 'neu'
+    check (status in ('neu', 'in_bearbeitung', 'erledigt')),
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- Indizes
+-- ---------------------------------------------------------------------------
+create index if not exists bookings_booking_number_idx on public.bookings (booking_number);
+create index if not exists videos_scope_type_idx on public.videos (scope_type);
+create index if not exists inquiries_status_idx on public.inquiries (status);
+
+-- ---------------------------------------------------------------------------
+-- Storage-Bucket für Fahrzeugfotos & Grundrisse
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'carwo-assets',
+  'carwo-assets',
+  true,
+  10485760,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+)
+on conflict (id) do update
+set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- Öffentliche Lese-Policy für Assets (idempotent)
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'Public read carwo-assets'
+  ) then
+    create policy "Public read carwo-assets"
+      on storage.objects
+      for select
+      using (bucket_id = 'carwo-assets');
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'storage'
+      and tablename = 'objects'
+      and policyname = 'Authenticated write carwo-assets'
+  ) then
+    create policy "Authenticated write carwo-assets"
+      on storage.objects
+      for all
+      using (bucket_id = 'carwo-assets')
+      with check (bucket_id = 'carwo-assets');
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Seed-Daten (feste UUIDs für reproduzierbare Tests)
+-- ---------------------------------------------------------------------------
+insert into public.vehicles (
+  id, name, internal_number, license_plate, category, description,
+  length_cm, width_cm, height_cm, max_weight_kg, payload_kg,
+  sleeping_places, seats_with_belt, fresh_water_l, waste_water_l,
+  heating_type, transmission, required_license, equipment_highlights,
+  main_image_url, floorplan_urls, is_for_sale, sale_price, sale_note
+) values
+(
+  '11111111-1111-1111-1111-111111111101',
+  'Challenger 260 Graphite Edition',
+  'CW-01',
+  'DD-CW 260',
+  'Teilintegrierter',
+  'Kompakter Teilintegrierter mit Hubbett, großer Garage und Diesel-Standheizung – ideal für Paare und kleine Familien.',
+  699, 232, 289, 3500, 620,
+  4, 4, 120, 100,
+  'Diesel-Standheizung Truma Combi 4D',
+  'Automatik',
+  'Klasse B (bis 3,5t)',
+  array['Markise', 'Fahrradträger', 'Rückfahrkamera', 'Solar', 'TV', 'Hubbett'],
+  null,
+  array[]::text[],
+  true,
+  64900.00,
+  'Ab Oktober nach der Mietsaison verfügbar – bis zu 50 % Mietpreis-Anrechnung möglich'
+),
+(
+  '11111111-1111-1111-1111-111111111102',
+  'Randger R602',
+  'CW-12',
+  'DD-CW 602',
+  'Kastenwagen',
+  'Wendiger Kastenwagen mit Aufstelldach und Schiebetür – perfekt für Städte und enge Campingplätze.',
+  599, 205, 265, 3500, 540,
+  4, 4, 90, 80,
+  'Diesel-Standheizung Webasto',
+  'Schaltgetriebe',
+  'Klasse B (bis 3,5t)',
+  array['Aufstelldach', 'Schiebetür', 'Markise', 'Solar', 'Rückfahrkamera'],
+  null,
+  array[]::text[],
+  true,
+  56900.00,
+  'Beliebter Einstieg in den Vanlife-Alltag – nach Mietende käuflich.'
+),
+(
+  '11111111-1111-1111-1111-111111111103',
+  'Caravelair Alba 426',
+  'CW-22',
+  'DD-CW 426',
+  'Wohnwagen',
+  'Leichter Familien-Wohnwagen mit festem Bad und großzügigem Wohnbereich.',
+  626, 230, 261, 1300, 280,
+  4, 0, 100, 90,
+  'Gasheizung Truma S 3004',
+  null,
+  'Führerschein Klasse B + Zugfahrzeug',
+  array['Markise', 'Mover', 'TV-Halter', 'Warmwasser'],
+  null,
+  array[]::text[],
+  true,
+  21900.00,
+  'Attraktives Kaufangebot nach der Saison – Beratung vor Ort in Dresden.'
+)
+on conflict (id) do nothing;
+
+insert into public.videos (
+  id, title, description, topic, youtube_url, youtube_id,
+  scope_type, target_categories, sort_order
+) values
+(
+  '22222222-2222-2222-2222-222222222201',
+  'Fliegengitter & Verdunklung richtig bedienen',
+  'So öffnest und schließt du Fliegengitter und Verdunklungsrollos ohne Beschädigungen.',
+  'Aufbau & Fenster',
+  'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+  'dQw4w9WgXcQ',
+  'global',
+  '{}',
+  10
+),
+(
+  '22222222-2222-2222-2222-222222222202',
+  'Bordtoilette entleeren & Chemie',
+  'Schritt für Schritt: Kassette entleeren, spülen und Chemie richtig dosieren.',
+  'Wasser & Sanitär',
+  'https://www.youtube.com/watch?v=jNQXAC9IVRw',
+  'jNQXAC9IVRw',
+  'global',
+  '{}',
+  20
+),
+(
+  '22222222-2222-2222-2222-222222222203',
+  'Schiebetür & Aufstelldach',
+  'Bedienung der seitlichen Schiebetür und des Aufstelldachs bei Kastenwagen.',
+  'Aufbau & Fenster',
+  'https://www.youtube.com/watch?v=9bZkp7q19f0',
+  '9bZkp7q19f0',
+  'category',
+  array['Kastenwagen'],
+  30
+),
+(
+  '22222222-2222-2222-2222-222222222204',
+  'Wassersystem Challenger 260',
+  'Frischwasser, Boiler und Pumpe speziell im Challenger 260 Graphite Edition.',
+  'Wasser & Sanitär',
+  'https://www.youtube.com/watch?v=3JZ_D3ELwOQ',
+  '3JZ_D3ELwOQ',
+  'vehicle',
+  '{}',
+  40
+)
+on conflict (id) do nothing;
+
+insert into public.video_vehicles (video_id, vehicle_id)
+values (
+  '22222222-2222-2222-2222-222222222204',
+  '11111111-1111-1111-1111-111111111101'
+)
+on conflict do nothing;
+
+insert into public.bookings (
+  id, booking_number, customer_name, vehicle_id,
+  start_date, end_date, access_code, admin_notes
+) values (
+  '33333333-3333-3333-3333-333333333301',
+  'CW-2026-101',
+  'Max Mustermann',
+  '11111111-1111-1111-1111-111111111101',
+  '2026-07-10',
+  '2026-07-17',
+  'CARWO6',
+  'Testvermietung für die Mieter-App'
+)
+on conflict (booking_number) do nothing;
