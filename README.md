@@ -37,7 +37,7 @@ App: [http://localhost:3000](http://localhost:3000) · Testbuchung (nach Schema-
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | lokal · Vercel | Anon/Public Key (Client) |
 | `SUPABASE_SERVICE_ROLE_KEY` | lokal · Vercel (nur Server) | Service Role für Admin/Mieter-Serveraktionen |
 | `NEXT_PUBLIC_APP_URL` | lokal · Vercel | Öffentliche App-URL für QR-/Login-Links auf dem Zugangsblatt |
-| `NEXT_PUBLIC_CARWO_PHONE` | lokal · Vercel | CarWo-Hotline für `tel:` / SMS / WhatsApp im Service-Tab |
+| `NEXT_PUBLIC_CARWO_PHONE` | lokal · Vercel | CarWo-Hotline für `tel:` / WhatsApp im Service-Tab |
 | `ADMIN_EMAIL` | lokal · Vercel | Admin-Login (E-Mail, case-insensitive) |
 | `ADMIN_PASSWORD` | lokal · Vercel | Admin-Login (Passwort) |
 | `SESSION_SECRET` | lokal · Vercel | Signatur der HTTP-Only Session-Cookies |
