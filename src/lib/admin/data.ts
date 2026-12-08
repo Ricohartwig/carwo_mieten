@@ -6,7 +6,9 @@ import {
 } from "@/lib/utils/format";
 import type {
   Booking,
+  ImpulseLog,
   Inquiry,
+  JourneyImpulse,
   Referral,
   Vehicle,
   Video,
@@ -318,4 +320,49 @@ export async function listReferrals(): Promise<ReferralWithBooking[]> {
   return (data ?? []) as ReferralWithBooking[];
 }
 
-export type { Booking, Inquiry, Referral };
+export async function listJourneyImpulses(): Promise<JourneyImpulse[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("journey_impulses")
+    .select("*")
+    .order("send_hour", { ascending: true })
+    .order("label", { ascending: true });
+
+  if (error) {
+    console.error("listJourneyImpulses", error.message);
+    return [];
+  }
+  return (data ?? []) as JourneyImpulse[];
+}
+
+export type ImpulseLogWithBooking = ImpulseLog & {
+  bookings: Pick<
+    Booking,
+    "id" | "booking_number" | "customer_name"
+  > | null;
+};
+
+export async function listRecentImpulseLogs(
+  limit = 20,
+): Promise<ImpulseLogWithBooking[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("impulse_logs")
+    .select(
+      "*, bookings(id, booking_number, customer_name)",
+    )
+    .order("sent_at", { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    console.error("listRecentImpulseLogs", error.message);
+    return [];
+  }
+  return (data ?? []) as ImpulseLogWithBooking[];
+}
+
+export type { Booking, ImpulseLog, Inquiry, JourneyImpulse, Referral };

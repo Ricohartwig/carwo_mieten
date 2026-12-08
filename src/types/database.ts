@@ -63,6 +63,7 @@ export interface Booking {
   id: string;
   booking_number: string;
   customer_name: string;
+  customer_email: string | null;
   vehicle_id: string;
   start_date: string;
   end_date: string;
@@ -70,6 +71,43 @@ export interface Booking {
   admin_notes: string | null;
   rental_price: number | null;
   created_at: string;
+}
+
+export type JourneyImpulseTriggerKey =
+  | "day_1_afternoon"
+  | "halfway"
+  | "day_before_return";
+
+export interface JourneyImpulse {
+  id: string;
+  trigger_key: JourneyImpulseTriggerKey | string;
+  label: string;
+  is_active: boolean;
+  send_hour: number;
+  send_push: boolean;
+  send_email: boolean;
+  title: string;
+  message: string;
+  target_path: string;
+  updated_at: string;
+}
+
+export interface PushSubscriptionRow {
+  id: string;
+  booking_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  created_at: string;
+}
+
+export interface ImpulseLog {
+  id: string;
+  booking_id: string;
+  trigger_key: string;
+  push_sent: boolean;
+  email_sent: boolean;
+  sent_at: string;
 }
 
 export interface Inquiry {

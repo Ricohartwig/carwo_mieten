@@ -3,7 +3,7 @@
  * Statische Assets: Cache-First
  * YouTube & Supabase: Bypass (kein Cache)
  */
-const CACHE_NAME = "carwo-shell-v2";
+const CACHE_NAME = "carwo-shell-v3";
 const OFFLINE_URL = "/offline";
 
 const PRECACHE_URLS = [
@@ -64,6 +64,70 @@ function isNavigationRequest(request) {
   const accept = request.headers.get("accept") || "";
   return accept.includes("text/html");
 }
+
+self.addEventListener("push", (event) => {
+  let payload = { title: "CarWo", body: "Neue Nachricht von CarWo", url: "/dashboard" };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      payload = {
+        title: parsed.title || payload.title,
+        body: parsed.body || payload.body,
+        url: parsed.url || payload.url,
+      };
+    }
+  } catch {
+    try {
+      const text = event.data && event.data.text ? event.data.text() : "";
+      if (text) payload.body = text;
+    } catch {
+      /* ignore */
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/icon-192x192.png",
+      badge: "/icon-192x192.png",
+      data: { url: payload.url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl =
+    (event.notification.data && event.notification.data.url) || "/dashboard";
+
+  event.waitUntil(
+    (async () => {
+      const absolute = new URL(targetUrl, self.location.origin).href;
+      const clientsList = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+
+      for (const client of clientsList) {
+        if ("focus" in client) {
+          await client.focus();
+          if ("navigate" in client) {
+            try {
+              await client.navigate(absolute);
+            } catch {
+              /* ignore */
+            }
+          }
+          return;
+        }
+      }
+
+      if (self.clients.openWindow) {
+        await self.clients.openWindow(absolute);
+      }
+    })(),
+  );
+});
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;

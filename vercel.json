@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/journey-impulses",
+      "schedule": "0 * * * *"
+    }
+  ]
+}

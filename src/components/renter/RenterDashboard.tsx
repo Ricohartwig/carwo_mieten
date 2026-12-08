@@ -2,6 +2,7 @@
 
 import { logoutRenterAction } from "@/app/login/actions";
 import { FloorplanLightbox } from "@/components/renter/FloorplanLightbox";
+import { PushOptInBanner } from "@/components/renter/PushOptInBanner";
 import { ReferralCard } from "@/components/renter/ReferralCard";
 import { ServiceTab } from "@/components/renter/ServiceTab";
 import { TipsTab } from "@/components/renter/TipsTab";
@@ -34,9 +35,24 @@ import {
   Video,
   Wrench,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type TabId = "start" | "videos" | "vehicle" | "tips" | "service";
+
+const TAB_IDS: TabId[] = ["start", "videos", "vehicle", "tips", "service"];
+
+function tabFromSearch(): TabId | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = new URLSearchParams(window.location.search).get("tab");
+    if (raw && TAB_IDS.includes(raw as TabId)) return raw as TabId;
+    // Alias für künftiges 4-Tab-UI (Camper ↔ Fahrzeug)
+    if (raw === "camper") return "vehicle";
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
 
 const TABS: Array<{
   id: TabId;
@@ -72,6 +88,11 @@ export function RenterDashboard({ data }: { data: RenterDashboardData }) {
   const [topic, setTopic] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<RenterVideo | null>(null);
   const [floorplanIndex, setFloorplanIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    const fromUrl = tabFromSearch();
+    if (fromUrl) setTab(fromUrl);
+  }, []);
 
   /** Ab letztem Reisetag inkl. danach: Highlight auf Tab Start */
   const showReferralHighlight =
@@ -260,6 +281,8 @@ function StartTab({
 }) {
   return (
     <div className="space-y-5 pb-4">
+      <PushOptInBanner />
+
       {referral ? (
         <ReferralCard referral={referral} variant="highlight" />
       ) : null}

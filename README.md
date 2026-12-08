@@ -24,8 +24,9 @@ App: [http://localhost:3000](http://localhost:3000) · Testbuchung (nach Schema-
 ## Datenbank (Supabase)
 
 1. Projekt öffnen: [Supabase Dashboard](https://supabase.com/dashboard/project/auoxkasdxrtbrqmuiqmj)
-2. `supabase/schema.sql` im SQL-Editor ausführen (Tabellen, Storage-Bucket `carwo-assets`, Seed-Daten)
+2. `supabase/schema.sql` im SQL-Editor ausführen (Tabellen, Storage-Bucket `carwo-assets`, Seed-Daten) – oder additive Steps `migration_step7.sql` … `migration_step9.sql`
 3. Anon Key und Service Role Key unter Project Settings → API kopieren
+4. Schritt 9: `supabase/migration_step9.sql` (Reise-Impulse, Push-Subscriptions, Logs + GRANTs)
 
 ## Umgebungsvariablen
 
@@ -39,11 +40,19 @@ App: [http://localhost:3000](http://localhost:3000) · Testbuchung (nach Schema-
 | `ADMIN_EMAIL` | lokal · Vercel | Admin-Login (E-Mail, case-insensitive) |
 | `ADMIN_PASSWORD` | lokal · Vercel | Admin-Login (Passwort) |
 | `SESSION_SECRET` | lokal · Vercel | Signatur der HTTP-Only Session-Cookies |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | lokal · Vercel | Öffentlicher VAPID-Key für Web Push (Opt-In im Dashboard) |
+| `VAPID_PRIVATE_KEY` | lokal · Vercel (nur Server) | Privater VAPID-Key für Push-Versand |
+| `VAPID_SUBJECT` | lokal · Vercel | VAPID-Subject (z. B. `mailto:service@carwo.de`) |
+| `RESEND_API_KEY` | lokal · Vercel (nur Server) | Resend API-Key für Reise-Impulse per E-Mail (optional) |
+| `RESEND_FROM_EMAIL` | lokal · Vercel | Absender für Impulse-Mails (Domain bei Resend verifizieren) |
+| `CRON_SECRET` | lokal · Vercel | Bearer-Secret für `/api/cron/journey-impulses` (Vercel Cron) |
 
 Hinweise:
 
-- `NEXT_PUBLIC_*` sind zur Build-Zeit öffentlich sichtbar – keine Secrets dort ablegen außer bewusst öffentlichen Werten (URL, Anon Key, Telefon).
+- `NEXT_PUBLIC_*` sind zur Build-Zeit öffentlich sichtbar – keine Secrets dort ablegen außer bewusst öffentlichen Werten (URL, Anon Key, Telefon, VAPID Public Key).
 - Nach Änderung von Env-Vars auf Vercel neu deployen (Redeploy), damit Client-Bundles die neuen `NEXT_PUBLIC_*`-Werte enthalten.
+- VAPID-Keys erzeugen: `npx web-push generate-vapid-keys`. Ohne Keys bleibt der Push-Opt-In unsichtbar; ohne `RESEND_API_KEY` werden E-Mails übersprungen.
+- Stündlicher Cron: `vercel.json` → `0 * * * *` auf `/api/cron/journey-impulses`. Manuell auch aus dem Admin unter **Reise-Impulse**.
 
 ## Vercel-Deploy
 
