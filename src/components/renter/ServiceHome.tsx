@@ -28,7 +28,7 @@ export function ServiceHome({
   initialTab?: string | null;
 }) {
   const data = useRenterData();
-  const { booking, inquiries } = data;
+  const { booking, inquiries, review } = data;
   const [openTipId, setOpenTipId] = useState<string | null>(RENTAL_TIPS[0]?.id ?? null);
 
   const extensionInquiry = useMemo(
@@ -42,6 +42,7 @@ export function ServiceHome({
         bookingNumber={booking.booking_number}
         category={data.vehicle.category}
         initialTab={initialTab}
+        review={review}
       />
 
       <section className="space-y-2">

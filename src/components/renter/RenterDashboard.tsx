@@ -197,6 +197,7 @@ export function RenterDashboard({ data }: { data: RenterDashboardData }) {
           <ServiceTab
             bookingNumber={booking.booking_number}
             category={vehicle.category}
+            review={data.review}
           />
         ) : null}
       </main>

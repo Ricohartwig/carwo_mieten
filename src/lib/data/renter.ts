@@ -15,6 +15,7 @@ import type {
   Inquiry,
   LoyaltyOffer,
   Referral,
+  ReviewFeedback,
   Vehicle,
   Video,
   VideoScopeType,
@@ -42,6 +43,7 @@ export type RenterDashboardData = {
   referral: Referral | null;
   loyaltyOffer: LoyaltyOffer | null;
   damageReports: DamageReport[];
+  review: ReviewFeedback | null;
 };
 
 function originLabel(scope: VideoScopeType, category: string): string {
@@ -109,6 +111,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     { data: allVideos, error: videosError },
     { data: vehicleLinks, error: linksError },
     { data: inquiryRows, error: inquiriesError },
+    { data: reviewRow, error: reviewError },
     referral,
     { data: loyaltyRows, error: loyaltyError },
     { data: dismissalRows, error: dismissalError },
@@ -124,6 +127,11 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
       .select("*")
       .eq("booking_id", booking.id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("reviews_feedback")
+      .select("*")
+      .eq("booking_id", booking.id)
+      .maybeSingle(),
     ensureReferralForBooking(supabase, booking),
     supabase
       .from("loyalty_offers")
@@ -149,6 +157,9 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
   }
   if (inquiriesError) {
     console.error("getRenterDashboardData inquiries", inquiriesError.message);
+  }
+  if (reviewError) {
+    console.error("getRenterDashboardData review", reviewError.message);
   }
   if (loyaltyError) {
     console.error("getRenterDashboardData loyalty", loyaltyError.message);
@@ -209,6 +220,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     referral,
     loyaltyOffer,
     damageReports: (damageRows ?? []) as DamageReport[],
+    review: (reviewRow as ReviewFeedback | null) ?? null,
   };
 }
 

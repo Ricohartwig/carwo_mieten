@@ -13,6 +13,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Star,
   Video,
   X,
 } from "lucide-react";
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { href: "/admin/vehicles", label: "Fuhrpark (Fahrzeuge)", icon: Caravan },
   { href: "/admin/videos", label: "YouTube-Videothek", icon: Video },
   { href: "/admin/inquiries", label: "Kundenanfragen", icon: MessageSquare },
+  { href: "/admin/feedback", label: "Bewertungen", icon: Star },
   { href: "/admin/referrals", label: "Empfehlungen", icon: Gift },
   { href: "/admin/damage-reports", label: "Schäden", icon: Camera },
   { href: "/admin/loyalty", label: "Treue-Angebote", icon: Heart },
@@ -39,20 +41,28 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 export function AdminShell({
   children,
   newInquiryCount = 0,
+  newFeedbackCount = 0,
 }: {
   children: React.ReactNode;
   newInquiryCount?: number;
+  newFeedbackCount?: number;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const headerBadgeCount = newInquiryCount + newFeedbackCount;
 
   const nav = (
     <nav className="flex flex-col gap-1">
       {NAV_ITEMS.map((item) => {
         const active = isActive(pathname, item.href, "exact" in item ? item.exact : false);
         const Icon = item.icon;
-        const showBadge =
-          item.href === "/admin/inquiries" && newInquiryCount > 0;
+        const badgeCount =
+          item.href === "/admin/inquiries"
+            ? newInquiryCount
+            : item.href === "/admin/feedback"
+              ? newFeedbackCount
+              : 0;
+        const showBadge = badgeCount > 0;
         return (
           <Link
             key={item.href}
@@ -75,9 +85,13 @@ export function AdminShell({
                     ? "bg-slate-900 text-amber-300"
                     : "bg-amber-500 text-slate-900",
                 )}
-                aria-label={`${newInquiryCount} neue Anfragen`}
+                aria-label={
+                  item.href === "/admin/feedback"
+                    ? `${badgeCount} neues internes Feedback`
+                    : `${badgeCount} neue Anfragen`
+                }
               >
-                {newInquiryCount > 99 ? "99+" : newInquiryCount}
+                {badgeCount > 99 ? "99+" : badgeCount}
               </span>
             ) : null}
           </Link>
@@ -126,9 +140,9 @@ export function AdminShell({
               <p className="font-[family-name:var(--font-syne)] text-xl font-extrabold">
                 Car<span className="text-amber-400">Wo</span>
               </p>
-              {newInquiryCount > 0 ? (
+              {headerBadgeCount > 0 ? (
                 <span className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-slate-900">
-                  {newInquiryCount > 99 ? "99+" : newInquiryCount}
+                  {headerBadgeCount > 99 ? "99+" : headerBadgeCount}
                 </span>
               ) : null}
             </div>

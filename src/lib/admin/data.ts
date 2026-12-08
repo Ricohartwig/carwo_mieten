@@ -12,6 +12,7 @@ import type {
   JourneyImpulse,
   LoyaltyOffer,
   Referral,
+  ReviewFeedback,
   Vehicle,
   Video,
   VideoVehicle,
@@ -297,6 +298,87 @@ export async function countNewInquiries(): Promise<number> {
   return count ?? 0;
 }
 
+export type ReviewFeedbackWithRelations = ReviewFeedback & {
+  bookings: Pick<
+    Booking,
+    "id" | "booking_number" | "customer_name" | "start_date" | "end_date"
+  > | null;
+  vehicles: Pick<
+    Vehicle,
+    "id" | "name" | "internal_number" | "license_plate" | "category"
+  > | null;
+};
+
+export type ReviewFeedbackStats = {
+  averageRating: number | null;
+  googleRedirectCount: number;
+  internalFeedbackCount: number;
+  newInternalCount: number;
+};
+
+export async function listReviewsFeedback(): Promise<
+  ReviewFeedbackWithRelations[]
+> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("reviews_feedback")
+    .select(
+      "*, bookings(id, booking_number, customer_name, start_date, end_date), vehicles(id, name, internal_number, license_plate, category)",
+    )
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("listReviewsFeedback", error.message);
+    return [];
+  }
+  return (data ?? []) as ReviewFeedbackWithRelations[];
+}
+
+export async function getReviewFeedbackStats(): Promise<ReviewFeedbackStats> {
+  const rows = await listReviewsFeedback();
+  if (rows.length === 0) {
+    return {
+      averageRating: null,
+      googleRedirectCount: 0,
+      internalFeedbackCount: 0,
+      newInternalCount: 0,
+    };
+  }
+
+  const sum = rows.reduce((acc, row) => acc + row.rating, 0);
+  const googleRedirectCount = rows.filter((row) => row.redirected_to_google).length;
+  const internalFeedbackCount = rows.filter((row) => row.rating < 5).length;
+  const newInternalCount = rows.filter(
+    (row) => row.rating < 5 && row.status === "neu",
+  ).length;
+
+  return {
+    averageRating: sum / rows.length,
+    googleRedirectCount,
+    internalFeedbackCount,
+    newInternalCount,
+  };
+}
+
+export async function countNewInternalFeedback(): Promise<number> {
+  const supabase = await requireAdmin();
+  if (!supabase) return 0;
+
+  const { count, error } = await supabase
+    .from("reviews_feedback")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "neu")
+    .lt("rating", 5);
+
+  if (error) {
+    console.error("countNewInternalFeedback", error.message);
+    return 0;
+  }
+  return count ?? 0;
+}
+
 export type ReferralWithBooking = Referral & {
   bookings: Pick<
     Booking,
@@ -434,4 +516,5 @@ export type {
   JourneyImpulse,
   LoyaltyOffer,
   Referral,
+  ReviewFeedback,
 };
