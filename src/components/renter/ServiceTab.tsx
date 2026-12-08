@@ -14,6 +14,15 @@ import {
   type ChecklistStorageState,
 } from "@/lib/renter/checklists";
 import {
+  DEFAULT_EUROPE_COUNTRY_CODE,
+  EUROPE_EMERGENCY_COUNTRIES,
+  EUROPE_EMERGENCY_STORAGE_KEY,
+  emergencyCallLabel,
+  emergencyTelHref,
+  getEuropeEmergencyCountry,
+  parseStoredEuropeCountryCode,
+} from "@/lib/renter/europe-emergency";
+import {
   appleMapsDirectionsUrl,
   CARWO_ADDRESS,
   formatCoords,
@@ -313,11 +322,35 @@ function EmergencySegment() {
     ? `tel:${normalizePhoneForLinks(carwoPhone)}`
     : null;
 
+  const [countryCode, setCountryCode] = useState(DEFAULT_EUROPE_COUNTRY_CODE);
+  const [countryHydrated, setCountryHydrated] = useState(false);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [openFaq, setOpenFaq] = useState<string | null>(SERVICE_FAQS[0]?.id ?? null);
+
+  useEffect(() => {
+    const stored = parseStoredEuropeCountryCode(
+      typeof window !== "undefined"
+        ? window.localStorage.getItem(EUROPE_EMERGENCY_STORAGE_KEY)
+        : null,
+    );
+    setCountryCode(stored);
+    setCountryHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!countryHydrated) return;
+    window.localStorage.setItem(EUROPE_EMERGENCY_STORAGE_KEY, countryCode);
+  }, [countryCode, countryHydrated]);
+
+  const emergencyCountry = useMemo(
+    () => getEuropeEmergencyCountry(countryCode),
+    [countryCode],
+  );
+  const emergencyLabel = emergencyCallLabel(emergencyCountry.emergencyNumber);
+  const emergencyHref = emergencyTelHref(emergencyCountry.emergencyNumber);
 
   const locationText = useMemo(() => {
     if (!coords) return null;
@@ -374,13 +407,28 @@ function EmergencySegment() {
         <CardDescription className="mt-1">
           Bei akuter Gefahr zuerst den Notruf – danach CarWo informieren.
         </CardDescription>
+        <label className="mt-4 flex w-full flex-col gap-1.5 text-[15px] text-slate-700">
+          <span className="font-medium text-carwo-ink">Land in Europa</span>
+          <select
+            value={countryCode}
+            onChange={(event) => setCountryCode(event.target.value)}
+            className="min-h-12 w-full rounded-2xl border border-carwo-border bg-white px-4 text-base text-carwo-ink focus:border-carwo-yellow focus:outline-none focus:ring-2 focus:ring-carwo-yellow/35"
+            aria-label="Land in Europa für Notrufnummer"
+          >
+            {EUROPE_EMERGENCY_COUNTRIES.map((country) => (
+              <option key={country.code} value={country.code}>
+                {country.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="mt-4 grid gap-2">
           <a
-            href="tel:112"
+            href={emergencyHref}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-carwo-danger px-4 text-base font-semibold text-white hover:brightness-110"
           >
             <PhoneCall className="h-5 w-5" />
-            Notruf 112
+            {emergencyLabel}
           </a>
           {telHref ? (
             <a
