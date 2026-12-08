@@ -3,6 +3,7 @@ import { InstallPwaBanner } from "@/components/pwa/InstallPwaBanner";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
@@ -45,6 +46,14 @@ function LoginFormFallback() {
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-1 flex-col px-5 py-10">
+      <Link
+        href="/"
+        className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 underline-offset-4 transition-colors hover:text-carwo-ink hover:underline"
+      >
+        <span aria-hidden>←</span>
+        Zurück zur Startseite
+      </Link>
+
       <div className="carwo-rise flex flex-col items-start gap-5">
         <Image
           src="/carwo-icon.png"
