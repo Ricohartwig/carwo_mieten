@@ -163,6 +163,7 @@ export async function submitPurchaseInquiryAction(
   }
 
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/vehicle");
   revalidatePath("/admin");
   revalidatePath("/admin/inquiries");
   return {
@@ -225,6 +226,7 @@ export async function submitExtensionInquiryAction(
   }
 
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/service");
   revalidatePath("/admin");
   revalidatePath("/admin/inquiries");
   return { success: "Danke! Deine Verlängerungsanfrage ist bei CarWo eingegangen." };

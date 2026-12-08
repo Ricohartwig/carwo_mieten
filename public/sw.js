@@ -10,11 +10,17 @@ const PRECACHE_URLS = [
   "/",
   "/login",
   "/dashboard",
+  "/dashboard/videos",
+  "/dashboard/vehicle",
+  "/dashboard/service",
   "/offline",
   "/manifest.webmanifest",
   "/icon-192x192.png",
   "/icon-512x512.png",
   "/apple-touch-icon.png",
+  "/carwo-icon.png",
+  "/carwo-logo-weiss.png",
+  "/karte-standort.png",
 ];
 
 self.addEventListener("install", (event) => {

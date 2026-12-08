@@ -34,6 +34,10 @@ create table if not exists public.vehicles (
   sale_note text,
   cashback_percentage int not null default 50,
   max_cashback_amount numeric(10, 2),
+  fuel_type text,
+  fuel_cap_side text check (fuel_cap_side is null or fuel_cap_side in ('links', 'rechts')),
+  tire_pressure_front_bar numeric(4, 2),
+  tire_pressure_rear_bar numeric(4, 2),
   created_at timestamptz not null default now()
 );
 

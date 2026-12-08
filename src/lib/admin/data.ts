@@ -6,9 +6,11 @@ import {
 } from "@/lib/utils/format";
 import type {
   Booking,
+  DamageReport,
   ImpulseLog,
   Inquiry,
   JourneyImpulse,
+  LoyaltyOffer,
   Referral,
   Vehicle,
   Video,
@@ -365,4 +367,71 @@ export async function listRecentImpulseLogs(
   return (data ?? []) as ImpulseLogWithBooking[];
 }
 
-export type { Booking, ImpulseLog, Inquiry, JourneyImpulse, Referral };
+export type DamageReportWithRelations = DamageReport & {
+  bookings: Pick<
+    Booking,
+    "id" | "booking_number" | "customer_name" | "start_date" | "end_date"
+  > | null;
+  vehicles: Pick<Vehicle, "id" | "name" | "license_plate"> | null;
+};
+
+export async function listDamageReports(): Promise<DamageReportWithRelations[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("damage_reports")
+    .select(
+      "*, bookings(id, booking_number, customer_name, start_date, end_date), vehicles(id, name, license_plate)",
+    )
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("listDamageReports", error.message);
+    return [];
+  }
+  return (data ?? []) as DamageReportWithRelations[];
+}
+
+export async function countNewDamageReports(): Promise<number> {
+  const supabase = await requireAdmin();
+  if (!supabase) return 0;
+
+  const { count, error } = await supabase
+    .from("damage_reports")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "neu");
+
+  if (error) {
+    console.error("countNewDamageReports", error.message);
+    return 0;
+  }
+  return count ?? 0;
+}
+
+export async function listLoyaltyOffers(): Promise<LoyaltyOffer[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("loyalty_offers")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("label", { ascending: true });
+
+  if (error) {
+    console.error("listLoyaltyOffers", error.message);
+    return [];
+  }
+  return (data ?? []) as LoyaltyOffer[];
+}
+
+export type {
+  Booking,
+  DamageReport,
+  ImpulseLog,
+  Inquiry,
+  JourneyImpulse,
+  LoyaltyOffer,
+  Referral,
+};

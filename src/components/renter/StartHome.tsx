@@ -2,6 +2,7 @@
 
 import { FuelTireCard, hasFuelTireData } from "@/components/renter/FuelTireCard";
 import { LoyaltyOfferCard } from "@/components/renter/LoyaltyOfferCard";
+import { PushOptInBanner } from "@/components/renter/PushOptInBanner";
 import { ReferralCard } from "@/components/renter/ReferralCard";
 import { useRenterData } from "@/components/renter/RenterDataContext";
 import { Badge } from "@/components/ui/Badge";
@@ -26,6 +27,7 @@ export function StartHome() {
   return (
     <div className="carwo-rise space-y-5 pb-4">
       {loyaltyOffer ? <LoyaltyOfferCard offer={loyaltyOffer} /> : null}
+      <PushOptInBanner />
       {showReferralHighlight && referral ? (
         <ReferralCard referral={referral} variant="highlight" />
       ) : null}

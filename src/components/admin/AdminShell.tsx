@@ -4,9 +4,11 @@ import { logoutAdminAction } from "@/app/admin/login/actions";
 import { cn } from "@/lib/utils/cn";
 import {
   Bell,
+  Camera,
   Caravan,
   ExternalLink,
   Gift,
+  Heart,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -24,6 +26,8 @@ const NAV_ITEMS = [
   { href: "/admin/videos", label: "YouTube-Videothek", icon: Video },
   { href: "/admin/inquiries", label: "Kundenanfragen", icon: MessageSquare },
   { href: "/admin/referrals", label: "Empfehlungen", icon: Gift },
+  { href: "/admin/damage-reports", label: "Schäden", icon: Camera },
+  { href: "/admin/loyalty", label: "Treue-Angebote", icon: Heart },
   { href: "/admin/impulses", label: "Reise-Impulse", icon: Bell },
 ] as const;
 

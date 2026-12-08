@@ -114,6 +114,17 @@ async function buildVehiclePayload(formData: FormData) {
       max_cashback_amount: isForSale
         ? parseOptionalNumber(formData.get("max_cashback_amount"))
         : null,
+      fuel_type: String(formData.get("fuel_type") ?? "").trim() || null,
+      fuel_cap_side: (() => {
+        const raw = String(formData.get("fuel_cap_side") ?? "").trim();
+        return raw === "links" || raw === "rechts" ? raw : null;
+      })(),
+      tire_pressure_front_bar: parseOptionalNumber(
+        formData.get("tire_pressure_front_bar"),
+      ),
+      tire_pressure_rear_bar: parseOptionalNumber(
+        formData.get("tire_pressure_rear_bar"),
+      ),
     },
   } as const;
 }
