@@ -13,6 +13,8 @@ import {
 import type {
   Booking,
   DamageReport,
+  DamageReportMessage,
+  DamageReportWithMessages,
   Inquiry,
   LoyaltyOffer,
   Referral,
@@ -43,7 +45,7 @@ export type RenterDashboardData = {
   inquiries: Inquiry[];
   referral: Referral | null;
   loyaltyOffer: LoyaltyOffer | null;
-  damageReports: DamageReport[];
+  damageReports: DamageReportWithMessages[];
   review: ReviewFeedback | null;
 };
 
@@ -145,7 +147,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
       .eq("booking_id", booking.id),
     supabase
       .from("damage_reports")
-      .select("*")
+      .select("*, damage_report_messages(*)")
       .eq("booking_id", booking.id)
       .order("created_at", { ascending: false }),
   ]);
@@ -220,7 +222,15 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     inquiries: (inquiryRows ?? []) as Inquiry[],
     referral,
     loyaltyOffer,
-    damageReports: (damageRows ?? []) as DamageReport[],
+    damageReports: ((damageRows ?? []) as Array<
+      DamageReport & { damage_report_messages?: DamageReportMessage[] | null }
+    >).map((row) => {
+      const messages = [...(row.damage_report_messages ?? [])].sort((a, b) =>
+        a.created_at.localeCompare(b.created_at),
+      );
+      const { damage_report_messages: _ignored, ...report } = row;
+      return { ...report, messages };
+    }),
     review: (reviewRow as ReviewFeedback | null) ?? null,
   };
 }

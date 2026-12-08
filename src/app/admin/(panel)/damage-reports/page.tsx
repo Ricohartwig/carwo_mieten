@@ -20,8 +20,8 @@ export default function AdminDamageReportsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Schadenmeldungen</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Vorschäden und Unterwegs-Meldungen mit Foto – Status für Teile-Bestellung
-          vor Rückkehr setzen.
+          Schaden-Chats mit Foto-Thread lesen und beantworten. Nach Abschluss geht
+          der Verlauf inkl. Foto-Links an die Werkstatt.
         </p>
       </div>
       <Suspense

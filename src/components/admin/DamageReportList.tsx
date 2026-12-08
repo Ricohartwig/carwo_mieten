@@ -1,19 +1,32 @@
 "use client";
 
-import { updateDamageReportStatusAction } from "@/app/admin/(panel)/damage-reports/actions";
+import {
+  closeDamageReportAction,
+  replyAsStaffToDamageReportAction,
+  updateDamageReportStatusAction,
+  type DamageAdminState,
+} from "@/app/admin/(panel)/damage-reports/actions";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import type { DamageReportWithRelations } from "@/lib/admin/data";
+import { cn } from "@/lib/utils/cn";
 import {
   DAMAGE_REPORT_KINDS,
   DAMAGE_REPORT_STATUSES,
+  type DamageReportMessage,
   type DamageReportStatus,
 } from "@/types/database";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
+
+const emptyReply: DamageAdminState = {};
 
 function kindLabel(kind: string) {
   return DAMAGE_REPORT_KINDS.find((item) => item.value === kind)?.label ?? kind;
+}
+
+function formatBerlin(iso: string): string {
+  return new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin" });
 }
 
 export function DamageReportList({
@@ -24,6 +37,7 @@ export function DamageReportList({
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [flash, setFlash] = useState<string | null>(null);
 
   if (reports.length === 0) {
     return (
@@ -34,74 +48,252 @@ export function DamageReportList({
   }
 
   return (
-    <ul className="space-y-4">
-      {reports.map((report) => (
-        <li
-          key={report.id}
-          className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
-        >
-          <div className="grid gap-4 p-4 md:grid-cols-[160px_1fr]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={report.photo_url}
-              alt=""
-              className="h-40 w-full rounded-xl object-cover md:h-full"
-            />
-            <div className="min-w-0 space-y-2">
-              <div className="flex flex-wrap gap-2">
-                <Badge tone="accent">{kindLabel(report.kind)}</Badge>
-                <Badge tone={report.status === "neu" ? "warning" : "neutral"}>
-                  {DAMAGE_REPORT_STATUSES.find((s) => s.value === report.status)
-                    ?.label ?? report.status}
-                </Badge>
-              </div>
-              <p className="text-sm font-semibold text-slate-900">
-                {report.bookings?.booking_number ?? "Buchung"} ·{" "}
-                {report.bookings?.customer_name ?? "–"}
-              </p>
-              <p className="text-sm text-slate-600">
-                {report.vehicles?.name ?? "Fahrzeug"}
-                {report.vehicles?.license_plate
-                  ? ` · ${report.vehicles.license_plate}`
-                  : ""}
-              </p>
-              <p className="text-sm leading-relaxed text-slate-800">{report.note}</p>
-              <p className="text-xs text-slate-500">
-                {new Date(report.created_at).toLocaleString("de-DE", {
-                  timeZone: "Europe/Berlin",
-                })}
-              </p>
+    <div className="space-y-4">
+      {flash ? (
+        <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+          {flash}
+        </p>
+      ) : null}
+      <ul className="space-y-4">
+        {reports.map((report) => {
+          const closed = report.status === "geschlossen";
+          return (
+            <li
+              key={report.id}
+              className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
+            >
+              <div className="grid gap-4 p-4 md:grid-cols-[160px_1fr]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={report.photo_url}
+                  alt=""
+                  className="h-40 w-full rounded-xl object-cover md:h-full"
+                />
+                <div className="min-w-0 space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    <Badge tone="accent">{kindLabel(report.kind)}</Badge>
+                    <Badge
+                      tone={
+                        report.status === "neu"
+                          ? "warning"
+                          : closed
+                            ? "neutral"
+                            : "success"
+                      }
+                    >
+                      {DAMAGE_REPORT_STATUSES.find((s) => s.value === report.status)
+                        ?.label ?? report.status}
+                    </Badge>
+                  </div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    {report.bookings?.booking_number ?? "Buchung"} ·{" "}
+                    {report.bookings?.customer_name ?? "–"}
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    {report.vehicles?.name ?? "Fahrzeug"}
+                    {report.vehicles?.license_plate
+                      ? ` · ${report.vehicles.license_plate}`
+                      : ""}
+                  </p>
+                  <p className="text-sm leading-relaxed text-slate-800">{report.note}</p>
+                  <p className="text-xs text-slate-500">
+                    Erstellt {formatBerlin(report.created_at)}
+                    {report.closed_at
+                      ? ` · geschlossen ${formatBerlin(report.closed_at)}`
+                      : ""}
+                  </p>
 
-              <div className="flex flex-wrap gap-2 pt-1">
-                {DAMAGE_REPORT_STATUSES.map((status) => (
-                  <Button
-                    key={status.value}
-                    type="button"
-                    size="md"
-                    variant={
-                      report.status === status.value ? "primary" : "secondary"
-                    }
-                    disabled={pending && pendingId === report.id}
-                    onClick={() => {
-                      setPendingId(report.id);
-                      startTransition(async () => {
-                        await updateDamageReportStatusAction(
-                          report.id,
-                          status.value as DamageReportStatus,
-                        );
-                        router.refresh();
-                        setPendingId(null);
-                      });
-                    }}
-                  >
-                    {status.label}
-                  </Button>
-                ))}
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {DAMAGE_REPORT_STATUSES.filter(
+                      (status) => status.value !== "geschlossen",
+                    ).map((status) => (
+                      <Button
+                        key={status.value}
+                        type="button"
+                        size="md"
+                        variant={
+                          report.status === status.value ? "primary" : "secondary"
+                        }
+                        disabled={
+                          closed || (pending && pendingId === report.id)
+                        }
+                        onClick={() => {
+                          setPendingId(report.id);
+                          startTransition(async () => {
+                            const result = await updateDamageReportStatusAction(
+                              report.id,
+                              status.value as DamageReportStatus,
+                            );
+                            setFlash(result.success ?? result.error ?? null);
+                            router.refresh();
+                            setPendingId(null);
+                          });
+                        }}
+                      >
+                        {status.label}
+                      </Button>
+                    ))}
+                    <Button
+                      type="button"
+                      size="md"
+                      variant={closed ? "secondary" : "primary"}
+                      disabled={closed || (pending && pendingId === report.id)}
+                      onClick={() => {
+                        setPendingId(report.id);
+                        startTransition(async () => {
+                          const result = await closeDamageReportAction(report.id);
+                          setFlash(result.success ?? result.error ?? null);
+                          router.refresh();
+                          setPendingId(null);
+                        });
+                      }}
+                    >
+                      {closed ? "Geschlossen" : "Abschließen + Werkstatt-Mail"}
+                    </Button>
+                  </div>
+                </div>
               </div>
+
+              <div className="space-y-3 border-t border-slate-100 bg-slate-50 px-4 py-4">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                  Chat-Thread ({report.messages.length})
+                </h3>
+                <AdminThread messages={report.messages} />
+                {closed ? (
+                  <div className="rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-600">
+                    <p className="font-medium text-slate-900">Abschluss-Zusammenfassung</p>
+                    <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-xs text-slate-700">
+                      {report.closed_summary ?? "–"}
+                    </pre>
+                  </div>
+                ) : (
+                  <StaffReplyForm reportId={report.id} />
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function AdminThread({ messages }: { messages: DamageReportMessage[] }) {
+  if (messages.length === 0) {
+    return (
+      <p className="text-sm text-slate-500">Noch keine Chat-Nachrichten.</p>
+    );
+  }
+
+  return (
+    <ul className="space-y-2">
+      {messages.map((message) => {
+        const fromStaff = message.author_role === "mitarbeiter";
+        return (
+          <li
+            key={message.id}
+            className={cn("flex", fromStaff ? "justify-end" : "justify-start")}
+          >
+            <div
+              className={cn(
+                "max-w-[92%] rounded-2xl px-3 py-2 text-sm shadow-sm",
+                fromStaff
+                  ? "bg-slate-900 text-white"
+                  : "bg-white text-slate-900 ring-1 ring-slate-200",
+              )}
+            >
+              <p
+                className={cn(
+                  "text-[11px] font-semibold uppercase tracking-[0.12em]",
+                  fromStaff ? "text-amber-300" : "text-slate-500",
+                )}
+              >
+                {fromStaff ? "Mitarbeiter" : "Mieter"} ·{" "}
+                {formatBerlin(message.created_at)}
+              </p>
+              {message.body.trim() ? (
+                <p className="mt-1 whitespace-pre-wrap leading-relaxed">
+                  {message.body}
+                </p>
+              ) : null}
+              {message.photo_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={message.photo_url}
+                  alt="Schadenfoto"
+                  className="mt-2 max-h-52 w-full rounded-xl object-cover"
+                />
+              ) : null}
             </div>
-          </div>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+function StaffReplyForm({ reportId }: { reportId: string }) {
+  const router = useRouter();
+  const [preview, setPreview] = useState<string | null>(null);
+  const [state, formAction, isPending] = useActionState(
+    replyAsStaffToDamageReportAction,
+    emptyReply,
+  );
+
+  useEffect(() => {
+    if (state.success) {
+      setPreview(null);
+      router.refresh();
+    }
+  }, [state.success, router]);
+
+  return (
+    <form
+      action={formAction}
+      className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3"
+    >
+      <input type="hidden" name="report_id" value={reportId} />
+      <label className="flex w-full flex-col gap-1 text-sm text-slate-700">
+        <span className="font-medium text-slate-900">Antwort an Mieter</span>
+        <textarea
+          name="body"
+          rows={2}
+          disabled={isPending}
+          placeholder="Rückfrage, Hinweis oder Status…"
+          className="min-h-20 w-full rounded-2xl border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-300/40 disabled:opacity-50"
+        />
+      </label>
+      <label className="block text-sm text-slate-700">
+        <span className="font-medium text-slate-900">Foto (optional)</span>
+        <input
+          name="photo"
+          type="file"
+          accept="image/*"
+          disabled={isPending}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            setPreview(file ? URL.createObjectURL(file) : null);
+          }}
+          className="mt-1 block w-full rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-amber-400 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-slate-900"
+        />
+      </label>
+      {preview ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={preview} alt="Vorschau" className="h-28 w-full rounded-xl object-cover" />
+      ) : null}
+      {state.error ? (
+        <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state.success ? (
+        <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800" role="status">
+          {state.success}
+        </p>
+      ) : null}
+      <Button type="submit" disabled={isPending}>
+        {isPending ? "Senden…" : "Antwort senden"}
+      </Button>
+    </form>
   );
 }

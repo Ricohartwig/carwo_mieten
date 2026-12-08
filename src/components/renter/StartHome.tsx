@@ -11,6 +11,7 @@ import { mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
 import { formatCm, formatKg, todayIsoDate } from "@/lib/utils/format";
 import {
+  Camera,
   Caravan,
   Fuel,
   Ruler,
@@ -116,6 +117,12 @@ export function StartHome() {
             icon={Wrench}
             title="Notruf"
             subtitle="SOS & Standort"
+          />
+          <QuickLink
+            href="/dashboard/vehicle#schaden"
+            icon={Camera}
+            title="Schaden-Chat"
+            subtitle="Foto-Thread an CarWo"
           />
         </div>
       </section>

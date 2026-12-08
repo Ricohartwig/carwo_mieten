@@ -276,18 +276,36 @@ export async function submitDamageReportAction(
   if ("error" in uploaded) return { error: uploaded.error };
 
   const supabase = createAdminClient();
-  const { error } = await supabase.from("damage_reports").insert({
-    booking_id: booking.id,
-    vehicle_id: booking.vehicle_id,
-    kind: kindRaw,
-    note,
-    photo_url: uploaded.url,
-    status: "neu",
-  });
+  const { data: report, error } = await supabase
+    .from("damage_reports")
+    .insert({
+      booking_id: booking.id,
+      vehicle_id: booking.vehicle_id,
+      kind: kindRaw,
+      note,
+      photo_url: uploaded.url,
+      status: "neu",
+    })
+    .select("id")
+    .single();
 
-  if (error) {
-    console.error("submitDamageReportAction", error.message);
+  if (error || !report) {
+    console.error("submitDamageReportAction", error?.message);
     return { error: "Meldung konnte nicht gespeichert werden." };
+  }
+
+  const { error: messageError } = await supabase
+    .from("damage_report_messages")
+    .insert({
+      damage_report_id: report.id,
+      author_role: "mieter",
+      body: note,
+      photo_url: uploaded.url,
+    });
+
+  if (messageError) {
+    console.error("submitDamageReportAction:message", messageError.message);
+    return { error: "Chat-Nachricht konnte nicht gespeichert werden." };
   }
 
   revalidatePath("/dashboard");
@@ -295,6 +313,87 @@ export async function submitDamageReportAction(
   revalidatePath("/dashboard/vehicle");
   revalidatePath("/admin/damage-reports");
   return { success: "Danke – deine Schadenmeldung ist bei CarWo eingegangen." };
+}
+
+export type DamageChatActionState = {
+  error?: string;
+  success?: string;
+};
+
+export async function replyToDamageReportAction(
+  _prev: DamageChatActionState,
+  formData: FormData,
+): Promise<DamageChatActionState> {
+  let session;
+  try {
+    session = await requireRenterSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { error: "Datenbank ist nicht konfiguriert. Bitte später erneut versuchen." };
+  }
+
+  const booking = await loadBookingForSession(session.bookingId);
+  if (!booking) {
+    return { error: "Buchung nicht gefunden. Bitte erneut anmelden." };
+  }
+
+  const reportId = String(formData.get("report_id") ?? "").trim();
+  if (!reportId) {
+    return { error: "Schadensvorgang fehlt." };
+  }
+
+  const body = String(formData.get("body") ?? "").trim();
+  const photo = formData.get("photo");
+  const hasPhoto = photo instanceof File && photo.size > 0;
+
+  if (body.length < 1 && !hasPhoto) {
+    return { error: "Bitte Text oder Foto senden." };
+  }
+
+  const supabase = createAdminClient();
+  const { data: report, error: reportError } = await supabase
+    .from("damage_reports")
+    .select("id, booking_id, status")
+    .eq("id", reportId)
+    .eq("booking_id", booking.id)
+    .maybeSingle();
+
+  if (reportError || !report) {
+    return { error: "Schadensvorgang nicht gefunden." };
+  }
+  if (report.status === "geschlossen") {
+    return { error: "Dieser Vorgang ist bereits geschlossen." };
+  }
+
+  let photoUrl: string | null = null;
+  if (hasPhoto) {
+    const { uploadCarwoAsset } = await import("@/lib/admin/storage");
+    const uploaded = await uploadCarwoAsset(photo, "damage");
+    if ("error" in uploaded) return { error: uploaded.error };
+    photoUrl = uploaded.url;
+  }
+
+  const { error: messageError } = await supabase
+    .from("damage_report_messages")
+    .insert({
+      damage_report_id: report.id,
+      author_role: "mieter",
+      body,
+      photo_url: photoUrl,
+    });
+
+  if (messageError) {
+    console.error("replyToDamageReportAction", messageError.message);
+    return { error: "Nachricht konnte nicht gesendet werden." };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/vehicle");
+  revalidatePath("/admin/damage-reports");
+  return { success: "Nachricht gesendet." };
 }
 
 export type LoyaltyDismissState = {

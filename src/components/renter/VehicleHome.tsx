@@ -36,7 +36,11 @@ export function VehicleHome() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (window.location.hash === "#cashback" || window.location.hash === "#tank") {
+    if (
+      window.location.hash === "#cashback" ||
+      window.location.hash === "#tank" ||
+      window.location.hash === "#schaden"
+    ) {
       const el = document.querySelector(window.location.hash);
       el?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -218,8 +222,11 @@ export function VehicleHome() {
       />
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-          Schadenprotokoll
+        <h2
+          id="schaden"
+          className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500"
+        >
+          Schaden-Chat
         </h2>
         <DamageReportPanel reports={damageReports} />
       </section>

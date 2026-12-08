@@ -1,10 +1,25 @@
 "use server";
 
+import { requireAdminSession } from "@/lib/auth/require-admin";
+import {
+  buildDamageThreadSummary,
+  sendDamageClosedWorkshopEmail,
+} from "@/lib/damage/workshop-email";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { DamageReportStatus } from "@/types/database";
+import {
+  DAMAGE_WORKSHOP_EMAIL,
+  type DamageReport,
+  type DamageReportMessage,
+  type DamageReportStatus,
+} from "@/types/database";
 import { revalidatePath } from "next/cache";
 
-const STATUSES: DamageReportStatus[] = ["neu", "gesehen", "ersatzteil_bestellt"];
+const STATUSES: DamageReportStatus[] = [
+  "neu",
+  "gesehen",
+  "ersatzteil_bestellt",
+  "geschlossen",
+];
 
 export type DamageAdminState = {
   error?: string;
@@ -15,26 +30,215 @@ export async function updateDamageReportStatusAction(
   id: string,
   status: string,
 ): Promise<DamageAdminState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert." };
+  }
+
   if (!STATUSES.includes(status as DamageReportStatus)) {
     return { error: "Ungültiger Status." };
+  }
+
+  if (status === "geschlossen") {
+    return closeDamageReportAction(id);
   }
 
   try {
     const supabase = createAdminClient();
     const { error } = await supabase
       .from("damage_reports")
-      .update({ status })
-      .eq("id", id);
+      .update({
+        status,
+        closed_at: null,
+        closed_summary: null,
+      })
+      .eq("id", id)
+      .neq("status", "geschlossen");
 
     if (error) {
       return { error: error.message };
     }
 
     revalidatePath("/admin/damage-reports");
+    revalidatePath("/dashboard/vehicle");
     return { success: "Status aktualisiert." };
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Unbekannter Fehler",
     };
   }
+}
+
+export async function replyAsStaffToDamageReportAction(
+  _prev: DamageAdminState,
+  formData: FormData,
+): Promise<DamageAdminState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert." };
+  }
+
+  const reportId = String(formData.get("report_id") ?? "").trim();
+  const body = String(formData.get("body") ?? "").trim();
+  const photo = formData.get("photo");
+  const hasPhoto = photo instanceof File && photo.size > 0;
+
+  if (!reportId) return { error: "Schadensvorgang fehlt." };
+  if (body.length < 1 && !hasPhoto) {
+    return { error: "Bitte Text oder Foto senden." };
+  }
+
+  const supabase = createAdminClient();
+  const { data: report, error: reportError } = await supabase
+    .from("damage_reports")
+    .select("id, status")
+    .eq("id", reportId)
+    .maybeSingle();
+
+  if (reportError || !report) {
+    return { error: "Schadensvorgang nicht gefunden." };
+  }
+  if (report.status === "geschlossen") {
+    return { error: "Geschlossene Vorgänge können nicht beantwortet werden." };
+  }
+
+  let photoUrl: string | null = null;
+  if (hasPhoto) {
+    const { uploadCarwoAsset } = await import("@/lib/admin/storage");
+    const uploaded = await uploadCarwoAsset(photo, "damage");
+    if ("error" in uploaded) return { error: uploaded.error };
+    photoUrl = uploaded.url;
+  }
+
+  const { error: messageError } = await supabase
+    .from("damage_report_messages")
+    .insert({
+      damage_report_id: reportId,
+      author_role: "mitarbeiter",
+      body,
+      photo_url: photoUrl,
+    });
+
+  if (messageError) {
+    return { error: messageError.message };
+  }
+
+  if (report.status === "neu") {
+    await supabase
+      .from("damage_reports")
+      .update({ status: "gesehen" })
+      .eq("id", reportId);
+  }
+
+  revalidatePath("/admin/damage-reports");
+  revalidatePath("/dashboard/vehicle");
+  return { success: "Antwort gesendet." };
+}
+
+export async function closeDamageReportAction(
+  id: string,
+): Promise<DamageAdminState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert." };
+  }
+
+  const supabase = createAdminClient();
+  const { data: row, error } = await supabase
+    .from("damage_reports")
+    .select(
+      "*, bookings(id, booking_number, customer_name), vehicles(id, name, license_plate), damage_report_messages(*)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error || !row) {
+    return { error: error?.message ?? "Schadensvorgang nicht gefunden." };
+  }
+
+  const report = row as DamageReport & {
+    bookings: {
+      id: string;
+      booking_number: string;
+      customer_name: string;
+    } | null;
+    vehicles: {
+      id: string;
+      name: string;
+      license_plate: string | null;
+    } | null;
+    damage_report_messages?: DamageReportMessage[] | null;
+  };
+
+  if (report.status === "geschlossen") {
+    return { error: "Vorgang ist bereits geschlossen." };
+  }
+
+  if (!report.bookings || !report.vehicles) {
+    return { error: "Buchung oder Fahrzeug zum Vorgang fehlt." };
+  }
+
+  const messages = [...(report.damage_report_messages ?? [])].sort((a, b) =>
+    a.created_at.localeCompare(b.created_at),
+  );
+
+  const closedAt = new Date().toISOString();
+  const closedReport: DamageReport = {
+    id: report.id,
+    booking_id: report.booking_id,
+    vehicle_id: report.vehicle_id,
+    kind: report.kind,
+    note: report.note,
+    photo_url: report.photo_url,
+    status: "geschlossen",
+    closed_at: closedAt,
+    closed_summary: null,
+    created_at: report.created_at,
+  };
+
+  const summary = buildDamageThreadSummary({
+    report: closedReport,
+    messages,
+    booking: report.bookings,
+    vehicle: report.vehicles,
+  });
+
+  closedReport.closed_summary = summary;
+
+  const { error: updateError } = await supabase
+    .from("damage_reports")
+    .update({
+      status: "geschlossen",
+      closed_at: closedAt,
+      closed_summary: summary,
+    })
+    .eq("id", id);
+
+  if (updateError) {
+    return { error: updateError.message };
+  }
+
+  const mail = await sendDamageClosedWorkshopEmail({
+    report: closedReport,
+    messages,
+    booking: report.bookings,
+    vehicle: report.vehicles,
+    to: DAMAGE_WORKSHOP_EMAIL,
+  });
+
+  revalidatePath("/admin/damage-reports");
+  revalidatePath("/dashboard/vehicle");
+
+  if (!mail.ok) {
+    return {
+      success: `Vorgang geschlossen. Werkstatt-Mail fehlgeschlagen: ${mail.error ?? "unbekannt"}`,
+    };
+  }
+
+  return {
+    success: `Vorgang geschlossen. E-Mail an ${DAMAGE_WORKSHOP_EMAIL} gesendet.`,
+  };
 }
