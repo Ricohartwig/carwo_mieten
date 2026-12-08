@@ -52,8 +52,15 @@ async function assertUniqueBookingNumber(
   return null;
 }
 
+function parseOptionalEmail(value: FormDataEntryValue | null): string | null {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  return raw;
+}
+
 function buildPayload(formData: FormData) {
   const customerName = String(formData.get("customer_name") ?? "").trim();
+  const customerEmail = parseOptionalEmail(formData.get("customer_email"));
   const bookingNumber = String(formData.get("booking_number") ?? "")
     .trim()
     .toUpperCase();
@@ -66,6 +73,9 @@ function buildPayload(formData: FormData) {
 
   if (!customerName) {
     return { error: "Mietername ist Pflicht." } as const;
+  }
+  if (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+    return { error: "E-Mail-Adresse des Mieters ist ungültig." } as const;
   }
   if (!bookingNumber) {
     return { error: "Buchungsnummer ist Pflicht." } as const;
@@ -89,6 +99,7 @@ function buildPayload(formData: FormData) {
   return {
     payload: {
       customer_name: customerName,
+      customer_email: customerEmail,
       booking_number: bookingNumber,
       vehicle_id: vehicleId,
       start_date: startDate,

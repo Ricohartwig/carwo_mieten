@@ -131,6 +131,16 @@ export function BookingForm({
             placeholder="Max Mustermann"
           />
           <Input
+            name="customer_email"
+            type="email"
+            label="E-Mail-Adresse des Mieters"
+            defaultValue={booking?.customer_email ?? ""}
+            disabled={isPending}
+            placeholder="mieter@example.com"
+            hint="Optional – für automatische Reise-Impulse per E-Mail."
+            autoComplete="email"
+          />
+          <Input
             name="booking_number"
             label="Buchungsnummer *"
             defaultValue={booking?.booking_number ?? suggestedBookingNumber ?? ""}

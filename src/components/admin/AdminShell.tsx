@@ -3,6 +3,7 @@
 import { logoutAdminAction } from "@/app/admin/login/actions";
 import { cn } from "@/lib/utils/cn";
 import {
+  Bell,
   Caravan,
   ExternalLink,
   Gift,
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { href: "/admin/videos", label: "YouTube-Videothek", icon: Video },
   { href: "/admin/inquiries", label: "Kundenanfragen", icon: MessageSquare },
   { href: "/admin/referrals", label: "Empfehlungen", icon: Gift },
+  { href: "/admin/impulses", label: "Reise-Impulse", icon: Bell },
 ] as const;
 
 function isActive(pathname: string, href: string, exact?: boolean) {
