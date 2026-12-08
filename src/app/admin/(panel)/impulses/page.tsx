@@ -29,7 +29,8 @@ export default function AdminImpulsesPage() {
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Globale Regeln für zeitgesteuerte Push- und E-Mail-Hinweise während
-          der Miete (Tag 1, Halbzeit, Vortag der Rückgabe).
+          der Miete – relativer Zeitpunkt, Uhrzeit (Europe/Berlin), Kanäle und
+          Texte sind editierbar.
         </p>
       </div>
 

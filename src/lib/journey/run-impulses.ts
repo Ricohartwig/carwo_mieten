@@ -1,8 +1,5 @@
-import {
-  addDaysIso,
-  getBerlinDateAndHour,
-  halfwayDate,
-} from "@/lib/journey/berlin-time";
+import { getBerlinDateAndHour } from "@/lib/journey/berlin-time";
+import { resolveImpulseDate } from "@/lib/journey/impulse-timing";
 import {
   applyImpulsePlaceholders,
   sendImpulseEmail,
@@ -37,28 +34,19 @@ type BookingRow = Booking & {
 };
 
 function shouldTrigger(
-  triggerKey: string,
+  rule: Pick<JourneyImpulse, "timing_type" | "timing_offset_days" | "send_hour">,
   booking: Pick<Booking, "start_date" | "end_date">,
   today: string,
   hour: number,
-  sendHour: number,
 ): boolean {
-  if (hour < sendHour) return false;
+  if (hour < rule.send_hour) return false;
 
-  if (triggerKey === "day_1_afternoon") {
-    return today === booking.start_date;
-  }
-
-  if (triggerKey === "halfway") {
-    const mid = halfwayDate(booking.start_date, booking.end_date);
-    return mid != null && today === mid;
-  }
-
-  if (triggerKey === "day_before_return") {
-    return today === addDaysIso(booking.end_date, -1);
-  }
-
-  return false;
+  const target = resolveImpulseDate(
+    rule.timing_type,
+    rule.timing_offset_days ?? 0,
+    booking,
+  );
+  return target != null && today === target;
 }
 
 export async function runJourneyImpulses(
@@ -119,15 +107,7 @@ export async function runJourneyImpulses(
         continue;
       }
 
-      if (
-        !shouldTrigger(
-          rule.trigger_key,
-          booking,
-          berlinDate,
-          berlinHour,
-          rule.send_hour,
-        )
-      ) {
+      if (!shouldTrigger(rule, booking, berlinDate, berlinHour)) {
         continue;
       }
 
