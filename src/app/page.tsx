@@ -32,9 +32,14 @@ export default function HomePage() {
 
       <main className="relative z-10 mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pb-8 pt-10">
         <section className="carwo-rise flex flex-1 flex-col justify-center">
-          <p className="text-[clamp(3.2rem,13vw,4.8rem)] font-extrabold leading-[0.92] tracking-[-0.04em] text-white">
-            Car<span className="text-carwo-yellow">Wo</span>
-          </p>
+          <Image
+            src="/carwo-logo-weiss.png"
+            alt="CarWo"
+            width={320}
+            height={82}
+            className="h-auto w-[min(100%,18.5rem)] sm:w-[20rem]"
+            priority
+          />
           <h1 className="mt-5 max-w-[16ch] text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
             Dein Camper. Dein Guide.
           </h1>
