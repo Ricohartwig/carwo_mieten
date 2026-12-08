@@ -141,7 +141,7 @@ export function VehicleForm({ vehicle }: Props) {
       </section>
 
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="font-[family-name:var(--font-syne)] text-lg font-semibold">
+        <h2 className="text-lg font-semibold tracking-tight">
           Kapazität & Technik
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -152,6 +152,56 @@ export function VehicleForm({ vehicle }: Props) {
           <Input name="heating_type" label="Heizungstyp" defaultValue={vehicle?.heating_type ?? ""} disabled={isPending} />
           <Input name="transmission" label="Getriebe" defaultValue={vehicle?.transmission ?? ""} disabled={isPending} />
           <Input name="required_license" label="Führerscheinklasse" defaultValue={vehicle?.required_license ?? ""} disabled={isPending} />
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <h2 className="text-lg font-semibold tracking-tight">
+          Tank &amp; Reifendruck (Spickzettel)
+        </h2>
+        <p className="text-sm text-slate-600">
+          Große Anzeige für Mieter an der Zapfsäule. Leere Felder bleiben in der
+          App ausgeblendet.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            name="fuel_type"
+            label="Kraftstoffart"
+            placeholder="Diesel + AdBlue"
+            defaultValue={vehicle?.fuel_type ?? ""}
+            disabled={isPending}
+          />
+          <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
+            <span className="font-medium text-slate-800">Tankdeckel-Seite</span>
+            <select
+              name="fuel_cap_side"
+              defaultValue={vehicle?.fuel_cap_side ?? ""}
+              disabled={isPending}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-base text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            >
+              <option value="">– nicht gesetzt –</option>
+              <option value="links">links</option>
+              <option value="rechts">rechts</option>
+            </select>
+          </label>
+          <Input
+            name="tire_pressure_front_bar"
+            type="number"
+            step="0.1"
+            min="0"
+            label="Reifendruck Vorderachse (bar)"
+            defaultValue={vehicle?.tire_pressure_front_bar ?? ""}
+            disabled={isPending}
+          />
+          <Input
+            name="tire_pressure_rear_bar"
+            type="number"
+            step="0.1"
+            min="0"
+            label="Reifendruck Hinterachse (bar)"
+            defaultValue={vehicle?.tire_pressure_rear_bar ?? ""}
+            disabled={isPending}
+          />
         </div>
       </section>
 

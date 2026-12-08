@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Digitaler Fahrzeug-Guide, Erklärvideos & Service für deine CarWo Vermietung",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: "#0F172A",
-    theme_color: "#0F172A",
+    background_color: "#111827",
+    theme_color: "#111827",
     lang: "de",
     icons: [
       {

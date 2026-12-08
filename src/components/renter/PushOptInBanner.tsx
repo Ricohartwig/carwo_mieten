@@ -129,14 +129,14 @@ export function PushOptInBanner({ className }: { className?: string }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-carwo-yellow/30 text-carwo-ink">
             <Bell className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-semibold text-slate-900">
+            <p className="text-sm font-semibold text-carwo-ink">
               Reise-Tipps & Rückgabe-Erinnerung aktivieren
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+            <p className="mt-1 text-[15px] leading-relaxed text-slate-600">
               Erhalte freundliche Hinweise zum richtigen Zeitpunkt – z. B. Videos
               am ersten Abend und Tipps vor der Rückgabe.
             </p>

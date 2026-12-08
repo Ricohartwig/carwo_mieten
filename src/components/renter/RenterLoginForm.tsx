@@ -29,6 +29,7 @@ export function RenterLoginForm({
         spellCheck={false}
         required
         disabled={isPending}
+        className="min-h-14 text-lg"
       />
       <Input
         name="accessCode"
@@ -41,16 +42,20 @@ export function RenterLoginForm({
         maxLength={12}
         required
         disabled={isPending}
+        className="min-h-14 text-lg"
       />
 
       {state.error ? (
-        <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
+        <p
+          className="rounded-2xl bg-rose-50 px-3 py-2 text-sm text-rose-700"
+          role="alert"
+        >
           {state.error}
         </p>
       ) : null}
 
-      <Button type="submit" size="lg" className="w-full" disabled={isPending}>
-        {isPending ? "Anmelden…" : "Anmelden"}
+      <Button type="submit" size="lg" className="w-full min-h-14 text-base" disabled={isPending}>
+        {isPending ? "Öffnen…" : "Camper-Guide öffnen"}
       </Button>
     </form>
   );

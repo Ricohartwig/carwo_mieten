@@ -163,6 +163,7 @@ export async function submitPurchaseInquiryAction(
   }
 
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/vehicle");
   revalidatePath("/admin");
   revalidatePath("/admin/inquiries");
   return {
@@ -225,7 +226,105 @@ export async function submitExtensionInquiryAction(
   }
 
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/service");
   revalidatePath("/admin");
   revalidatePath("/admin/inquiries");
   return { success: "Danke! Deine Verlängerungsanfrage ist bei CarWo eingegangen." };
+}
+
+export type DamageReportActionState = {
+  error?: string;
+  success?: string;
+};
+
+export async function submitDamageReportAction(
+  _prev: DamageReportActionState,
+  formData: FormData,
+): Promise<DamageReportActionState> {
+  let session;
+  try {
+    session = await requireRenterSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { error: "Datenbank ist nicht konfiguriert. Bitte später erneut versuchen." };
+  }
+
+  const booking = await loadBookingForSession(session.bookingId);
+  if (!booking) {
+    return { error: "Buchung nicht gefunden. Bitte erneut anmelden." };
+  }
+
+  const kindRaw = String(formData.get("kind") ?? "").trim();
+  if (kindRaw !== "vorschaden" && kindRaw !== "unterwegs") {
+    return { error: "Bitte Art der Meldung wählen." };
+  }
+  const note = String(formData.get("note") ?? "").trim();
+  if (note.length < 3) {
+    return { error: "Bitte kurz beschreiben, was du gesehen hast." };
+  }
+
+  const photo = formData.get("photo");
+  if (!(photo instanceof File) || photo.size === 0) {
+    return { error: "Bitte ein Foto von Kamera oder Galerie hinzufügen." };
+  }
+
+  const { uploadCarwoAsset } = await import("@/lib/admin/storage");
+  const uploaded = await uploadCarwoAsset(photo, "damage");
+  if ("error" in uploaded) return { error: uploaded.error };
+
+  const supabase = createAdminClient();
+  const { error } = await supabase.from("damage_reports").insert({
+    booking_id: booking.id,
+    vehicle_id: booking.vehicle_id,
+    kind: kindRaw,
+    note,
+    photo_url: uploaded.url,
+    status: "neu",
+  });
+
+  if (error) {
+    console.error("submitDamageReportAction", error.message);
+    return { error: "Meldung konnte nicht gespeichert werden." };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/service");
+  revalidatePath("/dashboard/vehicle");
+  revalidatePath("/admin/damage-reports");
+  return { success: "Danke – deine Schadenmeldung ist bei CarWo eingegangen." };
+}
+
+export type LoyaltyDismissState = {
+  error?: string;
+  success?: string;
+};
+
+export async function dismissLoyaltyOfferAction(
+  offerId: string,
+): Promise<LoyaltyDismissState> {
+  let session;
+  try {
+    session = await requireRenterSession();
+  } catch {
+    return { error: "Nicht autorisiert." };
+  }
+  if (!isSupabaseConfigured()) return { error: "Datenbank nicht konfiguriert." };
+
+  const supabase = createAdminClient();
+  const { error } = await supabase.from("loyalty_offer_dismissals").upsert(
+    {
+      booking_id: session.bookingId,
+      offer_id: offerId,
+    },
+    { onConflict: "booking_id,offer_id" },
+  );
+  if (error) {
+    console.error("dismissLoyaltyOfferAction", error.message);
+    return { error: "Konnte nicht ausgeblendet werden." };
+  }
+  revalidatePath("/dashboard");
+  return { success: "Hinweis ausgeblendet." };
 }
