@@ -1,5 +1,6 @@
-import { formatCm, formatDateDe, formatDateRangeDe } from "@/lib/utils/format";
 import type { BookingWithVehicle } from "@/lib/admin/data";
+import { mietklasseLabel } from "@/lib/mietklassen";
+import { formatCm, formatDateDe, formatDateRangeDe } from "@/lib/utils/format";
 
 type Props = {
   booking: BookingWithVehicle;
@@ -54,7 +55,11 @@ export function PrintSheet({ booking, loginUrl, qrDataUrl, appOrigin }: Props) {
           {vehicle?.name ?? "Fahrzeug"}
         </p>
         <p className="mt-1 text-sm text-slate-600">
-          {[vehicle?.category, vehicle?.internal_number, vehicle?.license_plate]
+          {[
+            vehicle?.category ? mietklasseLabel(vehicle.category) : null,
+            vehicle?.internal_number,
+            vehicle?.license_plate,
+          ]
             .filter(Boolean)
             .join(" · ") || "–"}
         </p>

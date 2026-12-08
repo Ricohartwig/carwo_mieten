@@ -2,7 +2,7 @@
 
 import { uploadCarwoAsset } from "@/lib/admin/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { VEHICLE_CATEGORIES } from "@/types/database";
+import { VEHICLE_CATEGORIES } from "@/lib/mietklassen";
 import type { VehicleCategory } from "@/types/database";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -58,7 +58,7 @@ async function buildVehiclePayload(formData: FormData) {
     return { error: "Modellname ist Pflicht." } as const;
   }
   if (!VEHICLE_CATEGORIES.includes(category)) {
-    return { error: "Bitte eine gültige Fahrzeugkategorie wählen." } as const;
+    return { error: "Bitte eine gültige Mietklasse wählen." } as const;
   }
 
   let mainImageUrl = String(formData.get("main_image_url") ?? "").trim() || null;

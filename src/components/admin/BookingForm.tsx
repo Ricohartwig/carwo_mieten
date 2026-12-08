@@ -9,6 +9,7 @@ import { CopyCodeButton } from "@/components/admin/CopyCodeButton";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { BookingWithVehicle } from "@/lib/admin/data";
+import { mietklasseLabel } from "@/lib/mietklassen";
 import type { Vehicle } from "@/types/database";
 import { Printer, RefreshCw } from "lucide-react";
 import Link from "next/link";
@@ -192,7 +193,12 @@ export function BookingForm({
               </option>
               {vehicles.map((vehicle) => (
                 <option key={vehicle.id} value={vehicle.id}>
-                  {[vehicle.internal_number, vehicle.name, vehicle.license_plate]
+                  {[
+                    vehicle.internal_number,
+                    vehicle.name,
+                    mietklasseLabel(vehicle.category),
+                    vehicle.license_plate,
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </option>

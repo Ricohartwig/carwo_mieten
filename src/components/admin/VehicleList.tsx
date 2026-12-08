@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { CATEGORY_FILTER_TABS } from "@/lib/admin/constants";
+import { mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
 import { formatCm, formatEuro } from "@/lib/utils/format";
 import type { Vehicle, VehicleCategory } from "@/types/database";
@@ -74,6 +75,7 @@ export function VehicleList({ vehicles }: Props) {
           <button
             key={tab}
             type="button"
+            title={tab === "Alle" ? "Alle Mietklassen" : mietklasseLabel(tab)}
             onClick={() => setCategory(tab)}
             className={cn(
               "min-h-11 shrink-0 rounded-xl border px-3 text-sm font-semibold",
@@ -82,7 +84,7 @@ export function VehicleList({ vehicles }: Props) {
                 : "border-slate-200 bg-white text-slate-700",
             )}
           >
-            {tab}
+            {tab === "Alle" ? "Alle" : tab}
           </button>
         ))}
       </div>
@@ -128,7 +130,7 @@ export function VehicleList({ vehicles }: Props) {
                         .join(" · ") || "ohne Kennung"}
                     </p>
                   </div>
-                  <Badge tone="accent">{vehicle.category}</Badge>
+                  <Badge tone="accent">{mietklasseLabel(vehicle.category)}</Badge>
                 </div>
                 <p className="text-sm text-slate-600">
                   {formatCm(vehicle.length_cm)} ·{" "}

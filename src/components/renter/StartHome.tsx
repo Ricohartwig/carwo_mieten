@@ -7,6 +7,7 @@ import { ReferralCard } from "@/components/renter/ReferralCard";
 import { ReviewRouterCard } from "@/components/renter/ReviewRouterCard";
 import { useRenterData } from "@/components/renter/RenterDataContext";
 import { Badge } from "@/components/ui/Badge";
+import { mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
 import { formatCm, formatKg, todayIsoDate } from "@/lib/utils/format";
 import {
@@ -53,7 +54,7 @@ export function StartHome() {
             </div>
           )}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-carwo-ink/90 to-transparent p-4 pt-14">
-            <Badge tone="accent">{vehicle.category}</Badge>
+            <Badge tone="accent">{mietklasseLabel(vehicle.category)}</Badge>
             <h1 className="mt-2 text-xl font-semibold leading-snug tracking-tight text-white">
               {vehicle.name}
             </h1>

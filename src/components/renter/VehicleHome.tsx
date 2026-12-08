@@ -8,6 +8,7 @@ import { ReferralCard } from "@/components/renter/ReferralCard";
 import { useRenterData } from "@/components/renter/RenterDataContext";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
+import { mietklasseLabel } from "@/lib/mietklassen";
 import { formatCm, formatKg, formatLiters, todayIsoDate } from "@/lib/utils/format";
 import {
   AlertTriangle,
@@ -48,7 +49,7 @@ export function VehicleHome() {
           {vehicle.name}
         </h1>
         <p className="mt-1 text-[15px] text-slate-600">
-          {vehicle.category}
+          {mietklasseLabel(vehicle.category)}
           {vehicle.license_plate ? ` · ${vehicle.license_plate}` : ""}
           {vehicle.internal_number ? ` · ${vehicle.internal_number}` : ""}
         </p>

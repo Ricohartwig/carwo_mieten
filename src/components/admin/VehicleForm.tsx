@@ -7,7 +7,8 @@ import {
 } from "@/app/admin/(panel)/vehicles/actions";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { EQUIPMENT_PRESETS, VEHICLE_CATEGORIES } from "@/lib/admin/constants";
+import { EQUIPMENT_PRESETS } from "@/lib/admin/constants";
+import { MIETKLASSE_OPTIONS } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
 import type { Vehicle } from "@/types/database";
 import { X } from "lucide-react";
@@ -99,17 +100,17 @@ export function VehicleForm({ vehicle }: Props) {
             disabled={isPending}
           />
           <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
-            <span className="font-medium text-slate-800">Fahrzeugkategorie *</span>
+            <span className="font-medium text-slate-800">Mietklasse *</span>
             <select
               name="category"
-              defaultValue={vehicle?.category ?? "Teilintegrierter"}
+              defaultValue={vehicle?.category ?? "T1"}
               required
               disabled={isPending}
               className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-base text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
             >
-              {VEHICLE_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
+              {MIETKLASSE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
                 </option>
               ))}
             </select>

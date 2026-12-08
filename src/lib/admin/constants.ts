@@ -1,5 +1,5 @@
 import type { VehicleCategory, VideoScopeType } from "@/types/database";
-import { VEHICLE_CATEGORIES } from "@/types/database";
+import { VEHICLE_CATEGORIES } from "@/lib/mietklassen";
 
 export { VEHICLE_CATEGORIES };
 
@@ -27,7 +27,7 @@ export const VIDEO_TOPICS = [
 
 export const SCOPE_LABELS: Record<VideoScopeType, string> = {
   global: "Global",
-  category: "Kategorie",
+  category: "Mietklasse",
   vehicle: "Einzelfahrzeug",
 };
 

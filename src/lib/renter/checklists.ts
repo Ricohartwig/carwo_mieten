@@ -1,3 +1,4 @@
+import { isWohnwagenMietklasse } from "@/lib/mietklassen";
 import type { VehicleCategory } from "@/types/database";
 
 export type ChecklistId = "departure" | "campsite" | "return";
@@ -106,7 +107,7 @@ export function itemsForCategory(
   checklist: ChecklistDef,
   category: VehicleCategory,
 ): ChecklistItemDef[] {
-  const isWohnwagen = category === "Wohnwagen";
+  const isWohnwagen = isWohnwagenMietklasse(category);
   return checklist.items.filter((item) => !item.wohnwagenOnly || isWohnwagen);
 }
 
