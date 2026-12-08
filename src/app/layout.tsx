@@ -1,16 +1,10 @@
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import type { Metadata, Viewport } from "next";
-import { Figtree, Syne } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const syne = Syne({
-  variable: "--font-syne",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const figtree = Figtree({
-  variable: "--font-figtree",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-plus-jakarta",
   subsets: ["latin"],
   display: "swap",
 });
@@ -38,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F172A",
+  themeColor: "#111827",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -47,11 +41,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="de"
-      className={`${syne.variable} ${figtree.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-carwo-bg font-sans text-carwo-ink">
+    <html lang="de" className={`${plusJakarta.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-carwo-bg font-sans text-carwo-ink">
         {children}
         <ServiceWorkerRegister />
       </body>

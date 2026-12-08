@@ -38,8 +38,46 @@ export interface Vehicle {
   sale_note: string | null;
   cashback_percentage: number;
   max_cashback_amount: number | null;
+  fuel_type: string | null;
+  fuel_cap_side: "links" | "rechts" | null;
+  tire_pressure_front_bar: number | null;
+  tire_pressure_rear_bar: number | null;
   created_at: string;
 }
+
+export type DamageReportKind = "vorschaden" | "unterwegs";
+
+export type DamageReportStatus = "neu" | "gesehen" | "ersatzteil_bestellt";
+
+export interface DamageReport {
+  id: string;
+  booking_id: string;
+  vehicle_id: string;
+  kind: DamageReportKind;
+  note: string;
+  photo_url: string;
+  status: DamageReportStatus;
+  created_at: string;
+}
+
+export const FUEL_CAP_SIDES = ["links", "rechts"] as const;
+
+export const DAMAGE_REPORT_KINDS: Array<{
+  value: DamageReportKind;
+  label: string;
+}> = [
+  { value: "vorschaden", label: "Vorschaden (bei Abfahrt)" },
+  { value: "unterwegs", label: "Unterwegs-Schaden" },
+];
+
+export const DAMAGE_REPORT_STATUSES: Array<{
+  value: DamageReportStatus;
+  label: string;
+}> = [
+  { value: "neu", label: "Neu" },
+  { value: "gesehen", label: "Gesehen" },
+  { value: "ersatzteil_bestellt", label: "Ersatzteil bestellt" },
+];
 
 export interface Video {
   id: string;
@@ -144,6 +182,26 @@ export const CALLBACK_PREFERRED_TIMES = [
 ] as const;
 
 export type CallbackPreferredTime = (typeof CALLBACK_PREFERRED_TIMES)[number];
+
+export interface LoyaltyOffer {
+  id: string;
+  label: string;
+  title: string;
+  message: string;
+  bonus_description: string;
+  hours_before_return: number;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LoyaltyOfferDismissal {
+  id: string;
+  booking_id: string;
+  offer_id: string;
+  created_at: string;
+}
 
 export const VEHICLE_CATEGORIES: VehicleCategory[] = [
   "Wohnwagen",

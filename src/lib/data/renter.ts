@@ -3,14 +3,17 @@ import {
   verifyRenterSessionToken,
 } from "@/lib/auth/renter-session";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { pickActiveLoyaltyOffer } from "@/lib/renter/loyalty";
+import { generateReferralCode } from "@/lib/utils/referral-code";
 import {
   getBookingStatus,
   type BookingStatus,
 } from "@/lib/utils/format";
-import { generateReferralCode } from "@/lib/utils/referral-code";
 import type {
   Booking,
+  DamageReport,
   Inquiry,
+  LoyaltyOffer,
   Referral,
   Vehicle,
   Video,
@@ -37,6 +40,8 @@ export type RenterDashboardData = {
   videos: RenterVideo[];
   inquiries: Inquiry[];
   referral: Referral | null;
+  loyaltyOffer: LoyaltyOffer | null;
+  damageReports: DamageReport[];
 };
 
 function originLabel(scope: VideoScopeType, category: string): string {
@@ -58,7 +63,7 @@ function sortVideos(a: Video, b: Video): number {
 }
 
 /**
- * Lädt Booking + Fahrzeug + 3-stufig gefilterte Videos für die Mieter-Session.
+ * Lädt Booking + Fahrzeug + Videos + Zusatzmodule für die Mieter-Session.
  */
 export async function getRenterDashboardData(): Promise<RenterDashboardData | null> {
   await connection();
@@ -105,6 +110,9 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     { data: vehicleLinks, error: linksError },
     { data: inquiryRows, error: inquiriesError },
     referral,
+    { data: loyaltyRows, error: loyaltyError },
+    { data: dismissalRows, error: dismissalError },
+    { data: damageRows, error: damageError },
   ] = await Promise.all([
     supabase.from("videos").select("*"),
     supabase
@@ -117,6 +125,20 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
       .eq("booking_id", booking.id)
       .order("created_at", { ascending: false }),
     ensureReferralForBooking(supabase, booking),
+    supabase
+      .from("loyalty_offers")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("loyalty_offer_dismissals")
+      .select("offer_id")
+      .eq("booking_id", booking.id),
+    supabase
+      .from("damage_reports")
+      .select("*")
+      .eq("booking_id", booking.id)
+      .order("created_at", { ascending: false }),
   ]);
 
   if (videosError) {
@@ -127,6 +149,15 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
   }
   if (inquiriesError) {
     console.error("getRenterDashboardData inquiries", inquiriesError.message);
+  }
+  if (loyaltyError) {
+    console.error("getRenterDashboardData loyalty", loyaltyError.message);
+  }
+  if (dismissalError) {
+    console.error("getRenterDashboardData dismissals", dismissalError.message);
+  }
+  if (damageError) {
+    console.error("getRenterDashboardData damage", damageError.message);
   }
 
   const linkedVideoIds = new Set(
@@ -160,6 +191,15 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
       originLabel: originLabel(video.scope_type, vehicle.category),
     }));
 
+  const dismissed = new Set(
+    (dismissalRows ?? []).map((row) => String((row as { offer_id: string }).offer_id)),
+  );
+  const loyaltyOffer = pickActiveLoyaltyOffer(
+    (loyaltyRows ?? []) as LoyaltyOffer[],
+    booking.end_date,
+    dismissed,
+  );
+
   return {
     booking,
     vehicle,
@@ -167,6 +207,8 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     videos,
     inquiries: (inquiryRows ?? []) as Inquiry[],
     referral,
+    loyaltyOffer,
+    damageReports: (damageRows ?? []) as DamageReport[],
   };
 }
 
@@ -212,7 +254,6 @@ async function ensureReferralForBooking(
     .maybeSingle();
 
   if (insertError) {
-    // Parallel request / unique race: erneut laden
     if (insertError.code === "23505") {
       const { data: raced } = await supabase
         .from("referrals")

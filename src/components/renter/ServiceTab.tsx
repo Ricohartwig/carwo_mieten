@@ -45,34 +45,43 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-type SegmentId = "checklists" | "emergency" | "dresden";
+type SegmentId = "checklists" | "sos" | "return";
 
 const SEGMENTS: Array<{ id: SegmentId; label: string; icon: typeof ClipboardList }> = [
   { id: "checklists", label: "Checklisten", icon: ClipboardList },
-  { id: "emergency", label: "Notfall", icon: LifeBuoy },
-  { id: "dresden", label: "Dresden", icon: MapPin },
+  { id: "sos", label: "Notruf", icon: LifeBuoy },
+  { id: "return", label: "Rückgabe", icon: MapPin },
 ];
+
+function resolveSegment(raw?: string | null): SegmentId {
+  if (raw === "sos" || raw === "emergency") return "sos";
+  if (raw === "return" || raw === "dresden") return "return";
+  return "checklists";
+}
 
 type Props = {
   bookingNumber: string;
   category: VehicleCategory;
+  initialTab?: string | null;
 };
 
-export function ServiceTab({ bookingNumber, category }: Props) {
-  const [segment, setSegment] = useState<SegmentId>("checklists");
+export function ServiceTab({ bookingNumber, category, initialTab }: Props) {
+  const [segment, setSegment] = useState<SegmentId>(() =>
+    resolveSegment(initialTab),
+  );
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-4">
       <div>
-        <h1 className="font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-semibold tracking-tight text-carwo-ink">
           Service &amp; Hilfe
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-[15px] text-slate-600">
           Checklisten, Pannenhilfe mit GPS und Rückgabe-Guide für Dresden.
         </p>
       </div>
 
-      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-slate-100/80 p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-carwo-border bg-slate-100/80 p-1">
         {SEGMENTS.map((item) => {
           const Icon = item.icon;
           const active = segment === item.id;
@@ -80,18 +89,27 @@ export function ServiceTab({ bookingNumber, category }: Props) {
             <button
               key={item.id}
               type="button"
-              onClick={() => setSegment(item.id)}
+              onClick={() => {
+                setSegment(item.id);
+                const url = new URL(window.location.href);
+                url.searchParams.set("tab", item.id);
+                window.history.replaceState({}, "", url.toString());
+              }}
               className={cn(
                 "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-semibold transition-colors",
                 active
-                  ? "bg-white text-slate-900 shadow-sm"
+                  ? "bg-white text-carwo-ink shadow-sm"
                   : "text-slate-500 hover:text-slate-800",
               )}
             >
               <Icon
                 className={cn(
                   "h-4 w-4",
-                  active ? "text-amber-500" : "text-slate-400",
+                  active
+                    ? item.id === "sos"
+                      ? "text-carwo-danger"
+                      : "text-carwo-yellow"
+                    : "text-slate-400",
                 )}
               />
               {item.label}
@@ -103,8 +121,8 @@ export function ServiceTab({ bookingNumber, category }: Props) {
       {segment === "checklists" ? (
         <ChecklistsSegment bookingNumber={bookingNumber} category={category} />
       ) : null}
-      {segment === "emergency" ? <EmergencySegment /> : null}
-      {segment === "dresden" ? <DresdenSegment /> : null}
+      {segment === "sos" ? <EmergencySegment /> : null}
+      {segment === "return" ? <DresdenSegment /> : null}
     </div>
   );
 }
@@ -342,7 +360,7 @@ function EmergencySegment() {
 
   return (
     <div className="space-y-4">
-      <Card className="border-rose-200 bg-rose-50/60">
+      <Card className="border-carwo-danger/30 bg-rose-50/70">
         <CardTitle>Soforthilfe</CardTitle>
         <CardDescription className="mt-1">
           Bei akuter Gefahr zuerst den Notruf – danach CarWo informieren.
@@ -350,7 +368,7 @@ function EmergencySegment() {
         <div className="mt-4 grid gap-2">
           <a
             href="tel:112"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-base font-semibold text-white hover:bg-rose-500"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-carwo-danger px-4 text-base font-semibold text-white hover:brightness-110"
           >
             <PhoneCall className="h-5 w-5" />
             Notruf 112
@@ -498,40 +516,48 @@ function DresdenSegment() {
 
   return (
     <div className="space-y-4">
-      <Card>
-        <div className="flex items-start gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-            <MapPin className="h-5 w-5" />
-          </span>
-          <div>
-            <CardTitle>Rückgabe bei CarWo</CardTitle>
-            <CardDescription className="mt-1">
-              {CARWO_ADDRESS.line1}
-              <br />
-              {CARWO_ADDRESS.line2}
-            </CardDescription>
+      <Card className="overflow-hidden p-0">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/karte-standort.png"
+          alt="Karte Standort CarWo Dresden"
+          className="aspect-[16/9] w-full object-cover"
+        />
+        <div className="space-y-4 p-5">
+          <div className="flex items-start gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-carwo-yellow/30 text-carwo-ink">
+              <MapPin className="h-5 w-5" />
+            </span>
+            <div>
+              <CardTitle>Rückgabe bei CarWo</CardTitle>
+              <CardDescription className="mt-1">
+                {CARWO_ADDRESS.line1}
+                <br />
+                {CARWO_ADDRESS.line2}
+              </CardDescription>
+            </div>
           </div>
-        </div>
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <a
-            href={googleMapsDirectionsUrl(address)}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            <Navigation className="h-4 w-4 text-amber-400" />
-            Google Maps
-          </a>
-          <a
-            href={appleMapsDirectionsUrl(address)}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 hover:bg-slate-50"
-          >
-            <Navigation className="h-4 w-4 text-amber-500" />
-            Apple Maps
-          </a>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <a
+              href={googleMapsDirectionsUrl(address)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-carwo-ink px-4 text-sm font-semibold text-white hover:bg-slate-800"
+            >
+              <Navigation className="h-4 w-4 text-carwo-yellow" />
+              Google Maps
+            </a>
+            <a
+              href={appleMapsDirectionsUrl(address)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-carwo-border bg-white px-4 text-sm font-semibold text-carwo-ink hover:bg-slate-50"
+            >
+              <Navigation className="h-4 w-4 text-carwo-yellow" />
+              Apple Maps
+            </a>
+          </div>
         </div>
       </Card>
 
