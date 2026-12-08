@@ -39,6 +39,9 @@ export function BookingForm({
   const [state, formAction, isPending] = useActionState(boundAction, initialState);
   const [regenerate, setRegenerate] = useState(false);
   const displayedCode = state.accessCode ?? booking?.access_code;
+  const existingEmailMissing =
+    isEdit && !String(booking?.customer_email ?? "").trim();
+  const emailRequired = !isEdit || !existingEmailMissing;
 
   if (showCreatedSuccess && booking) {
     return (
@@ -134,13 +137,20 @@ export function BookingForm({
           <Input
             name="customer_email"
             type="email"
-            label="E-Mail-Adresse des Mieters"
+            label={emailRequired ? "E-Mail-Adresse des Mieters *" : "E-Mail-Adresse des Mieters"}
             defaultValue={booking?.customer_email ?? ""}
+            required={emailRequired}
             disabled={isPending}
             placeholder="mieter@example.com"
-            hint="Optional – für automatische Reise-Impulse per E-Mail."
+            hint="Für Reise-Impulse / Mails nötig."
             autoComplete="email"
           />
+          {existingEmailMissing ? (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950 sm:col-span-2">
+              Keine E-Mail hinterlegt – Speichern ohne Adresse bleibt möglich.
+              Für automatische Reise-Impulse und Mails bitte ergänzen.
+            </p>
+          ) : null}
           <Input
             name="booking_number"
             label="Buchungsnummer *"

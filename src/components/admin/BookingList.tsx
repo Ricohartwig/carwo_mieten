@@ -12,7 +12,7 @@ import {
   formatDateRangeDe,
   type BookingStatus,
 } from "@/lib/utils/format";
-import { Pencil, Printer, Search, Trash2 } from "lucide-react";
+import { MailWarning, Pencil, Printer, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 
@@ -146,7 +146,15 @@ export function BookingList({ bookings }: Props) {
                     <td className="px-4 py-3 font-semibold text-slate-900">
                       {booking.booking_number}
                     </td>
-                    <td className="px-4 py-3">{booking.customer_name}</td>
+                    <td className="px-4 py-3">
+                      <div>{booking.customer_name}</div>
+                      {!booking.customer_email ? (
+                        <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-800">
+                          <MailWarning className="h-3.5 w-3.5" />
+                          E-Mail fehlt
+                        </p>
+                      ) : null}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="font-medium text-slate-900">
                         {booking.vehicles?.name ?? "–"}
@@ -210,6 +218,12 @@ export function BookingList({ bookings }: Props) {
                   <div>
                     <p className="font-semibold text-slate-900">{booking.booking_number}</p>
                     <p className="mt-0.5 text-sm text-slate-600">{booking.customer_name}</p>
+                    {!booking.customer_email ? (
+                      <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-800">
+                        <MailWarning className="h-3.5 w-3.5" />
+                        E-Mail fehlt – für Impulse/Mails nötig
+                      </p>
+                    ) : null}
                   </div>
                   <Badge tone={bookingStatusTone(booking.status)}>{booking.status}</Badge>
                 </div>
