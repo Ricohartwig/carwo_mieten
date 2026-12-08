@@ -103,7 +103,7 @@ export function VehicleForm({ vehicle }: Props) {
             <span className="font-medium text-slate-800">Mietklasse *</span>
             <select
               name="category"
-              defaultValue={vehicle?.category ?? "T1"}
+              defaultValue={vehicle?.category ?? "offen"}
               required
               disabled={isPending}
               className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-base text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
