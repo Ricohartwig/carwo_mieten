@@ -20,6 +20,13 @@ function parseIsoDate(value: FormDataEntryValue | null): string | null {
   return raw;
 }
 
+function parseOptionalNumber(value: FormDataEntryValue | null): number | null {
+  const raw = String(value ?? "").trim().replace(",", ".");
+  if (!raw) return null;
+  const n = Number.parseFloat(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
 async function assertUniqueBookingNumber(
   bookingNumber: string,
   excludeId?: string,
@@ -54,6 +61,8 @@ function buildPayload(formData: FormData) {
   const startDate = parseIsoDate(formData.get("start_date"));
   const endDate = parseIsoDate(formData.get("end_date"));
   const adminNotes = String(formData.get("admin_notes") ?? "").trim() || null;
+  const rentalPriceRaw = String(formData.get("rental_price") ?? "").trim();
+  const rentalPrice = parseOptionalNumber(formData.get("rental_price"));
 
   if (!customerName) {
     return { error: "Mietername ist Pflicht." } as const;
@@ -70,6 +79,12 @@ function buildPayload(formData: FormData) {
   if (endDate < startDate) {
     return { error: "Das Enddatum darf nicht vor dem Startdatum liegen." } as const;
   }
+  if (rentalPriceRaw && rentalPrice == null) {
+    return { error: "Mietpreis muss eine gültige Zahl sein." } as const;
+  }
+  if (rentalPrice != null && rentalPrice < 0) {
+    return { error: "Mietpreis darf nicht negativ sein." } as const;
+  }
 
   return {
     payload: {
@@ -79,6 +94,7 @@ function buildPayload(formData: FormData) {
       start_date: startDate,
       end_date: endDate,
       admin_notes: adminNotes,
+      rental_price: rentalPrice,
     },
   } as const;
 }

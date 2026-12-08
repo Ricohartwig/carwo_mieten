@@ -155,6 +155,17 @@ export function BookingForm({
             required
             disabled={isPending}
           />
+          <Input
+            name="rental_price"
+            type="number"
+            step="0.01"
+            min="0"
+            label="Mietpreis dieser Buchung (€)"
+            defaultValue={booking?.rental_price ?? ""}
+            disabled={isPending}
+            placeholder="z. B. 1200"
+            hint="Optional – startet den Cashback-Rechner beim Mieter mit dem echten Mietpreis."
+          />
           <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700 sm:col-span-2">
             <span className="font-medium text-slate-800">Fahrzeug *</span>
             <select

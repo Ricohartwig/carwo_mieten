@@ -11,6 +11,7 @@ import type { InquiryWithRelations } from "@/lib/admin/data";
 import { cn } from "@/lib/utils/cn";
 import {
   formatDateDe,
+  formatEuro,
   inquiryStatusLabel,
   inquiryStatusTone,
   inquiryTypeLabel,
@@ -189,6 +190,26 @@ export function InquiryList({ inquiries }: Props) {
                             Wunschende
                           </dt>
                           <dd>{formatDateDe(inquiry.desired_end_date)}</dd>
+                        </div>
+                      ) : null}
+                      {inquiry.inquiry_type === "purchase" &&
+                      inquiry.calculated_cashback != null ? (
+                        <div>
+                          <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                            Berechneter Cashback
+                          </dt>
+                          <dd className="font-semibold text-emerald-700">
+                            {formatEuro(inquiry.calculated_cashback)}
+                          </dd>
+                        </div>
+                      ) : null}
+                      {inquiry.inquiry_type === "purchase" &&
+                      inquiry.callback_preferred_time ? (
+                        <div>
+                          <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                            Rückruf-Zeitfenster
+                          </dt>
+                          <dd>{inquiry.callback_preferred_time}</dd>
                         </div>
                       ) : null}
                       {inquiry.customer_phone ? (

@@ -108,6 +108,12 @@ async function buildVehiclePayload(formData: FormData) {
       is_for_sale: isForSale,
       sale_price: isForSale ? parseOptionalNumber(formData.get("sale_price")) : null,
       sale_note: String(formData.get("sale_note") ?? "").trim() || null,
+      cashback_percentage: isForSale
+        ? (parseOptionalInt(formData.get("cashback_percentage")) ?? 50)
+        : 50,
+      max_cashback_amount: isForSale
+        ? parseOptionalNumber(formData.get("max_cashback_amount"))
+        : null,
     },
   } as const;
 }

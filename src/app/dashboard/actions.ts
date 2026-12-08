@@ -2,7 +2,11 @@
 
 import { requireRenterSession } from "@/lib/auth/require-renter";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { InquiryType } from "@/types/database";
+import {
+  CALLBACK_PREFERRED_TIMES,
+  type CallbackPreferredTime,
+  type InquiryType,
+} from "@/types/database";
 import { revalidatePath } from "next/cache";
 
 export type InquiryActionState = {
@@ -28,6 +32,22 @@ function parseIsoDate(value: FormDataEntryValue | null): string | null {
   const raw = String(value ?? "").trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
   return raw;
+}
+
+function parseOptionalNumber(value: FormDataEntryValue | null): number | null {
+  const raw = String(value ?? "").trim().replace(",", ".");
+  if (!raw) return null;
+  const n = Number.parseFloat(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+function parseCallbackPreferredTime(
+  value: FormDataEntryValue | null,
+): CallbackPreferredTime | null {
+  const raw = String(value ?? "").trim();
+  return (CALLBACK_PREFERRED_TIMES as readonly string[]).includes(raw)
+    ? (raw as CallbackPreferredTime)
+    : null;
 }
 
 async function loadBookingForSession(bookingId: string) {
@@ -73,6 +93,8 @@ async function insertInquiry(payload: {
   customer_phone: string | null;
   customer_email: string | null;
   message: string | null;
+  calculated_cashback?: number | null;
+  callback_preferred_time?: string | null;
 }): Promise<string | null> {
   const supabase = createAdminClient();
   const { error } = await supabase.from("inquiries").insert(payload);
@@ -107,9 +129,21 @@ export async function submitPurchaseInquiryAction(
     return { error: "Für diese Vermietung liegt bereits eine Kaufanfrage vor." };
   }
 
-  const { customerPhone, customerEmail, message } = parseOptionalContact(formData);
-  if (!customerPhone && !customerEmail) {
-    return { error: "Bitte Telefonnummer oder E-Mail angeben, damit wir dich erreichen." };
+  const customerPhone = String(formData.get("customer_phone") ?? "").trim() || null;
+  const customerEmail = String(formData.get("customer_email") ?? "").trim() || null;
+  const message = String(formData.get("message") ?? "").trim() || null;
+  const callbackPreferredTime = parseCallbackPreferredTime(
+    formData.get("callback_preferred_time"),
+  );
+  const calculatedCashback = parseOptionalNumber(
+    formData.get("calculated_cashback"),
+  );
+
+  if (!customerPhone) {
+    return { error: "Bitte eine Telefonnummer angeben, damit wir dich zurückrufen können." };
+  }
+  if (!callbackPreferredTime) {
+    return { error: "Bitte ein gewünschtes Rückruf-Zeitfenster wählen." };
   }
 
   const insertError = await insertInquiry({
@@ -120,6 +154,8 @@ export async function submitPurchaseInquiryAction(
     customer_phone: customerPhone,
     customer_email: customerEmail,
     message,
+    calculated_cashback: calculatedCashback,
+    callback_preferred_time: callbackPreferredTime,
   });
 
   if (insertError) {
@@ -129,7 +165,10 @@ export async function submitPurchaseInquiryAction(
   revalidatePath("/dashboard");
   revalidatePath("/admin");
   revalidatePath("/admin/inquiries");
-  return { success: "Danke! Deine Kaufanfrage ist bei CarWo eingegangen." };
+  return {
+    success:
+      "Danke! Dein Rückrufwunsch ist beim CarWo-Verkaufsteam eingegangen. Wir melden uns.",
+  };
 }
 
 export async function submitExtensionInquiryAction(
