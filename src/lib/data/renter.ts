@@ -7,9 +7,11 @@ import {
   getBookingStatus,
   type BookingStatus,
 } from "@/lib/utils/format";
+import { generateReferralCode } from "@/lib/utils/referral-code";
 import type {
   Booking,
   Inquiry,
+  Referral,
   Vehicle,
   Video,
   VideoScopeType,
@@ -34,6 +36,7 @@ export type RenterDashboardData = {
   status: BookingStatus;
   videos: RenterVideo[];
   inquiries: Inquiry[];
+  referral: Referral | null;
 };
 
 function originLabel(scope: VideoScopeType, category: string): string {
@@ -101,6 +104,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     { data: allVideos, error: videosError },
     { data: vehicleLinks, error: linksError },
     { data: inquiryRows, error: inquiriesError },
+    referral,
   ] = await Promise.all([
     supabase.from("videos").select("*"),
     supabase
@@ -112,6 +116,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
       .select("*")
       .eq("booking_id", booking.id)
       .order("created_at", { ascending: false }),
+    ensureReferralForBooking(supabase, booking),
   ]);
 
   if (videosError) {
@@ -161,5 +166,64 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     status: getBookingStatus(booking.start_date, booking.end_date),
     videos,
     inquiries: (inquiryRows ?? []) as Inquiry[],
+    referral,
   };
+}
+
+type AdminClient = ReturnType<typeof createAdminClient>;
+
+async function ensureReferralForBooking(
+  supabase: AdminClient,
+  booking: Booking,
+): Promise<Referral | null> {
+  const { data: existing, error: existingError } = await supabase
+    .from("referrals")
+    .select("*")
+    .eq("booking_id", booking.id)
+    .maybeSingle();
+
+  if (existingError) {
+    console.error("ensureReferralForBooking load", existingError.message);
+    return null;
+  }
+  if (existing) return existing as Referral;
+
+  const { data: codeRows, error: codesError } = await supabase
+    .from("referrals")
+    .select("referral_code");
+
+  if (codesError) {
+    console.error("ensureReferralForBooking codes", codesError.message);
+  }
+
+  const existingCodes = (codeRows ?? []).map(
+    (row) => String((row as { referral_code: string }).referral_code),
+  );
+  const referralCode = generateReferralCode(booking.customer_name, existingCodes);
+
+  const { data: inserted, error: insertError } = await supabase
+    .from("referrals")
+    .insert({
+      booking_id: booking.id,
+      referrer_name: booking.customer_name,
+      referral_code: referralCode,
+    })
+    .select("*")
+    .maybeSingle();
+
+  if (insertError) {
+    // Parallel request / unique race: erneut laden
+    if (insertError.code === "23505") {
+      const { data: raced } = await supabase
+        .from("referrals")
+        .select("*")
+        .eq("booking_id", booking.id)
+        .maybeSingle();
+      if (raced) return raced as Referral;
+    }
+    console.error("ensureReferralForBooking insert", insertError.message);
+    return null;
+  }
+
+  return (inserted as Referral | null) ?? null;
 }

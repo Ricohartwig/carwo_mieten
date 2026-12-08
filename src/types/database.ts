@@ -87,6 +87,18 @@ export interface Inquiry {
   created_at: string;
 }
 
+export interface Referral {
+  id: string;
+  booking_id: string;
+  referrer_name: string;
+  referral_code: string;
+  friend_discount_eur: number;
+  referrer_reward_text: string;
+  times_redeemed: number;
+  notes: string | null;
+  created_at: string;
+}
+
 export const CALLBACK_PREFERRED_TIMES = [
   "Vormittags 9–12 Uhr",
   "Nachmittags 12–17 Uhr",

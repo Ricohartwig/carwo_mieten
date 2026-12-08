@@ -5,6 +5,7 @@ import {
   submitPurchaseInquiryAction,
   type InquiryActionState,
 } from "@/app/dashboard/actions";
+import { ReferralCard } from "@/components/renter/ReferralCard";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
@@ -43,7 +44,7 @@ type Props = {
 const emptyInquiryState: InquiryActionState = {};
 
 export function TipsTab({ data }: Props) {
-  const { vehicle, booking, inquiries } = data;
+  const { vehicle, booking, inquiries, referral } = data;
   const [openTipId, setOpenTipId] = useState<string | null>(RENTAL_TIPS[0]?.id ?? null);
 
   const purchaseInquiry = useMemo(
@@ -68,6 +69,10 @@ export function TipsTab({ data }: Props) {
           Praxis-Tipps für deine Reise, Kaufinteresse und Verlängerung – direkt an CarWo.
         </p>
       </div>
+
+      {referral ? (
+        <ReferralCard referral={referral} variant="compact" />
+      ) : null}
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">

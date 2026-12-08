@@ -4,7 +4,14 @@ import {
   todayIsoDate,
   type BookingStatus,
 } from "@/lib/utils/format";
-import type { Booking, Inquiry, Vehicle, Video, VideoVehicle } from "@/types/database";
+import type {
+  Booking,
+  Inquiry,
+  Referral,
+  Vehicle,
+  Video,
+  VideoVehicle,
+} from "@/types/database";
 import { connection } from "next/server";
 
 export function isSupabaseConfigured(): boolean {
@@ -286,4 +293,29 @@ export async function countNewInquiries(): Promise<number> {
   return count ?? 0;
 }
 
-export type { Booking, Inquiry };
+export type ReferralWithBooking = Referral & {
+  bookings: Pick<
+    Booking,
+    "id" | "booking_number" | "customer_name" | "start_date" | "end_date"
+  > | null;
+};
+
+export async function listReferrals(): Promise<ReferralWithBooking[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("referrals")
+    .select(
+      "*, bookings(id, booking_number, customer_name, start_date, end_date)",
+    )
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("listReferrals", error.message);
+    return [];
+  }
+  return (data ?? []) as ReferralWithBooking[];
+}
+
+export type { Booking, Inquiry, Referral };

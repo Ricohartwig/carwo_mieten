@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils/cn";
 import {
   Caravan,
   ExternalLink,
+  Gift,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { href: "/admin/vehicles", label: "Fuhrpark (Fahrzeuge)", icon: Caravan },
   { href: "/admin/videos", label: "YouTube-Videothek", icon: Video },
   { href: "/admin/inquiries", label: "Kundenanfragen", icon: MessageSquare },
+  { href: "/admin/referrals", label: "Empfehlungen", icon: Gift },
 ] as const;
 
 function isActive(pathname: string, href: string, exact?: boolean) {
