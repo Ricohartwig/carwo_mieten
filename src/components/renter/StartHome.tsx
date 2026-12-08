@@ -4,6 +4,7 @@ import { FuelTireCard, hasFuelTireData } from "@/components/renter/FuelTireCard"
 import { LoyaltyOfferCard } from "@/components/renter/LoyaltyOfferCard";
 import { PushOptInBanner } from "@/components/renter/PushOptInBanner";
 import { ReferralCard } from "@/components/renter/ReferralCard";
+import { ReviewRouterCard } from "@/components/renter/ReviewRouterCard";
 import { useRenterData } from "@/components/renter/RenterDataContext";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils/cn";
@@ -19,15 +20,19 @@ import {
 import Link from "next/link";
 
 export function StartHome() {
-  const { booking, vehicle, videos, referral, loyaltyOffer } = useRenterData();
-  const showReferralHighlight =
-    Boolean(referral) && todayIsoDate() >= booking.end_date;
+  const { booking, vehicle, videos, referral, loyaltyOffer, review } =
+    useRenterData();
+  const tripEndedOrReturnDay = todayIsoDate() >= booking.end_date;
+  const showReferralHighlight = Boolean(referral) && tripEndedOrReturnDay;
   const showFuel = hasFuelTireData(vehicle);
 
   return (
     <div className="carwo-rise space-y-5 pb-4">
       {loyaltyOffer ? <LoyaltyOfferCard offer={loyaltyOffer} /> : null}
       <PushOptInBanner />
+      {tripEndedOrReturnDay ? (
+        <ReviewRouterCard existingReview={review} variant="highlight" />
+      ) : null}
       {showReferralHighlight && referral ? (
         <ReferralCard referral={referral} variant="highlight" />
       ) : null}

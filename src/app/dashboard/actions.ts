@@ -328,3 +328,136 @@ export async function dismissLoyaltyOfferAction(
   revalidatePath("/dashboard");
   return { success: "Hinweis ausgeblendet." };
 }
+
+export type ReviewActionState = {
+  error?: string;
+  success?: string;
+};
+
+async function hasExistingReview(bookingId: string): Promise<boolean> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("reviews_feedback")
+    .select("id")
+    .eq("booking_id", bookingId)
+    .limit(1)
+    .maybeSingle();
+
+  if (error && error.code !== "PGRST116") {
+    console.error("hasExistingReview", error.message);
+    return true;
+  }
+  return Boolean(data);
+}
+
+function revalidateReviewPaths() {
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/service");
+  revalidatePath("/admin");
+  revalidatePath("/admin/feedback");
+}
+
+export async function submitFiveStarReviewAction(): Promise<ReviewActionState> {
+  let session;
+  try {
+    session = await requireRenterSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { error: "Datenbank ist nicht konfiguriert. Bitte später erneut versuchen." };
+  }
+
+  const booking = await loadBookingForSession(session.bookingId);
+  if (!booking) {
+    return { error: "Buchung nicht gefunden. Bitte erneut anmelden." };
+  }
+
+  if (await hasExistingReview(booking.id)) {
+    return { error: "Für diese Vermietung liegt bereits eine Bewertung vor." };
+  }
+
+  const supabase = createAdminClient();
+  const { error } = await supabase.from("reviews_feedback").insert({
+    booking_id: booking.id,
+    vehicle_id: booking.vehicle_id,
+    rating: 5,
+    redirected_to_google: true,
+    feedback_text: null,
+    contact_requested: false,
+    status: "neu",
+  });
+
+  if (error) {
+    console.error("submitFiveStarReviewAction", error.message);
+    if (error.code === "23505") {
+      return { error: "Für diese Vermietung liegt bereits eine Bewertung vor." };
+    }
+    return { error: "Bewertung konnte nicht gespeichert werden. Bitte erneut versuchen." };
+  }
+
+  revalidateReviewPaths();
+  return { success: "5-Sterne-Bewertung gespeichert." };
+}
+
+export async function submitInternalFeedbackAction(input: {
+  rating: number;
+  feedbackText: string;
+  contactRequested: boolean;
+}): Promise<ReviewActionState> {
+  let session;
+  try {
+    session = await requireRenterSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { error: "Datenbank ist nicht konfiguriert. Bitte später erneut versuchen." };
+  }
+
+  const rating = Math.trunc(input.rating);
+  if (!Number.isFinite(rating) || rating < 1 || rating > 4) {
+    return { error: "Bitte eine Bewertung zwischen 1 und 4 Sternen wählen." };
+  }
+
+  const feedbackText = String(input.feedbackText ?? "").trim();
+  if (!feedbackText) {
+    return { error: "Bitte beschreibe kurz, was wir verbessern können." };
+  }
+
+  const booking = await loadBookingForSession(session.bookingId);
+  if (!booking) {
+    return { error: "Buchung nicht gefunden. Bitte erneut anmelden." };
+  }
+
+  if (await hasExistingReview(booking.id)) {
+    return { error: "Für diese Vermietung liegt bereits eine Bewertung vor." };
+  }
+
+  const supabase = createAdminClient();
+  const { error } = await supabase.from("reviews_feedback").insert({
+    booking_id: booking.id,
+    vehicle_id: booking.vehicle_id,
+    rating,
+    redirected_to_google: false,
+    feedback_text: feedbackText,
+    contact_requested: Boolean(input.contactRequested),
+    status: "neu",
+  });
+
+  if (error) {
+    console.error("submitInternalFeedbackAction", error.message);
+    if (error.code === "23505") {
+      return { error: "Für diese Vermietung liegt bereits eine Bewertung vor." };
+    }
+    return { error: "Feedback konnte nicht gesendet werden. Bitte erneut versuchen." };
+  }
+
+  revalidateReviewPaths();
+  return {
+    success:
+      "Vielen Dank! Deine Rückmeldung ging direkt an unsere Teamleitung in Dresden.",
+  };
+}

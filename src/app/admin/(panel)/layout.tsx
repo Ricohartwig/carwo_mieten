@@ -1,5 +1,8 @@
 import { AdminShell } from "@/components/admin/AdminShell";
-import { countNewInquiries } from "@/lib/admin/data";
+import {
+  countNewInquiries,
+  countNewInternalFeedback,
+} from "@/lib/admin/data";
 
 export const instant = false;
 
@@ -8,8 +11,16 @@ export default async function AdminPanelLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const newInquiryCount = await countNewInquiries();
+  const [newInquiryCount, newFeedbackCount] = await Promise.all([
+    countNewInquiries(),
+    countNewInternalFeedback(),
+  ]);
   return (
-    <AdminShell newInquiryCount={newInquiryCount}>{children}</AdminShell>
+    <AdminShell
+      newInquiryCount={newInquiryCount}
+      newFeedbackCount={newFeedbackCount}
+    >
+      {children}
+    </AdminShell>
   );
 }

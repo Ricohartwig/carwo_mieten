@@ -1,5 +1,6 @@
 "use client";
 
+import { ReviewRouterCard } from "@/components/renter/ReviewRouterCard";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
@@ -26,7 +27,7 @@ import {
   whatsappShareUrl,
 } from "@/lib/renter/service";
 import { cn } from "@/lib/utils/cn";
-import type { VehicleCategory } from "@/types/database";
+import type { ReviewFeedback, VehicleCategory } from "@/types/database";
 import {
   CheckSquare,
   ChevronDown,
@@ -63,9 +64,15 @@ type Props = {
   bookingNumber: string;
   category: VehicleCategory;
   initialTab?: string | null;
+  review: ReviewFeedback | null;
 };
 
-export function ServiceTab({ bookingNumber, category, initialTab }: Props) {
+export function ServiceTab({
+  bookingNumber,
+  category,
+  initialTab,
+  review,
+}: Props) {
   const [segment, setSegment] = useState<SegmentId>(() =>
     resolveSegment(initialTab),
   );
@@ -80,6 +87,8 @@ export function ServiceTab({ bookingNumber, category, initialTab }: Props) {
           Checklisten, Pannenhilfe mit GPS und Rückgabe-Guide für Dresden.
         </p>
       </div>
+
+      <ReviewRouterCard existingReview={review} variant="compact" />
 
       <div className="grid grid-cols-3 gap-1 rounded-2xl border border-carwo-border bg-slate-100/80 p-1">
         {SEGMENTS.map((item) => {

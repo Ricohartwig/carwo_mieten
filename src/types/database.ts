@@ -175,6 +175,20 @@ export interface Referral {
   created_at: string;
 }
 
+export type ReviewFeedbackStatus = "neu" | "bearbeitet";
+
+export interface ReviewFeedback {
+  id: string;
+  booking_id: string;
+  vehicle_id: string;
+  rating: number;
+  redirected_to_google: boolean;
+  feedback_text: string | null;
+  contact_requested: boolean;
+  status: ReviewFeedbackStatus;
+  created_at: string;
+}
+
 export const CALLBACK_PREFERRED_TIMES = [
   "Vormittags 9–12 Uhr",
   "Nachmittags 12–17 Uhr",

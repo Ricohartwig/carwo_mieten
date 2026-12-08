@@ -24,9 +24,10 @@ App: [http://localhost:3000](http://localhost:3000) · Testbuchung (nach Schema-
 ## Datenbank (Supabase)
 
 1. Projekt öffnen: [Supabase Dashboard](https://supabase.com/dashboard/project/auoxkasdxrtbrqmuiqmj)
-2. `supabase/schema.sql` im SQL-Editor ausführen (Tabellen, Storage-Bucket `carwo-assets`, Seed-Daten) – oder additive Steps `migration_step7.sql` … `migration_step9.sql`
+2. `supabase/schema.sql` im SQL-Editor ausführen (Tabellen, Storage-Bucket `carwo-assets`, Seed-Daten) – oder additive Steps `migration_step7.sql` … `migration_step10.sql`
 3. Anon Key und Service Role Key unter Project Settings → API kopieren
 4. Schritt 9: `supabase/migration_step9.sql` (Reise-Impulse, Push-Subscriptions, Logs + GRANTs)
+5. Schritt 10: `supabase/migration_step10.sql` (`reviews_feedback` + GRANTs)
 
 ## Umgebungsvariablen
 
@@ -46,13 +47,15 @@ App: [http://localhost:3000](http://localhost:3000) · Testbuchung (nach Schema-
 | `RESEND_API_KEY` | lokal · Vercel (nur Server) | Resend API-Key für Reise-Impulse per E-Mail (optional) |
 | `RESEND_FROM_EMAIL` | lokal · Vercel | Absender für Impulse-Mails (Domain bei Resend verifizieren) |
 | `CRON_SECRET` | lokal · Vercel | Bearer-Secret für `/api/cron/journey-impulses` (Vercel Cron) |
+| `NEXT_PUBLIC_CARWO_GOOGLE_REVIEW_URL` | lokal · Vercel | Direkter Google-Bewertungslink (5-Sterne-Weiterleitung); Fallback: Google-Suche „CarWo Dresden Bewertungen“ |
 
 Hinweise:
 
-- `NEXT_PUBLIC_*` sind zur Build-Zeit öffentlich sichtbar – keine Secrets dort ablegen außer bewusst öffentlichen Werten (URL, Anon Key, Telefon, VAPID Public Key).
+- `NEXT_PUBLIC_*` sind zur Build-Zeit öffentlich sichtbar – keine Secrets dort ablegen außer bewusst öffentlichen Werten (URL, Anon Key, Telefon, VAPID Public Key, Google-Review-URL).
 - Nach Änderung von Env-Vars auf Vercel neu deployen (Redeploy), damit Client-Bundles die neuen `NEXT_PUBLIC_*`-Werte enthalten.
 - VAPID-Keys erzeugen: `npx web-push generate-vapid-keys`. Ohne Keys bleibt der Push-Opt-In unsichtbar; ohne `RESEND_API_KEY` werden E-Mails übersprungen.
 - Stündlicher Cron: `vercel.json` → `0 * * * *` auf `/api/cron/journey-impulses`. Manuell auch aus dem Admin unter **Reise-Impulse**.
+- Ohne `NEXT_PUBLIC_CARWO_GOOGLE_REVIEW_URL` öffnet der 5-Sterne-Button die Google-Suche nach CarWo Dresden Bewertungen.
 
 ## Vercel-Deploy
 

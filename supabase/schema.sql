@@ -162,6 +162,21 @@ create table if not exists public.impulse_logs (
 );
 
 -- ---------------------------------------------------------------------------
+-- reviews_feedback (1-Klick Google-Bewertungs-Filter)
+-- ---------------------------------------------------------------------------
+create table if not exists public.reviews_feedback (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null unique references public.bookings (id) on delete cascade,
+  vehicle_id uuid not null references public.vehicles (id) on delete cascade,
+  rating int not null check (rating >= 1 and rating <= 5),
+  redirected_to_google boolean not null default false,
+  feedback_text text,
+  contact_requested boolean not null default false,
+  status text not null default 'neu' check (status in ('neu', 'bearbeitet')),
+  created_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
 -- Indizes
 -- ---------------------------------------------------------------------------
 create index if not exists bookings_booking_number_idx on public.bookings (booking_number);
@@ -170,6 +185,8 @@ create index if not exists inquiries_status_idx on public.inquiries (status);
 create index if not exists referrals_referral_code_idx on public.referrals (referral_code);
 create index if not exists push_subscriptions_booking_id_idx on public.push_subscriptions (booking_id);
 create index if not exists impulse_logs_sent_at_idx on public.impulse_logs (sent_at desc);
+create index if not exists reviews_feedback_booking_id_idx on public.reviews_feedback (booking_id);
+create index if not exists reviews_feedback_status_idx on public.reviews_feedback (status);
 
 grant select, insert, update, delete on table public.referrals to anon;
 grant select, insert, update, delete on table public.referrals to authenticated;
@@ -186,6 +203,10 @@ grant select, insert, update, delete on table public.push_subscriptions to servi
 grant select, insert, update, delete on table public.impulse_logs to anon;
 grant select, insert, update, delete on table public.impulse_logs to authenticated;
 grant select, insert, update, delete on table public.impulse_logs to service_role;
+
+grant select, insert, update, delete on table public.reviews_feedback to anon;
+grant select, insert, update, delete on table public.reviews_feedback to authenticated;
+grant select, insert, update, delete on table public.reviews_feedback to service_role;
 
 -- ---------------------------------------------------------------------------
 -- Storage-Bucket für Fahrzeugfotos & Grundrisse
