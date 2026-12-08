@@ -4,7 +4,7 @@ export function getCarwoPhone(): string | null {
   return value || null;
 }
 
-/** tel: / sms: / wa.me taugliche Nummer (nur Ziffern und führendes +). */
+/** tel: / wa.me taugliche Nummer (nur Ziffern und führendes +). */
 export function normalizePhoneForLinks(phone: string): string {
   const trimmed = phone.trim();
   const plus = trimmed.startsWith("+");
@@ -96,13 +96,4 @@ export function whatsappShareUrl(phone: string | null, text: string): string {
     return `https://wa.me/${digits}?text=${encoded}`;
   }
   return `https://wa.me/?text=${encoded}`;
-}
-
-export function smsShareUrl(phone: string | null, text: string): string {
-  const body = encodeURIComponent(text);
-  if (phone) {
-    const target = normalizePhoneForLinks(phone);
-    return `sms:${target}?&body=${body}`;
-  }
-  return `sms:?&body=${body}`;
 }

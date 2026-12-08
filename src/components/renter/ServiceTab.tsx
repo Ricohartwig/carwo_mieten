@@ -22,7 +22,6 @@ import {
   mapsPinUrl,
   normalizePhoneForLinks,
   SERVICE_FAQS,
-  smsShareUrl,
   whatsappShareUrl,
 } from "@/lib/renter/service";
 import { cn } from "@/lib/utils/cn";
@@ -40,7 +39,6 @@ import {
   Phone,
   PhoneCall,
   RefreshCcw,
-  Share2,
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -399,7 +397,7 @@ function EmergencySegment() {
           <div>
             <h2 className="text-sm font-semibold text-slate-900">GPS-Standort teilen</h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Koordinaten ermitteln und per Kopieren, WhatsApp oder SMS senden.
+              Koordinaten ermitteln und per Kopieren oder WhatsApp senden.
             </p>
           </div>
         </div>
@@ -428,7 +426,7 @@ function EmergencySegment() {
             >
               In Google Maps öffnen
             </a>
-            <div className="grid grid-cols-3 gap-2 pt-1">
+            <div className="grid grid-cols-2 gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => void copyLocation()}
@@ -445,13 +443,6 @@ function EmergencySegment() {
               >
                 <MessageCircle className="h-4 w-4 text-amber-500" />
                 WhatsApp
-              </a>
-              <a
-                href={smsShareUrl(carwoPhone, locationText ?? "")}
-                className="inline-flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-800"
-              >
-                <Share2 className="h-4 w-4 text-amber-500" />
-                SMS
               </a>
             </div>
           </div>
