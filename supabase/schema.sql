@@ -128,6 +128,18 @@ create table if not exists public.journey_impulses (
   is_active boolean not null default true,
   send_hour int not null default 16
     check (send_hour >= 0 and send_hour <= 23),
+  timing_type text not null default 'departure_day'
+    check (
+      timing_type in (
+        'departure_day',
+        'days_after_start',
+        'halfway',
+        'days_before_return',
+        'day_before_return'
+      )
+    ),
+  timing_offset_days int not null default 0
+    check (timing_offset_days >= 0 and timing_offset_days <= 365),
   send_push boolean not null default true,
   send_email boolean not null default true,
   title text not null,
@@ -396,14 +408,16 @@ insert into public.bookings (
 on conflict (booking_number) do nothing;
 
 insert into public.journey_impulses (
-  trigger_key, label, is_active, send_hour, send_push, send_email,
-  title, message, target_path
+  trigger_key, label, is_active, send_hour, timing_type, timing_offset_days,
+  send_push, send_email, title, message, target_path
 ) values
 (
   'day_1_afternoon',
   'Tag 1 nachmittags',
   true,
   16,
+  'departure_day',
+  0,
   true,
   true,
   'Gut angekommen, {name}?',
@@ -415,6 +429,8 @@ insert into public.journey_impulses (
   'Halbzeit der Reise',
   true,
   11,
+  'halfway',
+  0,
   true,
   true,
   'Kurzer Zwischencheck auf deiner Reise',
@@ -426,6 +442,8 @@ insert into public.journey_impulses (
   'Vortag der Rückgabe',
   true,
   15,
+  'day_before_return',
+  1,
   true,
   true,
   'Morgen geht es zurück nach Dresden',

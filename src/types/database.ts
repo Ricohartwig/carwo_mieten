@@ -113,12 +113,23 @@ export type JourneyImpulseTriggerKey =
   | "halfway"
   | "day_before_return";
 
+export type ImpulseTimingType =
+  | "departure_day"
+  | "days_after_start"
+  | "halfway"
+  | "days_before_return"
+  | "day_before_return";
+
 export interface JourneyImpulse {
   id: string;
   trigger_key: JourneyImpulseTriggerKey | string;
   label: string;
   is_active: boolean;
   send_hour: number;
+  /** Relativer Zeitpunkt zur Buchung (Admin + Cron). */
+  timing_type: ImpulseTimingType | string;
+  /** Offset in Tagen für days_after_start / days_before_return. */
+  timing_offset_days: number;
   send_push: boolean;
   send_email: boolean;
   title: string;
