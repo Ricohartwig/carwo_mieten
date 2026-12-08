@@ -32,6 +32,8 @@ create table if not exists public.vehicles (
   is_for_sale boolean not null default true,
   sale_price numeric(10, 2),
   sale_note text,
+  cashback_percentage int not null default 50,
+  max_cashback_amount numeric(10, 2),
   created_at timestamptz not null default now()
 );
 
@@ -73,6 +75,7 @@ create table if not exists public.bookings (
   end_date date not null,
   access_code text not null,
   admin_notes text,
+  rental_price numeric(10, 2),
   created_at timestamptz not null default now()
 );
 
@@ -88,6 +91,8 @@ create table if not exists public.inquiries (
   customer_phone text,
   customer_email text,
   message text,
+  calculated_cashback numeric(10, 2),
+  callback_preferred_time text,
   status text not null default 'neu'
     check (status in ('neu', 'in_bearbeitung', 'erledigt')),
   created_at timestamptz not null default now()

@@ -36,6 +36,8 @@ export interface Vehicle {
   is_for_sale: boolean;
   sale_price: number | null;
   sale_note: string | null;
+  cashback_percentage: number;
+  max_cashback_amount: number | null;
   created_at: string;
 }
 
@@ -66,6 +68,7 @@ export interface Booking {
   end_date: string;
   access_code: string;
   admin_notes: string | null;
+  rental_price: number | null;
   created_at: string;
 }
 
@@ -78,9 +81,19 @@ export interface Inquiry {
   customer_phone: string | null;
   customer_email: string | null;
   message: string | null;
+  calculated_cashback: number | null;
+  callback_preferred_time: string | null;
   status: InquiryStatus;
   created_at: string;
 }
+
+export const CALLBACK_PREFERRED_TIMES = [
+  "Vormittags 9–12 Uhr",
+  "Nachmittags 12–17 Uhr",
+  "Jederzeit",
+] as const;
+
+export type CallbackPreferredTime = (typeof CALLBACK_PREFERRED_TIMES)[number];
 
 export const VEHICLE_CATEGORIES: VehicleCategory[] = [
   "Wohnwagen",

@@ -298,7 +298,7 @@ export function VehicleForm({ vehicle }: Props) {
 
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
         <h2 className="font-[family-name:var(--font-syne)] text-lg font-semibold">
-          Kaufangebot
+          Kaufangebot nach Vermietung
         </h2>
         <label className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-slate-800">
           <input
@@ -325,6 +325,27 @@ export function VehicleForm({ vehicle }: Props) {
               label="Hinweis zum Verkauf"
               defaultValue={vehicle?.sale_note ?? ""}
               disabled={isPending}
+            />
+            <Input
+              name="cashback_percentage"
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              label="Mietpreis-Anrechnung in %"
+              defaultValue={vehicle?.cashback_percentage ?? 50}
+              disabled={isPending}
+              hint="Standard 50 % – Anteil des Mietpreises, der beim Kauf angerechnet wird."
+            />
+            <Input
+              name="max_cashback_amount"
+              type="number"
+              step="0.01"
+              min="0"
+              label="Max. Anrechnungsbetrag in € (optional)"
+              defaultValue={vehicle?.max_cashback_amount ?? ""}
+              disabled={isPending}
+              placeholder="leer = kein Limit"
             />
           </div>
         ) : null}
