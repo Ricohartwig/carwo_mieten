@@ -44,7 +44,22 @@ export interface Vehicle {
 
 export type DamageReportKind = "vorschaden" | "unterwegs";
 
-export type DamageReportStatus = "neu" | "gesehen" | "ersatzteil_bestellt";
+export type DamageReportStatus =
+  | "neu"
+  | "gesehen"
+  | "ersatzteil_bestellt"
+  | "geschlossen";
+
+export type DamageMessageAuthor = "mieter" | "mitarbeiter";
+
+export interface DamageReportMessage {
+  id: string;
+  damage_report_id: string;
+  author_role: DamageMessageAuthor;
+  body: string;
+  photo_url: string | null;
+  created_at: string;
+}
 
 export interface DamageReport {
   id: string;
@@ -54,8 +69,14 @@ export interface DamageReport {
   note: string;
   photo_url: string;
   status: DamageReportStatus;
+  closed_at: string | null;
+  closed_summary: string | null;
   created_at: string;
 }
+
+export type DamageReportWithMessages = DamageReport & {
+  messages: DamageReportMessage[];
+};
 
 export const FUEL_CAP_SIDES = ["links", "rechts"] as const;
 
@@ -74,7 +95,10 @@ export const DAMAGE_REPORT_STATUSES: Array<{
   { value: "neu", label: "Neu" },
   { value: "gesehen", label: "Gesehen" },
   { value: "ersatzteil_bestellt", label: "Ersatzteil bestellt" },
+  { value: "geschlossen", label: "Geschlossen" },
 ];
+
+export const DAMAGE_WORKSHOP_EMAIL = "werkstatt@carwo.de";
 
 export interface Video {
   id: string;

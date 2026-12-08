@@ -7,6 +7,7 @@ import {
 import type {
   Booking,
   DamageReport,
+  DamageReportMessage,
   ImpulseLog,
   Inquiry,
   JourneyImpulse,
@@ -455,6 +456,7 @@ export type DamageReportWithRelations = DamageReport & {
     "id" | "booking_number" | "customer_name" | "start_date" | "end_date"
   > | null;
   vehicles: Pick<Vehicle, "id" | "name" | "license_plate"> | null;
+  messages: DamageReportMessage[];
 };
 
 export async function listDamageReports(): Promise<DamageReportWithRelations[]> {
@@ -464,7 +466,7 @@ export async function listDamageReports(): Promise<DamageReportWithRelations[]> 
   const { data, error } = await supabase
     .from("damage_reports")
     .select(
-      "*, bookings(id, booking_number, customer_name, start_date, end_date), vehicles(id, name, license_plate)",
+      "*, bookings(id, booking_number, customer_name, start_date, end_date), vehicles(id, name, license_plate), damage_report_messages(*)",
     )
     .order("created_at", { ascending: false });
 
@@ -472,7 +474,20 @@ export async function listDamageReports(): Promise<DamageReportWithRelations[]> 
     console.error("listDamageReports", error.message);
     return [];
   }
-  return (data ?? []) as DamageReportWithRelations[];
+
+  return ((data ?? []) as Array<
+    DamageReport & {
+      bookings: DamageReportWithRelations["bookings"];
+      vehicles: DamageReportWithRelations["vehicles"];
+      damage_report_messages?: DamageReportMessage[] | null;
+    }
+  >).map((row) => {
+    const messages = [...(row.damage_report_messages ?? [])].sort((a, b) =>
+      a.created_at.localeCompare(b.created_at),
+    );
+    const { damage_report_messages: _ignored, ...rest } = row;
+    return { ...rest, messages };
+  });
 }
 
 export async function countNewDamageReports(): Promise<number> {
