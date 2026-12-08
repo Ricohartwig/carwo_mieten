@@ -58,7 +58,12 @@ function parseOptionalEmail(value: FormDataEntryValue | null): string | null {
   return raw;
 }
 
-function buildPayload(formData: FormData) {
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function buildPayload(
+  formData: FormData,
+  options: { requireEmail: boolean } = { requireEmail: true },
+) {
   const customerName = String(formData.get("customer_name") ?? "").trim();
   const customerEmail = parseOptionalEmail(formData.get("customer_email"));
   const bookingNumber = String(formData.get("booking_number") ?? "")
@@ -74,7 +79,13 @@ function buildPayload(formData: FormData) {
   if (!customerName) {
     return { error: "Mietername ist Pflicht." } as const;
   }
-  if (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+  if (options.requireEmail && !customerEmail) {
+    return {
+      error:
+        "E-Mail-Adresse des Mieters ist Pflicht (für Reise-Impulse und Mails).",
+    } as const;
+  }
+  if (customerEmail && !EMAIL_PATTERN.test(customerEmail)) {
     return { error: "E-Mail-Adresse des Mieters ist ungültig." } as const;
   }
   if (!bookingNumber) {
@@ -120,7 +131,7 @@ export async function createBookingAction(
     return { error: "Nicht autorisiert. Bitte erneut anmelden." };
   }
 
-  const built = buildPayload(formData);
+  const built = buildPayload(formData, { requireEmail: true });
   if ("error" in built) return { error: built.error };
 
   const uniqueError = await assertUniqueBookingNumber(built.payload.booking_number);
@@ -170,7 +181,25 @@ export async function updateBookingAction(
     return { error: "Nicht autorisiert. Bitte erneut anmelden." };
   }
 
-  const built = buildPayload(formData);
+  // Bestehende null-E-Mails dürfen weiter ohne Adresse gespeichert werden.
+  let requireEmail = true;
+  try {
+    const supabase = createAdminClient();
+    const { data: existing } = await supabase
+      .from("bookings")
+      .select("customer_email")
+      .eq("id", id)
+      .maybeSingle();
+    const existingEmail =
+      typeof existing?.customer_email === "string"
+        ? existing.customer_email.trim()
+        : "";
+    requireEmail = Boolean(existingEmail);
+  } catch {
+    requireEmail = true;
+  }
+
+  const built = buildPayload(formData, { requireEmail });
   if ("error" in built) return { error: built.error };
 
   const uniqueError = await assertUniqueBookingNumber(
