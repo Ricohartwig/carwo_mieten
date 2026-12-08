@@ -1,3 +1,4 @@
+import { OfflineEmergencyCall } from "@/components/renter/OfflineEmergencyCall";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -30,17 +31,12 @@ export default function OfflinePage() {
             Du bist offline
           </h1>
           <p className="mt-2 text-[15px] leading-relaxed text-slate-600">
-            Die App-Shell bleibt nutzbar. Notruf 112 funktioniert trotzdem –
+            Die App-Shell bleibt nutzbar. Der Notruf funktioniert trotzdem –
             Maße und Checklisten aus dem Cache, sobald sie zuvor geladen wurden.
           </p>
 
           <div className="mt-5 grid gap-2">
-            <a
-              href="tel:112"
-              className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-carwo-danger px-4 text-sm font-semibold text-white"
-            >
-              Notruf 112
-            </a>
+            <OfflineEmergencyCall />
             <Link
               href="/dashboard"
               className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-carwo-yellow px-4 text-sm font-semibold text-carwo-ink"
