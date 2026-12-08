@@ -1,9 +1,6 @@
-export type VehicleCategory =
-  | "Wohnwagen"
-  | "Teilintegrierter"
-  | "Kastenwagen"
-  | "Vollintegrierter"
-  | "Alkoven";
+import type { VehicleCategory } from "@/lib/mietklassen";
+export type { MietklasseCode, VehicleCategory } from "@/lib/mietklassen";
+export { VEHICLE_CATEGORIES } from "@/lib/mietklassen";
 
 export type VideoScopeType = "global" | "category" | "vehicle";
 
@@ -216,11 +213,3 @@ export interface LoyaltyOfferDismissal {
   offer_id: string;
   created_at: string;
 }
-
-export const VEHICLE_CATEGORIES: VehicleCategory[] = [
-  "Wohnwagen",
-  "Teilintegrierter",
-  "Kastenwagen",
-  "Vollintegrierter",
-  "Alkoven",
-];

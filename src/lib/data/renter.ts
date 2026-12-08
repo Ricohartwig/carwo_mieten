@@ -3,6 +3,7 @@ import {
   verifyRenterSessionToken,
 } from "@/lib/auth/renter-session";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mietklasseLabel } from "@/lib/mietklassen";
 import { pickActiveLoyaltyOffer } from "@/lib/renter/loyalty";
 import { generateReferralCode } from "@/lib/utils/referral-code";
 import {
@@ -51,7 +52,7 @@ function originLabel(scope: VideoScopeType, category: string): string {
     case "global":
       return "Alle Fahrzeuge";
     case "category":
-      return category;
+      return mietklasseLabel(category);
     case "vehicle":
       return "Dein Fahrzeug";
     default:

@@ -22,7 +22,7 @@ export default function AdminVideosPage() {
           YouTube-Videothek
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Erklärvideos global, pro Kategorie oder für Einzelfahrzeuge zuweisen.
+          Erklärvideos global, pro Mietklasse oder für Einzelfahrzeuge zuweisen.
         </p>
       </div>
       <Suspense

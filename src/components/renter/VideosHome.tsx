@@ -57,7 +57,7 @@ export function VideosHome() {
           Erklärvideos
         </h1>
         <p className="mt-1 text-[15px] text-slate-600">
-          {videos.length} Videos für dein Fahrzeug – global, Kategorie und speziell.
+          {videos.length} Videos für dein Fahrzeug – global, Mietklasse und speziell.
         </p>
       </div>
 

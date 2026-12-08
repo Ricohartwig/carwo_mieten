@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { SCOPE_LABELS } from "@/lib/admin/constants";
 import type { VideoWithVehicles } from "@/lib/admin/data";
+import { mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
 import { youtubeThumbnailUrl } from "@/lib/utils/youtube";
 import type { VideoScopeType } from "@/types/database";
@@ -129,7 +130,9 @@ export function VideoList({ videos }: Props) {
                   </div>
                   {video.scope_type === "category" ? (
                     <p className="text-xs text-slate-600">
-                      {(video.target_categories ?? []).join(", ") || "–"}
+                      {(video.target_categories ?? [])
+                        .map((code) => mietklasseLabel(String(code)))
+                        .join(", ") || "–"}
                     </p>
                   ) : null}
                   {video.scope_type === "vehicle" ? (

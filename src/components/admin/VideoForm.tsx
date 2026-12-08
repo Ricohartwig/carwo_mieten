@@ -12,6 +12,7 @@ import {
   VEHICLE_CATEGORIES,
   VIDEO_TOPICS,
 } from "@/lib/admin/constants";
+import { mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
 import {
   extractYouTubeId,
@@ -64,7 +65,7 @@ export function VideoForm({ video, vehicles }: Props) {
     const q = vehicleQuery.trim().toLowerCase();
     if (!q) return vehicles;
     return vehicles.filter((v) =>
-      [v.name, v.internal_number, v.category]
+      [v.name, v.internal_number, v.category, mietklasseLabel(v.category)]
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
@@ -237,6 +238,7 @@ export function VideoForm({ video, vehicles }: Props) {
                 <button
                   key={cat}
                   type="button"
+                  title={mietklasseLabel(cat)}
                   onClick={() => toggleCategory(cat)}
                   disabled={isPending}
                   className={cn(
@@ -246,7 +248,7 @@ export function VideoForm({ video, vehicles }: Props) {
                       : "border-slate-200 bg-white text-slate-700",
                   )}
                 >
-                  {cat}
+                  {mietklasseLabel(cat)}
                 </button>
               );
             })}
@@ -259,7 +261,7 @@ export function VideoForm({ video, vehicles }: Props) {
               label="Fahrzeuge durchsuchen"
               value={vehicleQuery}
               onChange={(e) => setVehicleQuery(e.target.value)}
-              placeholder="Name, Nr., Kategorie…"
+              placeholder="Name, Nr., Mietklasse…"
               disabled={isPending}
             />
             <ul className="max-h-72 space-y-2 overflow-y-auto rounded-xl border border-slate-200 p-3">
@@ -278,7 +280,9 @@ export function VideoForm({ video, vehicles }: Props) {
                       <span className="text-sm font-medium text-slate-800">
                         {v.name}
                         <span className="ml-2 text-slate-500">
-                          {[v.internal_number, v.category].filter(Boolean).join(" · ")}
+                          {[v.internal_number, mietklasseLabel(v.category)]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </span>
                       </span>
                     </label>

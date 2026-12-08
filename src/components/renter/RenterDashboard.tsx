@@ -10,6 +10,7 @@ import { VideoPlayerModal } from "@/components/renter/VideoPlayerModal";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
 import type { RenterDashboardData, RenterVideo } from "@/lib/data/renter";
+import { mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
 import {
   bookingStatusTone,
@@ -304,7 +305,7 @@ function StartTab({
             </div>
           )}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 to-transparent p-4 pt-12">
-            <Badge tone="accent">{category}</Badge>
+            <Badge tone="accent">{mietklasseLabel(category)}</Badge>
             <h1 className="mt-2 font-[family-name:var(--font-syne)] text-xl font-semibold leading-snug tracking-tight text-white">
               {vehicleName}
             </h1>
@@ -385,7 +386,7 @@ function VideosTab({
           Erklärvideos
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          {total} Videos für dein Fahrzeug – global, Kategorie und speziell.
+          {total} Videos für dein Fahrzeug – global, Mietklasse und speziell.
         </p>
       </div>
 
@@ -484,7 +485,7 @@ function VehicleTab({
           {vehicle.name}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          {vehicle.category}
+          {mietklasseLabel(vehicle.category)}
           {vehicle.license_plate ? ` · ${vehicle.license_plate}` : ""}
           {vehicle.internal_number ? ` · ${vehicle.internal_number}` : ""}
         </p>

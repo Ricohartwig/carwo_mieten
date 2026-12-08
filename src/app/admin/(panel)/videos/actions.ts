@@ -58,7 +58,7 @@ async function buildVideoPayload(formData: FormData) {
   if (scope_type === "category") {
     target_categories = parseCategories(formData);
     if (target_categories.length === 0) {
-      return { error: "Mindestens eine Kategorie auswählen." } as const;
+      return { error: "Mindestens eine Mietklasse auswählen." } as const;
     }
   }
 
