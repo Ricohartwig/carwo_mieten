@@ -17,8 +17,11 @@ export const MIETKLASSE_CODES = [
 
 export type MietklasseCode = (typeof MIETKLASSE_CODES)[number];
 
+/** Neutraler Platzhalter bis manuelle Zuordnung (Import / noch offen) */
+export const MIETKLASSE_UNASSIGNED = "offen" as const;
+
 /** Alias für bestehende Vehicle-Typen / Formulare */
-export type VehicleCategory = MietklasseCode;
+export type VehicleCategory = MietklasseCode | typeof MIETKLASSE_UNASSIGNED;
 
 export const MIETKLASSE_FAMILY_LABELS = {
   V: "Kastenwagen / Camper Van",
@@ -30,16 +33,24 @@ export const MIETKLASSE_FAMILY_LABELS = {
 
 export type MietklasseFamily = keyof typeof MIETKLASSE_FAMILY_LABELS;
 
-/** Reihenfolge für Selects / Filter (wie offizielle Liste) */
-export const VEHICLE_CATEGORIES: VehicleCategory[] = [...MIETKLASSE_CODES];
+/** Reihenfolge für Selects / Filter (offen zuerst, dann offizielle Codes) */
+export const VEHICLE_CATEGORIES: VehicleCategory[] = [
+  MIETKLASSE_UNASSIGNED,
+  ...MIETKLASSE_CODES,
+];
 
 export function isMietklasseCode(value: string): value is MietklasseCode {
   return (MIETKLASSE_CODES as readonly string[]).includes(value);
 }
 
+export function isVehicleCategory(value: string): value is VehicleCategory {
+  return value === MIETKLASSE_UNASSIGNED || isMietklasseCode(value);
+}
+
 export function mietklasseFamily(
   code: string,
 ): MietklasseFamily | null {
+  if (code === MIETKLASSE_UNASSIGNED) return null;
   const letter = code.trim().charAt(0).toUpperCase();
   if (letter in MIETKLASSE_FAMILY_LABELS) {
     return letter as MietklasseFamily;
@@ -48,6 +59,7 @@ export function mietklasseFamily(
 }
 
 export function mietklasseFamilyLabel(code: string): string {
+  if (code === MIETKLASSE_UNASSIGNED) return "Noch nicht zugeordnet";
   const family = mietklasseFamily(code);
   return family ? MIETKLASSE_FAMILY_LABELS[family] : code;
 }
@@ -55,6 +67,7 @@ export function mietklasseFamilyLabel(code: string): string {
 /** Anzeige z. B. „T1 — Teilintegriert“ */
 export function mietklasseLabel(code: string): string {
   if (!code) return "";
+  if (code === MIETKLASSE_UNASSIGNED) return "offen — noch nicht zugeordnet";
   const familyLabel = mietklasseFamilyLabel(code);
   if (familyLabel === code) return code;
   return `${code} — ${familyLabel}`;
@@ -64,7 +77,7 @@ export function isWohnwagenMietklasse(code: string): boolean {
   return mietklasseFamily(code) === "C";
 }
 
-export const MIETKLASSE_OPTIONS = MIETKLASSE_CODES.map((code) => ({
+export const MIETKLASSE_OPTIONS = VEHICLE_CATEGORIES.map((code) => ({
   value: code,
   label: mietklasseLabel(code),
 }));

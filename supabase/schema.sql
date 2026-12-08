@@ -12,7 +12,7 @@ create table if not exists public.vehicles (
   internal_number text,
   license_plate text,
   category text not null
-    check (category in ('V1', 'A1', 'A2', 'T1', 'T2', 'T3', 'I1', 'C1', 'C2', 'C3')),
+    check (category in ('V1', 'A1', 'A2', 'T1', 'T2', 'T3', 'I1', 'C1', 'C2', 'C3', 'offen')),
   description text,
   length_cm int,
   width_cm int,
