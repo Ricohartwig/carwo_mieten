@@ -2,6 +2,7 @@
 
 import { logoutRenterAction } from "@/app/login/actions";
 import { FloorplanLightbox } from "@/components/renter/FloorplanLightbox";
+import { ReferralCard } from "@/components/renter/ReferralCard";
 import { ServiceTab } from "@/components/renter/ServiceTab";
 import { TipsTab } from "@/components/renter/TipsTab";
 import { VideoPlayerModal } from "@/components/renter/VideoPlayerModal";
@@ -15,7 +16,9 @@ import {
   formatDateRangeDe,
   formatKg,
   formatLiters,
+  todayIsoDate,
 } from "@/lib/utils/format";
+import type { Referral } from "@/types/database";
 import { youtubeThumbnailUrl } from "@/lib/utils/youtube";
 import {
   AlertTriangle,
@@ -63,12 +66,16 @@ function scopeTone(
 }
 
 export function RenterDashboard({ data }: { data: RenterDashboardData }) {
-  const { booking, vehicle, status, videos } = data;
+  const { booking, vehicle, status, videos, referral } = data;
   const [tab, setTab] = useState<TabId>("start");
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState<string | null>(null);
   const [activeVideo, setActiveVideo] = useState<RenterVideo | null>(null);
   const [floorplanIndex, setFloorplanIndex] = useState<number | null>(null);
+
+  /** Ab letztem Reisetag inkl. danach: Highlight auf Tab Start */
+  const showReferralHighlight =
+    Boolean(referral) && todayIsoDate() >= booking.end_date;
 
   const topics = useMemo(() => {
     const set = new Set<string>();
@@ -133,6 +140,7 @@ export function RenterDashboard({ data }: { data: RenterDashboardData }) {
             heightCm={vehicle.height_cm}
             maxWeightKg={vehicle.max_weight_kg}
             videoCount={videos.length}
+            referral={showReferralHighlight ? referral : null}
             onOpenVideos={() => setTab("videos")}
             onOpenVehicle={() => setTab("vehicle")}
             onOpenTips={() => setTab("tips")}
@@ -230,6 +238,7 @@ function StartTab({
   heightCm,
   maxWeightKg,
   videoCount,
+  referral,
   onOpenVideos,
   onOpenVehicle,
   onOpenTips,
@@ -243,6 +252,7 @@ function StartTab({
   heightCm: number | null;
   maxWeightKg: number | null;
   videoCount: number;
+  referral: Referral | null;
   onOpenVideos: () => void;
   onOpenVehicle: () => void;
   onOpenTips: () => void;
@@ -250,6 +260,10 @@ function StartTab({
 }) {
   return (
     <div className="space-y-5 pb-4">
+      {referral ? (
+        <ReferralCard referral={referral} variant="highlight" />
+      ) : null}
+
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="relative aspect-[16/10] bg-slate-900">
           {imageUrl ? (
