@@ -37,8 +37,11 @@ export type RenterVideo = Video & {
   originLabel: string;
 };
 
+/** Mieter-sichtbare Buchungsfelder – ohne interne Admin-Notizen. */
+export type RenterBooking = Omit<Booking, "admin_notes">;
+
 export type RenterDashboardData = {
-  booking: Booking;
+  booking: RenterBooking;
   vehicle: Vehicle;
   status: BookingStatus;
   videos: RenterVideo[];
@@ -48,6 +51,9 @@ export type RenterDashboardData = {
   damageReports: DamageReportWithMessages[];
   review: ReviewFeedback | null;
 };
+
+const RENTER_BOOKING_COLUMNS =
+  "id, booking_number, customer_name, customer_email, vehicle_id, start_date, end_date, access_code, rental_price, created_at" as const;
 
 function originLabel(scope: VideoScopeType, category: string): string {
   switch (scope) {
@@ -84,7 +90,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
 
   const { data: bookingRow, error: bookingError } = await supabase
     .from("bookings")
-    .select("*")
+    .select(RENTER_BOOKING_COLUMNS)
     .eq("id", session.bookingId)
     .maybeSingle();
 
@@ -94,7 +100,8 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
   }
   if (!bookingRow) return null;
 
-  const booking = bookingRow as Booking;
+  // admin_notes bewusst nicht selektiert – darf nie in die Mieter-Session.
+  const booking = bookingRow as RenterBooking;
 
   const { data: vehicleRow, error: vehicleError } = await supabase
     .from("vehicles")
@@ -239,7 +246,7 @@ type AdminClient = ReturnType<typeof createAdminClient>;
 
 async function ensureReferralForBooking(
   supabase: AdminClient,
-  booking: Booking,
+  booking: Pick<RenterBooking, "id" | "customer_name">,
 ): Promise<Referral | null> {
   const { data: existing, error: existingError } = await supabase
     .from("referrals")

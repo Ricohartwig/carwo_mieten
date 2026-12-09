@@ -80,6 +80,7 @@ create table if not exists public.bookings (
   start_date date not null,
   end_date date not null,
   access_code text not null,
+  -- Nur Admin/Mitarbeiter; nie an Mieter ausliefern
   admin_notes text,
   rental_price numeric(10, 2),
   returned_at timestamptz,
