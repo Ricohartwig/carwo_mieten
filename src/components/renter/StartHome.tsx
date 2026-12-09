@@ -11,10 +11,8 @@ import { mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
 import { formatCm, formatKg, todayIsoDate } from "@/lib/utils/format";
 import {
-  Camera,
   Caravan,
   Fuel,
-  Ruler,
   Scale,
   Video,
   Wrench,
@@ -92,7 +90,7 @@ export function StartHome() {
             href="/dashboard/vehicle"
             icon={Caravan}
             title="Mein Camper"
-            subtitle="Technik & Cashback"
+            subtitle="Maße & Technik"
           />
           <QuickLink
             href="/dashboard/vehicle/ferry-card"
@@ -104,25 +102,13 @@ export function StartHome() {
             href={showFuel ? "/dashboard/vehicle#tank" : "/dashboard/service"}
             icon={showFuel ? Fuel : Wrench}
             title={showFuel ? "Tank & Reifen" : "Service"}
-            subtitle={showFuel ? "Spickzettel Zapfsäule" : "Checklisten & SOS"}
-          />
-          <QuickLink
-            href="/dashboard/vehicle#cashback"
-            icon={Ruler}
-            title="Kauf & Cashback"
-            subtitle="Mietpreis anrechnen"
+            subtitle={showFuel ? "Spickzettel Zapfsäule" : "Hilfe & Werkstatt"}
           />
           <QuickLink
             href="/dashboard/service?tab=sos"
             icon={Wrench}
             title="Notruf"
             subtitle="SOS & Standort"
-          />
-          <QuickLink
-            href="/dashboard/vehicle#schaden"
-            icon={Camera}
-            title="Schaden-Chat"
-            subtitle="Foto-Thread an CarWo"
           />
         </div>
       </section>

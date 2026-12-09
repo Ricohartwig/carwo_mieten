@@ -163,7 +163,7 @@ export async function submitPurchaseInquiryAction(
   }
 
   revalidatePath("/dashboard");
-  revalidatePath("/dashboard/vehicle");
+  revalidatePath("/dashboard/service");
   revalidatePath("/admin");
   revalidatePath("/admin/inquiries");
   return {
@@ -310,7 +310,6 @@ export async function submitDamageReportAction(
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/service");
-  revalidatePath("/dashboard/vehicle");
   revalidatePath("/admin/damage-reports");
   return { success: "Danke – deine Schadenmeldung ist bei CarWo eingegangen." };
 }
@@ -391,7 +390,7 @@ export async function replyToDamageReportAction(
   }
 
   revalidatePath("/dashboard");
-  revalidatePath("/dashboard/vehicle");
+  revalidatePath("/dashboard/service");
   revalidatePath("/admin/damage-reports");
   return { success: "Nachricht gesendet." };
 }

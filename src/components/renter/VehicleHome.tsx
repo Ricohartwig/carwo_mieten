@@ -1,7 +1,5 @@
 "use client";
 
-import { CashbackSection } from "@/components/renter/CashbackSection";
-import { DamageReportPanel } from "@/components/renter/DamageReportPanel";
 import { FloorplanLightbox } from "@/components/renter/FloorplanLightbox";
 import { FuelTireCard } from "@/components/renter/FuelTireCard";
 import { ReferralCard } from "@/components/renter/ReferralCard";
@@ -18,29 +16,20 @@ import {
   Scale,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 export function VehicleHome() {
-  const { vehicle, booking, inquiries, referral, damageReports } = useRenterData();
+  const { vehicle, booking, referral } = useRenterData();
   const [floorplanIndex, setFloorplanIndex] = useState<number | null>(null);
   const floorplans = vehicle.floorplan_urls ?? [];
   const equipment = vehicle.equipment_highlights ?? [];
-
-  const purchaseInquiry = useMemo(
-    () => inquiries.find((item) => item.inquiry_type === "purchase") ?? null,
-    [inquiries],
-  );
 
   const showReferralDuringTrip =
     Boolean(referral) && todayIsoDate() < booking.end_date;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (
-      window.location.hash === "#cashback" ||
-      window.location.hash === "#tank" ||
-      window.location.hash === "#schaden"
-    ) {
+    if (window.location.hash === "#tank") {
       const el = document.querySelector(window.location.hash);
       el?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -214,22 +203,6 @@ export function VehicleHome() {
           </p>
         </section>
       ) : null}
-
-      <CashbackSection
-        vehicle={vehicle}
-        bookingRentalPrice={booking.rental_price}
-        purchaseInquiry={purchaseInquiry}
-      />
-
-      <section className="space-y-3">
-        <h2
-          id="schaden"
-          className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500"
-        >
-          Schaden-Chat
-        </h2>
-        <DamageReportPanel reports={damageReports} />
-      </section>
 
       <FloorplanLightbox
         urls={floorplans}
