@@ -668,6 +668,70 @@ export async function listLoyaltyOffers(): Promise<LoyaltyOffer[]> {
   return (data ?? []) as LoyaltyOffer[];
 }
 
+export type OccupancyBooking = Pick<
+  Booking,
+  | "id"
+  | "booking_number"
+  | "customer_name"
+  | "customer_email"
+  | "vehicle_id"
+  | "start_date"
+  | "end_date"
+  | "booking_status"
+  | "source"
+>;
+
+export type OccupancyVehicle = Pick<
+  Vehicle,
+  | "id"
+  | "name"
+  | "internal_number"
+  | "license_plate"
+  | "category"
+  | "sleeping_places"
+  | "sort_order"
+>;
+
+/** Fahrzeuge + Buchungen für den Belegungsplan im Datumsfenster. */
+export async function getOccupancyPlanData(params: {
+  rangeStart: string;
+  rangeEnd: string;
+}): Promise<{ vehicles: OccupancyVehicle[]; bookings: OccupancyBooking[] }> {
+  const supabase = await requireAdmin();
+  if (!supabase) return { vehicles: [], bookings: [] };
+
+  const [vehiclesResult, bookingsResult] = await Promise.all([
+    supabase
+      .from("vehicles")
+      .select(
+        "id, name, internal_number, license_plate, category, sleeping_places, sort_order",
+      )
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }),
+    supabase
+      .from("bookings")
+      .select(
+        "id, booking_number, customer_name, customer_email, vehicle_id, start_date, end_date, booking_status, source",
+      )
+      .lte("start_date", params.rangeEnd)
+      .gte("end_date", params.rangeStart)
+      .neq("booking_status", "storniert")
+      .order("start_date", { ascending: true }),
+  ]);
+
+  if (vehiclesResult.error) {
+    console.error("getOccupancyPlanData:vehicles", vehiclesResult.error.message);
+  }
+  if (bookingsResult.error) {
+    console.error("getOccupancyPlanData:bookings", bookingsResult.error.message);
+  }
+
+  return {
+    vehicles: (vehiclesResult.data ?? []) as OccupancyVehicle[],
+    bookings: (bookingsResult.data ?? []) as OccupancyBooking[],
+  };
+}
+
 export async function listRentalExtras(): Promise<RentalExtra[]> {
   const supabase = await requireAdmin();
   if (!supabase) return [];
