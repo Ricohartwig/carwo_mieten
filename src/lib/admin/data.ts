@@ -62,7 +62,7 @@ export async function listVehicles(): Promise<Vehicle[]> {
   const { data, error } = await supabase
     .from("vehicles")
     .select("*")
-    .order("internal_number", { ascending: true })
+    .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 
   if (error) {

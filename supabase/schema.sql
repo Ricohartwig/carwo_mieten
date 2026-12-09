@@ -38,6 +38,7 @@ create table if not exists public.vehicles (
   fuel_cap_side text check (fuel_cap_side is null or fuel_cap_side in ('links', 'rechts')),
   tire_pressure_front_bar numeric(4, 2),
   tire_pressure_rear_bar numeric(4, 2),
+  sort_order int not null default 0,
   created_at timestamptz not null default now()
 );
 
@@ -191,6 +192,7 @@ create table if not exists public.reviews_feedback (
 -- ---------------------------------------------------------------------------
 -- Indizes
 -- ---------------------------------------------------------------------------
+create index if not exists vehicles_sort_order_idx on public.vehicles (sort_order asc, name asc);
 create index if not exists bookings_booking_number_idx on public.bookings (booking_number);
 create index if not exists videos_scope_type_idx on public.videos (scope_type);
 create index if not exists inquiries_status_idx on public.inquiries (status);

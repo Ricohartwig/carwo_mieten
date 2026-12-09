@@ -39,6 +39,7 @@ export interface Vehicle {
   fuel_cap_side: "links" | "rechts" | null;
   tire_pressure_front_bar: number | null;
   tire_pressure_rear_bar: number | null;
+  sort_order: number;
   created_at: string;
 }
 
