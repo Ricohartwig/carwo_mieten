@@ -4,6 +4,7 @@ import {
   findOverlappingBookings,
   type OverlappingBooking,
 } from "@/lib/admin/booking-overlap";
+import { rentalTimeSettingsFromMap } from "@/lib/admin/rental-times";
 import { requireAdminSession } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateAccessCode } from "@/lib/utils/code-generator";
@@ -75,6 +76,15 @@ export async function createOccupancyBookingAction(
 
   try {
     const supabase = createAdminClient();
+    const { data: settingsRows } = await supabase
+      .from("rental_settings")
+      .select("key, value");
+    const timeSettings = rentalTimeSettingsFromMap(
+      Object.fromEntries(
+        (settingsRows ?? []).map((row) => [String(row.key), String(row.value)]),
+      ),
+    );
+
     const { data, error } = await supabase
       .from("bookings")
       .insert({
@@ -84,6 +94,8 @@ export async function createOccupancyBookingAction(
         vehicle_id: vehicleId,
         start_date: startDate,
         end_date: endDate,
+        start_time: timeSettings.defaultPickupTime,
+        end_time: timeSettings.defaultReturnTime,
         access_code: generateAccessCode(),
         source: "admin",
         booking_status: "confirmed",

@@ -43,20 +43,73 @@ export function RentalSettingsForm({
           hint="Kein vorgegebener Betrag – selbst pflegen."
           disabled={isPending}
         />
-        <Input
-          name="default_pickup_time"
-          label="Standard-Abholzeit"
-          defaultValue={settings.default_pickup_time ?? "15:00"}
-          placeholder="15:00"
-          disabled={isPending}
-        />
-        <Input
-          name="default_return_time"
-          label="Standard-Rückgabezeit"
-          defaultValue={settings.default_return_time ?? "11:00"}
-          placeholder="11:00"
-          disabled={isPending}
-        />
+      </div>
+
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+        <div>
+          <h2 className="font-[family-name:var(--font-syne)] text-base font-semibold text-slate-900">
+            Übergabezeiten
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Fenster und Vorbelegung für neue Buchungen. CarWo-Standard: Abholung
+            15–18 Uhr, Rückgabe 10–11 Uhr.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            name="pickup_window_start"
+            type="time"
+            label="Abholfenster von"
+            defaultValue={settings.pickup_window_start ?? "15:00"}
+            required
+            disabled={isPending}
+          />
+          <Input
+            name="pickup_window_end"
+            type="time"
+            label="Abholfenster bis"
+            defaultValue={settings.pickup_window_end ?? "18:00"}
+            required
+            disabled={isPending}
+          />
+          <Input
+            name="return_window_start"
+            type="time"
+            label="Rückgabefenster von"
+            defaultValue={settings.return_window_start ?? "10:00"}
+            required
+            disabled={isPending}
+          />
+          <Input
+            name="return_window_end"
+            type="time"
+            label="Rückgabefenster bis"
+            defaultValue={settings.return_window_end ?? "11:00"}
+            required
+            disabled={isPending}
+          />
+          <Input
+            name="default_pickup_time"
+            type="time"
+            label="Standard-Abholzeit (Formular)"
+            defaultValue={settings.default_pickup_time ?? "15:00"}
+            required
+            disabled={isPending}
+            hint="Vorbelegung im Buchungsformular."
+          />
+          <Input
+            name="default_return_time"
+            type="time"
+            label="Standard-Rückgabezeit (Formular)"
+            defaultValue={settings.default_return_time ?? "11:00"}
+            required
+            disabled={isPending}
+            hint="Vorbelegung im Buchungsformular."
+          />
+        </div>
+      </section>
+
+      <div className="grid gap-4 sm:grid-cols-2">
         <Input
           name="contact_name"
           label="Kontaktname"

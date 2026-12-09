@@ -1,9 +1,12 @@
 import { BookingForm } from "@/components/admin/BookingForm";
 import {
   listRentalExtrasForBookingForm,
+  listRentalSettings,
   listVehicles,
+  rentalSettingsMap,
   suggestNextBookingNumber,
 } from "@/lib/admin/data";
+import { rentalTimeSettingsFromMap } from "@/lib/admin/rental-times";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -15,17 +18,23 @@ export const metadata: Metadata = {
 export const instant = false;
 
 async function NewBookingContent() {
-  const [vehicles, suggestedBookingNumber, extras] = await Promise.all([
-    listVehicles(),
-    suggestNextBookingNumber(),
-    listRentalExtrasForBookingForm(),
-  ]);
+  const [vehicles, suggestedBookingNumber, extras, settingsRows] =
+    await Promise.all([
+      listVehicles(),
+      suggestNextBookingNumber(),
+      listRentalExtrasForBookingForm(),
+      listRentalSettings(),
+    ]);
+  const timeSettings = rentalTimeSettingsFromMap(
+    rentalSettingsMap(settingsRows),
+  );
 
   return (
     <BookingForm
       vehicles={vehicles}
       suggestedBookingNumber={suggestedBookingNumber}
       extras={extras}
+      timeSettings={timeSettings}
     />
   );
 }

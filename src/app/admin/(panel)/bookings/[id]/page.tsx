@@ -5,8 +5,11 @@ import {
   listBookingExtras,
   listDamageReports,
   listRentalExtrasForBookingForm,
+  listRentalSettings,
   listVehicles,
+  rentalSettingsMap,
 } from "@/lib/admin/data";
+import { rentalTimeSettingsFromMap } from "@/lib/admin/rental-times";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,16 +28,21 @@ async function EditBookingContent({
   id: string;
   created: boolean;
 }) {
-  const [booking, vehicles, allDamages, bookingExtras] = await Promise.all([
-    getBooking(id),
-    listVehicles(),
-    listDamageReports(),
-    listBookingExtras(id),
-  ]);
+  const [booking, vehicles, allDamages, bookingExtras, settingsRows] =
+    await Promise.all([
+      getBooking(id),
+      listVehicles(),
+      listDamageReports(),
+      listBookingExtras(id),
+      listRentalSettings(),
+    ]);
   if (!booking) notFound();
 
   const selectedExtraIds = bookingExtras.map((row) => row.extra_id);
   const extras = await listRentalExtrasForBookingForm(selectedExtraIds);
+  const timeSettings = rentalTimeSettingsFromMap(
+    rentalSettingsMap(settingsRows),
+  );
   const bookingDamages = allDamages.filter((d) => d.booking_id === id);
 
   return (
@@ -67,6 +75,7 @@ async function EditBookingContent({
         showCreatedSuccess={created}
         extras={extras}
         selectedExtraIds={selectedExtraIds}
+        timeSettings={timeSettings}
       />
     </div>
   );

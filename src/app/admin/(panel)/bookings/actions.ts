@@ -4,6 +4,10 @@ import {
   findOverlappingBookings,
   type OverlappingBooking,
 } from "@/lib/admin/booking-overlap";
+import {
+  isValidTimeHHMM,
+  normalizeTimeHHMM,
+} from "@/lib/admin/rental-times";
 import { requireAdminSession } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateAccessCode } from "@/lib/utils/code-generator";
@@ -183,6 +187,10 @@ function buildPayload(
   const vehicleId = String(formData.get("vehicle_id") ?? "").trim();
   const startDate = parseIsoDate(formData.get("start_date"));
   const endDate = parseIsoDate(formData.get("end_date"));
+  const startTimeRaw = String(formData.get("start_time") ?? "").trim();
+  const endTimeRaw = String(formData.get("end_time") ?? "").trim();
+  const startTime = normalizeTimeHHMM(startTimeRaw);
+  const endTime = normalizeTimeHHMM(endTimeRaw);
   const adminNotes = String(formData.get("admin_notes") ?? "").trim() || null;
   const rentalPriceRaw = String(formData.get("rental_price") ?? "").trim();
   const rentalPrice = parseOptionalNumber(formData.get("rental_price"));
@@ -211,6 +219,12 @@ function buildPayload(
   if (endDate < startDate) {
     return { error: "Das Enddatum darf nicht vor dem Startdatum liegen." } as const;
   }
+  if (!startTime || !isValidTimeHHMM(startTime)) {
+    return { error: "Abholzeit im Format HH:MM." } as const;
+  }
+  if (!endTime || !isValidTimeHHMM(endTime)) {
+    return { error: "Rückgabezeit im Format HH:MM." } as const;
+  }
   if (rentalPriceRaw && rentalPrice == null) {
     return { error: "Mietpreis muss eine gültige Zahl sein." } as const;
   }
@@ -226,6 +240,8 @@ function buildPayload(
       vehicle_id: vehicleId,
       start_date: startDate,
       end_date: endDate,
+      start_time: startTime,
+      end_time: endTime,
       admin_notes: adminNotes,
       rental_price: rentalPrice,
     },

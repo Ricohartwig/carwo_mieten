@@ -34,7 +34,7 @@ export default function AdminRentalSettingsPage() {
           Einstellungen
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Station, Standardzeiten, Kaution, Kontakt und Embed-Allowlist.
+          Station, Übergabe-/Rückgabefenster, Kaution, Kontakt und Embed-Allowlist.
         </p>
       </div>
       <Suspense

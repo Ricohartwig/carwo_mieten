@@ -9,6 +9,11 @@ import { CopyCodeButton } from "@/components/admin/CopyCodeButton";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { BookingWithVehicle } from "@/lib/admin/data";
+import {
+  formatTimeWindow,
+  normalizeTimeHHMM,
+  type RentalTimeSettings,
+} from "@/lib/admin/rental-times";
 import { mietklasseLabel } from "@/lib/mietklassen";
 import {
   RENTAL_EXTRA_PRICING_TYPES,
@@ -38,6 +43,8 @@ type Props = {
   extras?: RentalExtra[];
   /** Extra-IDs, die an dieser Buchung hängen. */
   selectedExtraIds?: string[];
+  /** Defaults und Fenster aus Vermietung → Einstellungen. */
+  timeSettings: RentalTimeSettings;
 };
 
 export function BookingForm({
@@ -47,6 +54,7 @@ export function BookingForm({
   showCreatedSuccess = false,
   extras = [],
   selectedExtraIds = [],
+  timeSettings,
 }: Props) {
   const isEdit = Boolean(booking);
   const boundAction = useMemo(
@@ -297,6 +305,38 @@ export function BookingForm({
             required
             disabled={isPending}
             onChange={markScheduleChanged}
+          />
+          <Input
+            name="start_time"
+            type="time"
+            label="Abholzeit *"
+            defaultValue={normalizeTimeHHMM(
+              booking?.start_time,
+              timeSettings.defaultPickupTime,
+            )}
+            required
+            disabled={isPending}
+            onChange={markScheduleChanged}
+            hint={`Üblich ${formatTimeWindow(
+              timeSettings.pickupWindowStart,
+              timeSettings.pickupWindowEnd,
+            )} · änderbar unter Vermietung → Einstellungen`}
+          />
+          <Input
+            name="end_time"
+            type="time"
+            label="Rückgabezeit *"
+            defaultValue={normalizeTimeHHMM(
+              booking?.end_time,
+              timeSettings.defaultReturnTime,
+            )}
+            required
+            disabled={isPending}
+            onChange={markScheduleChanged}
+            hint={`Üblich ${formatTimeWindow(
+              timeSettings.returnWindowStart,
+              timeSettings.returnWindowEnd,
+            )} · änderbar unter Vermietung → Einstellungen`}
           />
           <Input
             name="rental_price"

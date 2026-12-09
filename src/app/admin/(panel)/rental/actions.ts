@@ -233,6 +233,10 @@ export async function updateRentalSettingsAction(
     "station_name",
     "default_pickup_time",
     "default_return_time",
+    "pickup_window_start",
+    "pickup_window_end",
+    "return_window_start",
+    "return_window_end",
     "deposit_eur",
     "contact_name",
     "contact_email",
@@ -240,14 +244,32 @@ export async function updateRentalSettingsAction(
     "embed_allowed_origins",
   ] as const;
 
-  const pickup = String(formData.get("default_pickup_time") ?? "").trim();
-  const ret = String(formData.get("default_return_time") ?? "").trim();
   const timeOk = (value: string) => /^\d{2}:\d{2}$/.test(value);
-  if (pickup && !timeOk(pickup)) {
-    return { error: "Abholzeit im Format HH:MM." };
+  const requiredTimes = [
+    ["default_pickup_time", "Standard-Abholzeit"],
+    ["default_return_time", "Standard-Rückgabezeit"],
+    ["pickup_window_start", "Abholfenster von"],
+    ["pickup_window_end", "Abholfenster bis"],
+    ["return_window_start", "Rückgabefenster von"],
+    ["return_window_end", "Rückgabefenster bis"],
+  ] as const;
+
+  for (const [key, label] of requiredTimes) {
+    const value = String(formData.get(key) ?? "").trim();
+    if (!timeOk(value)) {
+      return { error: `${label} im Format HH:MM.` };
+    }
   }
-  if (ret && !timeOk(ret)) {
-    return { error: "Rückgabezeit im Format HH:MM." };
+
+  const pickupStart = String(formData.get("pickup_window_start") ?? "").trim();
+  const pickupEnd = String(formData.get("pickup_window_end") ?? "").trim();
+  const returnStart = String(formData.get("return_window_start") ?? "").trim();
+  const returnEnd = String(formData.get("return_window_end") ?? "").trim();
+  if (pickupEnd < pickupStart) {
+    return { error: "Abholfenster: „bis“ darf nicht vor „von“ liegen." };
+  }
+  if (returnEnd < returnStart) {
+    return { error: "Rückgabefenster: „bis“ darf nicht vor „von“ liegen." };
   }
 
   const depositRaw = String(formData.get("deposit_eur") ?? "").trim();
