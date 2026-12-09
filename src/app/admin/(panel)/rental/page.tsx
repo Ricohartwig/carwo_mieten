@@ -1,9 +1,10 @@
 import {
-  listRentalCategoryRates,
   listRentalExtras,
+  listRentalSeasonRates,
   listRentalSettings,
   rentalSettingsMap,
 } from "@/lib/admin/data";
+import { berlinTodayIsoDate } from "@/lib/utils/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -15,13 +16,15 @@ export const metadata: Metadata = {
 export const instant = false;
 
 async function RentalHub() {
-  const [extras, rates, settings] = await Promise.all([
+  const year = Number.parseInt(berlinTodayIsoDate().slice(0, 4), 10);
+  const [extras, seasonRates, settings] = await Promise.all([
     listRentalExtras(),
-    listRentalCategoryRates(),
+    listRentalSeasonRates(year),
     listRentalSettings(),
   ]);
   const map = rentalSettingsMap(settings);
-  const pricedCategories = rates.filter((row) => row.daily_rate != null).length;
+  const pricedCells = seasonRates.filter((row) => row.daily_rate != null).length;
+  const totalCells = Math.max(seasonRates.length, 1);
 
   const cards = [
     {
@@ -30,9 +33,9 @@ async function RentalHub() {
       body: `${extras.length} Einträge · aktiv ${extras.filter((e) => e.is_active).length}`,
     },
     {
-      href: "/admin/rental/rates",
-      title: "Tagessätze",
-      body: `${pricedCategories} von ${rates.length} Mietklassen mit Preis`,
+      href: `/admin/rental/rates?year=${year}`,
+      title: "Saisonpreise",
+      body: `${pricedCells} von ${totalCells} Saisonpreisen ${year} gesetzt`,
     },
     {
       href: "/admin/rental/settings",

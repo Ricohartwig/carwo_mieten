@@ -5,10 +5,17 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   RENTAL_EXTRA_PRICING_TYPES,
   type RentalExtraPricingType,
+  type RentalSeasonKey,
   type VehicleCategory,
 } from "@/types/database";
-import { isVehicleCategory } from "@/lib/mietklassen";
+import {
+  defaultSeasonWindowsForYear,
+  isRentalSeasonKey,
+  RENTAL_SEASON_KEYS,
+} from "@/lib/admin/rental-seasons";
+import { isVehicleCategory, VEHICLE_CATEGORIES } from "@/lib/mietklassen";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 export type RentalAdminState = {
   error?: string;
@@ -212,6 +219,236 @@ export async function updateCategoryRatesAction(
     }
     revalidateRental();
     return { success: "Tagessätze gespeichert." };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Unbekannter Fehler",
+    };
+  }
+}
+
+function parseSeasonYear(raw: FormDataEntryValue | null): number | null {
+  const year = Number.parseInt(String(raw ?? "").trim(), 10);
+  if (!Number.isFinite(year) || year < 2000 || year > 2100) return null;
+  return year;
+}
+
+async function ensureSeasonYearRows(
+  supabase: ReturnType<typeof createAdminClient>,
+  year: number,
+) {
+  const now = new Date().toISOString();
+  const windows = defaultSeasonWindowsForYear(year);
+  for (const window of windows) {
+    const { error } = await supabase.from("rental_season_windows").upsert(
+      {
+        year,
+        season_key: window.season_key,
+        start_date: window.start_date,
+        end_date: window.end_date,
+        sort_order: window.sort_order,
+        updated_at: now,
+      },
+      { onConflict: "year,season_key", ignoreDuplicates: true },
+    );
+    if (error) throw new Error(error.message);
+  }
+
+  for (const category of VEHICLE_CATEGORIES) {
+    for (const season_key of RENTAL_SEASON_KEYS) {
+      const { error } = await supabase.from("rental_season_rates").upsert(
+        {
+          year,
+          category,
+          season_key,
+          daily_rate: null,
+          updated_at: now,
+        },
+        { onConflict: "year,category,season_key", ignoreDuplicates: true },
+      );
+      if (error) throw new Error(error.message);
+    }
+  }
+}
+
+export async function ensureSeasonYearAction(formData: FormData) {
+  try {
+    await requireAdminSession();
+  } catch {
+    redirect("/admin/login");
+  }
+
+  const year = parseSeasonYear(formData.get("year"));
+  if (year == null) {
+    redirect("/admin/rental/rates");
+  }
+
+  try {
+    const supabase = createAdminClient();
+    await ensureSeasonYearRows(supabase, year);
+    revalidateRental();
+  } catch {
+    // redirect anyway; UI will show empty and allow retry via save
+  }
+  redirect(`/admin/rental/rates?year=${year}`);
+}
+
+export async function updateSeasonWindowsAction(
+  _prev: RentalAdminState,
+  formData: FormData,
+): Promise<RentalAdminState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  const year = parseSeasonYear(formData.get("year"));
+  if (year == null) return { error: "Ungültiges Jahr." };
+
+  const seasonKeys = formData.getAll("season_key").map(String);
+  const starts = formData.getAll("start_date").map(String);
+  const ends = formData.getAll("end_date").map(String);
+  if (
+    seasonKeys.length !== RENTAL_SEASON_KEYS.length ||
+    starts.length !== seasonKeys.length ||
+    ends.length !== seasonKeys.length
+  ) {
+    return { error: "Ungültige Saisonfenster." };
+  }
+
+  const rows: Array<{
+    season_key: RentalSeasonKey;
+    start_date: string;
+    end_date: string;
+    sort_order: number;
+  }> = [];
+
+  for (let i = 0; i < seasonKeys.length; i += 1) {
+    const key = seasonKeys[i]?.trim() ?? "";
+    if (!isRentalSeasonKey(key)) {
+      return { error: `Unbekannte Saison: ${key}` };
+    }
+    const start_date = starts[i]?.trim() ?? "";
+    const end_date = ends[i]?.trim() ?? "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start_date) || !/^\d{4}-\d{2}-\d{2}$/.test(end_date)) {
+      return { error: `Ungültiges Datum für ${key}.` };
+    }
+    if (end_date < start_date) {
+      return { error: `Ende vor Start bei ${key}.` };
+    }
+    rows.push({
+      season_key: key,
+      start_date,
+      end_date,
+      sort_order: i + 1,
+    });
+  }
+
+  for (let i = 1; i < rows.length; i += 1) {
+    if (rows[i]!.start_date <= rows[i - 1]!.end_date) {
+      return {
+        error: "Saisonfenster dürfen sich nicht überschneiden und müssen chronologisch sein.",
+      };
+    }
+  }
+
+  try {
+    const supabase = createAdminClient();
+    await ensureSeasonYearRows(supabase, year);
+    const now = new Date().toISOString();
+    for (const row of rows) {
+      const { error } = await supabase.from("rental_season_windows").upsert(
+        {
+          year,
+          season_key: row.season_key,
+          start_date: row.start_date,
+          end_date: row.end_date,
+          sort_order: row.sort_order,
+          updated_at: now,
+        },
+        { onConflict: "year,season_key" },
+      );
+      if (error) return { error: error.message };
+    }
+    revalidateRental();
+    return { success: `Saisonfenster ${year} gespeichert.` };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Unbekannter Fehler",
+    };
+  }
+}
+
+export async function updateSeasonRatesAction(
+  _prev: RentalAdminState,
+  formData: FormData,
+): Promise<RentalAdminState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  const year = parseSeasonYear(formData.get("year"));
+  if (year == null) return { error: "Ungültiges Jahr." };
+
+  const categories = formData.getAll("category").map(String);
+  const seasonKeys = formData.getAll("season_key").map(String);
+  const rates = formData.getAll("daily_rate").map(String);
+  if (
+    categories.length === 0 ||
+    categories.length !== seasonKeys.length ||
+    categories.length !== rates.length
+  ) {
+    return { error: "Ungültige Saisonpreis-Eingabe." };
+  }
+
+  const rows: Array<{
+    category: VehicleCategory;
+    season_key: RentalSeasonKey;
+    daily_rate: number | null;
+  }> = [];
+
+  for (let i = 0; i < categories.length; i += 1) {
+    const category = categories[i]?.trim() ?? "";
+    const season_key = seasonKeys[i]?.trim() ?? "";
+    if (!isVehicleCategory(category)) {
+      return { error: `Unbekannte Mietklasse: ${category}` };
+    }
+    if (!isRentalSeasonKey(season_key)) {
+      return { error: `Unbekannte Saison: ${season_key}` };
+    }
+    const raw = rates[i]?.trim() ?? "";
+    if (!raw) {
+      rows.push({ category, season_key, daily_rate: null });
+      continue;
+    }
+    const dailyRate = parsePrice(raw);
+    if (dailyRate == null) {
+      return { error: `Ungültiger Tagessatz für ${category} / ${season_key}.` };
+    }
+    rows.push({ category, season_key, daily_rate: dailyRate });
+  }
+
+  try {
+    const supabase = createAdminClient();
+    await ensureSeasonYearRows(supabase, year);
+    const now = new Date().toISOString();
+    for (const row of rows) {
+      const { error } = await supabase.from("rental_season_rates").upsert(
+        {
+          year,
+          category: row.category,
+          season_key: row.season_key,
+          daily_rate: row.daily_rate,
+          updated_at: now,
+        },
+        { onConflict: "year,category,season_key" },
+      );
+      if (error) return { error: error.message };
+    }
+    revalidateRental();
+    return { success: `Saisonpreise ${year} gespeichert.` };
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Unbekannter Fehler",

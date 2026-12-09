@@ -17,6 +17,8 @@ import type {
   BookingExtra,
   RentalCategoryRate,
   RentalExtra,
+  RentalSeasonRate,
+  RentalSeasonWindow,
   RentalSetting,
   ReviewFeedback,
   Vehicle,
@@ -803,6 +805,62 @@ export async function listRentalCategoryRates(): Promise<RentalCategoryRate[]> {
   return (data ?? []) as RentalCategoryRate[];
 }
 
+export async function listRentalSeasonWindows(
+  year: number,
+): Promise<RentalSeasonWindow[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("rental_season_windows")
+    .select("*")
+    .eq("year", year)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    console.error("listRentalSeasonWindows", error.message);
+    return [];
+  }
+  return (data ?? []) as RentalSeasonWindow[];
+}
+
+export async function listRentalSeasonRates(
+  year: number,
+): Promise<RentalSeasonRate[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("rental_season_rates")
+    .select("*")
+    .eq("year", year)
+    .order("category", { ascending: true });
+
+  if (error) {
+    console.error("listRentalSeasonRates", error.message);
+    return [];
+  }
+  return (data ?? []) as RentalSeasonRate[];
+}
+
+export async function listRentalSeasonYears(): Promise<number[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("rental_season_windows")
+    .select("year");
+
+  if (error) {
+    console.error("listRentalSeasonYears", error.message);
+    return [];
+  }
+  const years = [...new Set((data ?? []).map((row) => Number(row.year)))]
+    .filter((y) => Number.isFinite(y))
+    .sort((a, b) => a - b);
+  return years;
+}
+
 export async function listRentalSettings(): Promise<RentalSetting[]> {
   const supabase = await requireAdmin();
   if (!supabase) return [];
@@ -835,6 +893,8 @@ export type {
   Referral,
   RentalCategoryRate,
   RentalExtra,
+  RentalSeasonRate,
+  RentalSeasonWindow,
   RentalSetting,
   ReviewFeedback,
 };

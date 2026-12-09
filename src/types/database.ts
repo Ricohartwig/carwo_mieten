@@ -189,6 +189,32 @@ export interface RentalCategoryRate {
   updated_at: string;
 }
 
+export type RentalSeasonKey =
+  | "sparsaison_1"
+  | "vorsaison"
+  | "hauptsaison"
+  | "nachsaison"
+  | "sparsaison_2";
+
+export interface RentalSeasonWindow {
+  id: string;
+  year: number;
+  season_key: RentalSeasonKey;
+  start_date: string;
+  end_date: string;
+  sort_order: number;
+  updated_at: string;
+}
+
+export interface RentalSeasonRate {
+  id: string;
+  year: number;
+  category: VehicleCategory;
+  season_key: RentalSeasonKey;
+  daily_rate: number | null;
+  updated_at: string;
+}
+
 export interface RentalSetting {
   key: string;
   value: string;
