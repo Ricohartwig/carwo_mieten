@@ -26,8 +26,8 @@ export const CURRENT_APP_VERSION = "0.9.0";
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
  * 0.9.0 = jüngste Features mit klarem live/offen-Status.
  *
- * Go-Live-Reihenfolge (Rico 2026-12-10): erst PRs #25–#30 mergen,
- * danach diesen Versionsverlauf; vor Merge Status-Badges auf live setzen.
+ * Go-Live: #25–#28 bereits auf main; #29/#30/#32 vor diesem PR (#31).
+ * Vor finalem Merge verbleibende Badges auf live setzen.
  */
 export const VERSION_HISTORY: VersionRelease[] = [
   {
@@ -36,7 +36,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     title: "Admin-Pflege, Navigation & Buchungs-Schutz",
     items: [
       {
-        text: "Admin-Versionsverlauf (diese Seite)",
+        text: "Admin-Versionsverlauf (diese Seite, #31)",
         status: "offen",
       },
       {
@@ -45,19 +45,19 @@ export const VERSION_HISTORY: VersionRelease[] = [
       },
       {
         text: "Kurze Camper-Namen (Marke + Typ) in der DB (#25)",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Mein Camper nur Fahrzeuginfos; Service mit Werkstatt & Angebote (#26)",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Admin-Fahrzeugpflege: Sortierung + Medien ohne externe Links (#27)",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Admin: offene Schäden, heutige Abfahrten, Rücknahme, Fahrzeughistorie (#28)",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Interne Buchungsnotizen nur im Admin (#29)",
@@ -65,6 +65,10 @@ export const VERSION_HISTORY: VersionRelease[] = [
       },
       {
         text: "Doppelbuchungs-Warnung bei überlappenden Terminen (#30)",
+        status: "offen",
+      },
+      {
+        text: "Schaden-Audit-Log: wer auf behoben gesetzt hat (#32)",
         status: "offen",
       },
     ],
