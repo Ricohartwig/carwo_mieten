@@ -576,10 +576,39 @@ export async function listTodaysDepartures(): Promise<BookingListItem[]> {
       "*, vehicles(id, name, internal_number, license_plate, category, length_cm, width_cm, height_cm, sleeping_places, main_image_url)",
     )
     .eq("start_date", today)
+    .neq("booking_status", "storniert")
+    .order("start_time", { ascending: true, nullsFirst: false })
     .order("booking_number", { ascending: true });
 
   if (error) {
     console.error("listTodaysDepartures", error.message);
+    return [];
+  }
+
+  return ((data ?? []) as BookingWithVehicle[]).map((booking) => ({
+    ...booking,
+    status: getBookingStatus(booking.start_date, booking.end_date, today),
+  }));
+}
+
+/** Heutige Rückgaben (Endtag Europe/Berlin), ohne Stornos. */
+export async function listTodaysReturns(): Promise<BookingListItem[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const today = berlinTodayIsoDate();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(
+      "*, vehicles(id, name, internal_number, license_plate, category, length_cm, width_cm, height_cm, sleeping_places, main_image_url)",
+    )
+    .eq("end_date", today)
+    .neq("booking_status", "storniert")
+    .order("end_time", { ascending: true, nullsFirst: false })
+    .order("booking_number", { ascending: true });
+
+  if (error) {
+    console.error("listTodaysReturns", error.message);
     return [];
   }
 

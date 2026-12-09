@@ -8,6 +8,7 @@ import {
   listOpenDamageReports,
   listRentalSettings,
   listTodaysDepartures,
+  listTodaysReturns,
   rentalSettingsMap,
 } from "@/lib/admin/data";
 import {
@@ -125,14 +126,16 @@ async function KpiGrid() {
 }
 
 async function OpsSection() {
-  const [openDamages, todaysDepartures] = await Promise.all([
+  const [openDamages, todaysDepartures, todaysReturns] = await Promise.all([
     listOpenDamageReports(),
     listTodaysDepartures(),
+    listTodaysReturns(),
   ]);
   return (
     <DashboardOpsSections
       openDamages={openDamages}
       todaysDepartures={todaysDepartures}
+      todaysReturns={todaysReturns}
     />
   );
 }
@@ -158,8 +161,8 @@ export default function AdminDashboardPage() {
           Vermietungen
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Cockpit: offene Schäden, heutige Abfahrten, Zahlungsstatus,
-          Freischaltcodes und Zugangsblätter.
+          Cockpit: offene Schäden, heutige Abfahrten und Rückgaben,
+          Zahlungsstatus, Freischaltcodes und Zugangsblätter.
         </p>
       </div>
 
