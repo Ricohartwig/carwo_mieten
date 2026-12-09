@@ -12,7 +12,14 @@ import {
   formatDateRangeDe,
   type BookingStatus,
 } from "@/lib/utils/format";
-import { MailWarning, Pencil, Printer, Search, Trash2 } from "lucide-react";
+import {
+  ClipboardCheck,
+  MailWarning,
+  Pencil,
+  Printer,
+  Search,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 
@@ -139,9 +146,14 @@ export function BookingList({ bookings }: Props) {
                 {filtered.map((booking) => (
                   <tr key={booking.id} className="border-b border-slate-100 last:border-0">
                     <td className="px-4 py-3">
-                      <Badge tone={bookingStatusTone(booking.status)}>
-                        {booking.status}
-                      </Badge>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge tone={bookingStatusTone(booking.status)}>
+                          {booking.status}
+                        </Badge>
+                        {booking.returned_at ? (
+                          <Badge tone="success">Rücknahme</Badge>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-4 py-3 font-semibold text-slate-900">
                       {booking.booking_number}
@@ -192,6 +204,13 @@ export function BookingList({ bookings }: Props) {
                           <Pencil className="h-3.5 w-3.5" />
                           Bearbeiten
                         </Link>
+                        <Link
+                          href={`/admin/bookings/${booking.id}`}
+                          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                        >
+                          <ClipboardCheck className="h-3.5 w-3.5" />
+                          Rücknahme
+                        </Link>
                         <button
                           type="button"
                           onClick={() => setPendingDelete(booking)}
@@ -225,7 +244,14 @@ export function BookingList({ bookings }: Props) {
                       </p>
                     ) : null}
                   </div>
-                  <Badge tone={bookingStatusTone(booking.status)}>{booking.status}</Badge>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge tone={bookingStatusTone(booking.status)}>
+                      {booking.status}
+                    </Badge>
+                    {booking.returned_at ? (
+                      <Badge tone="success">Rücknahme</Badge>
+                    ) : null}
+                  </div>
                 </div>
                 <p className="mt-3 text-sm font-medium text-slate-900">
                   {booking.vehicles?.name ?? "–"}
@@ -258,6 +284,13 @@ export function BookingList({ bookings }: Props) {
                   >
                     <Pencil className="h-4 w-4" />
                     Bearbeiten
+                  </Link>
+                  <Link
+                    href={`/admin/bookings/${booking.id}`}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold"
+                  >
+                    <ClipboardCheck className="h-4 w-4" />
+                    Rücknahme
                   </Link>
                   <button
                     type="button"

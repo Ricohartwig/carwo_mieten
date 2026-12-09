@@ -82,6 +82,7 @@ create table if not exists public.bookings (
   access_code text not null,
   admin_notes text,
   rental_price numeric(10, 2),
+  returned_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -194,6 +195,8 @@ create table if not exists public.reviews_feedback (
 -- ---------------------------------------------------------------------------
 create index if not exists vehicles_sort_order_idx on public.vehicles (sort_order asc, name asc);
 create index if not exists bookings_booking_number_idx on public.bookings (booking_number);
+create index if not exists bookings_start_date_idx on public.bookings (start_date);
+create index if not exists bookings_returned_at_idx on public.bookings (returned_at);
 create index if not exists videos_scope_type_idx on public.videos (scope_type);
 create index if not exists inquiries_status_idx on public.inquiries (status);
 create index if not exists referrals_referral_code_idx on public.referrals (referral_code);

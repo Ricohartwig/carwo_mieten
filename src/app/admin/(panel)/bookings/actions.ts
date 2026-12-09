@@ -276,3 +276,136 @@ export async function deleteBookingAction(
     return { error: message };
   }
 }
+
+export type ReturnActionState = {
+  error?: string;
+  success?: string;
+};
+
+/** Schaden bei Rücknahme dokumentieren (Foto + Text) – bleibt offen bis Admin „behoben“ setzt. */
+export async function addReturnDamageAction(
+  _prev: ReturnActionState,
+  formData: FormData,
+): Promise<ReturnActionState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  const bookingId = String(formData.get("booking_id") ?? "").trim();
+  const note = String(formData.get("note") ?? "").trim();
+  const photo = formData.get("photo");
+
+  if (!bookingId) return { error: "Buchung fehlt." };
+  if (note.length < 3) {
+    return { error: "Bitte den Schaden kurz beschreiben (mind. 3 Zeichen)." };
+  }
+  if (!(photo instanceof File) || photo.size === 0) {
+    return { error: "Bitte ein Foto hinzufügen." };
+  }
+
+  const supabase = createAdminClient();
+  const { data: booking, error: bookingError } = await supabase
+    .from("bookings")
+    .select("id, vehicle_id")
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  if (bookingError || !booking) {
+    return { error: "Buchung nicht gefunden." };
+  }
+
+  const { uploadCarwoAsset } = await import("@/lib/admin/storage");
+  const uploaded = await uploadCarwoAsset(photo, "damage");
+  if ("error" in uploaded) return { error: uploaded.error };
+
+  const { data: report, error } = await supabase
+    .from("damage_reports")
+    .insert({
+      booking_id: booking.id,
+      vehicle_id: booking.vehicle_id,
+      kind: "ruecknahme",
+      note,
+      photo_url: uploaded.url,
+      status: "neu",
+    })
+    .select("id")
+    .single();
+
+  if (error || !report) {
+    return { error: error?.message ?? "Schaden konnte nicht gespeichert werden." };
+  }
+
+  const { error: messageError } = await supabase
+    .from("damage_report_messages")
+    .insert({
+      damage_report_id: report.id,
+      author_role: "mitarbeiter",
+      body: note,
+      photo_url: uploaded.url,
+    });
+
+  if (messageError) {
+    return { error: messageError.message };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/damage-reports");
+  revalidatePath(`/admin/bookings/${bookingId}`);
+  revalidatePath(`/admin/vehicles/${booking.vehicle_id}/history`);
+  revalidatePath("/dashboard/vehicle");
+  revalidatePath("/dashboard/service");
+
+  return {
+    success:
+      "Schaden dokumentiert und bleibt offen, bis er im Dashboard als behoben markiert wird.",
+  };
+}
+
+/** Rücknahme abschließen – möglich auch bei noch offenen Schäden. */
+export async function completeReturnAction(
+  bookingId: string,
+): Promise<ReturnActionState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  if (!bookingId) return { error: "Buchung fehlt." };
+
+  const supabase = createAdminClient();
+  const { data: booking, error: bookingError } = await supabase
+    .from("bookings")
+    .select("id, vehicle_id, returned_at")
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  if (bookingError || !booking) {
+    return { error: "Buchung nicht gefunden." };
+  }
+
+  if (booking.returned_at) {
+    return { success: "Rücknahme war bereits abgeschlossen." };
+  }
+
+  const returnedAt = new Date().toISOString();
+  const { error } = await supabase
+    .from("bookings")
+    .update({ returned_at: returnedAt })
+    .eq("id", bookingId);
+
+  if (error) {
+    return { error: `Rücknahme fehlgeschlagen: ${error.message}` };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath(`/admin/bookings/${bookingId}`);
+  revalidatePath(`/admin/vehicles/${booking.vehicle_id}/history`);
+
+  return {
+    success:
+      "Rücknahme abgeschlossen. Offene Schäden bleiben bis „behoben“ im Dashboard sichtbar.",
+  };
+}

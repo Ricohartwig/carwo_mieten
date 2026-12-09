@@ -60,6 +60,7 @@ export async function updateDamageReportStatusAction(
       return { error: error.message };
     }
 
+    revalidatePath("/admin");
     revalidatePath("/admin/damage-reports");
     revalidatePath("/dashboard/service");
     return { success: "Status aktualisiert." };
@@ -229,16 +230,19 @@ export async function closeDamageReportAction(
     to: DAMAGE_WORKSHOP_EMAIL,
   });
 
+  revalidatePath("/admin");
   revalidatePath("/admin/damage-reports");
+  revalidatePath(`/admin/vehicles/${report.vehicle_id}/history`);
+  revalidatePath(`/admin/bookings/${report.booking_id}`);
   revalidatePath("/dashboard/service");
 
   if (!mail.ok) {
     return {
-      success: `Vorgang geschlossen. Werkstatt-Mail fehlgeschlagen: ${mail.error ?? "unbekannt"}`,
+      success: `Als behoben markiert. Werkstatt-Mail fehlgeschlagen: ${mail.error ?? "unbekannt"}`,
     };
   }
 
   return {
-    success: `Vorgang geschlossen. E-Mail an ${DAMAGE_WORKSHOP_EMAIL} gesendet.`,
+    success: `Als behoben markiert. E-Mail an ${DAMAGE_WORKSHOP_EMAIL} gesendet.`,
   };
 }

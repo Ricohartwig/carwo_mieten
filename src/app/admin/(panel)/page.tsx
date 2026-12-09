@@ -1,6 +1,12 @@
 import { BookingList } from "@/components/admin/BookingList";
+import { DashboardOpsSections } from "@/components/admin/DashboardOpsSections";
 import { Card } from "@/components/ui/Card";
-import { getAdminKpis, listBookings } from "@/lib/admin/data";
+import {
+  getAdminKpis,
+  listBookings,
+  listOpenDamageReports,
+  listTodaysDepartures,
+} from "@/lib/admin/data";
 import {
   Caravan,
   ClipboardList,
@@ -115,6 +121,19 @@ async function KpiGrid() {
   );
 }
 
+async function OpsSection() {
+  const [openDamages, todaysDepartures] = await Promise.all([
+    listOpenDamageReports(),
+    listTodaysDepartures(),
+  ]);
+  return (
+    <DashboardOpsSections
+      openDamages={openDamages}
+      todaysDepartures={todaysDepartures}
+    />
+  );
+}
+
 async function BookingsSection() {
   const bookings = await listBookings();
   return <BookingList bookings={bookings} />;
@@ -128,13 +147,21 @@ export default function AdminDashboardPage() {
           Vermietungen
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Cockpit für aktive und geplante Vermietungen, Freischaltcodes und
+          Cockpit: offene Schäden, heutige Abfahrten, Freischaltcodes und
           Zugangsblätter.
         </p>
       </div>
 
       <Suspense fallback={<KpiSkeleton />}>
         <KpiGrid />
+      </Suspense>
+
+      <Suspense
+        fallback={
+          <div className="h-40 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+        }
+      >
+        <OpsSection />
       </Suspense>
 
       <Suspense

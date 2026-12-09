@@ -15,6 +15,7 @@ import type { Vehicle, VehicleCategory } from "@/types/database";
 import {
   ArrowDown,
   ArrowUp,
+  History,
   Pencil,
   Search,
   Trash2,
@@ -208,6 +209,13 @@ export function VehicleList({ vehicles }: Props) {
                   >
                     <Pencil className="h-4 w-4" />
                     Bearbeiten
+                  </Link>
+                  <Link
+                    href={`/admin/vehicles/${vehicle.id}/history`}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900"
+                  >
+                    <History className="h-4 w-4" />
+                    Historie
                   </Link>
                   <Button
                     variant="danger"

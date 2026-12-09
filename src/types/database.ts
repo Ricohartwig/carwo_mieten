@@ -43,7 +43,7 @@ export interface Vehicle {
   created_at: string;
 }
 
-export type DamageReportKind = "vorschaden" | "unterwegs";
+export type DamageReportKind = "vorschaden" | "unterwegs" | "ruecknahme";
 
 export type DamageReportStatus =
   | "neu"
@@ -87,7 +87,13 @@ export const DAMAGE_REPORT_KINDS: Array<{
 }> = [
   { value: "vorschaden", label: "Vorschaden (bei Abfahrt)" },
   { value: "unterwegs", label: "Unterwegs-Schaden" },
+  { value: "ruecknahme", label: "Rücknahme-Schaden" },
 ];
+
+/** Arten, die Mieter selbst melden können (ohne Admin-Rücknahme). */
+export const RENTER_DAMAGE_REPORT_KINDS = DAMAGE_REPORT_KINDS.filter(
+  (item) => item.value === "vorschaden" || item.value === "unterwegs",
+);
 
 export const DAMAGE_REPORT_STATUSES: Array<{
   value: DamageReportStatus;
@@ -130,6 +136,8 @@ export interface Booking {
   access_code: string;
   admin_notes: string | null;
   rental_price: number | null;
+  /** Zeitpunkt der dokumentierten Rücknahme (Admin); null = noch nicht abgeschlossen. */
+  returned_at: string | null;
   created_at: string;
 }
 
