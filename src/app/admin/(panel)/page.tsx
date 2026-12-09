@@ -30,8 +30,8 @@ export const instant = false;
 
 function KpiSkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      {Array.from({ length: 5 }).map((_, i) => (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+      {Array.from({ length: 6 }).map((_, i) => (
         <div
           key={i}
           className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white"
@@ -52,10 +52,25 @@ async function KpiGrid() {
       icon: ClipboardList,
     },
     {
-      label: "Geplante Übergaben",
-      value: kpis.plannedHandovers,
+      label: "Übergaben heute",
+      value: kpis.handoversToday,
       href: "/admin",
       icon: CalendarClock,
+      highlight: kpis.handoversToday > 0,
+      hint:
+        kpis.handoversUpcoming > 0
+          ? `${kpis.handoversUpcoming} später geplant`
+          : undefined,
+    },
+    {
+      label: "Übergaben geplant",
+      value: kpis.handoversUpcoming,
+      href: "/admin",
+      icon: CalendarClock,
+      hint:
+        kpis.handoversToday > 0
+          ? `${kpis.handoversToday} heute`
+          : undefined,
     },
     {
       label: "Offene Anfragen",
@@ -90,7 +105,7 @@ async function KpiGrid() {
           leere Werte. Bitte `.env.local` bzw. Vercel-Env setzen.
         </p>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         {cards.map((card) => {
           const Icon = card.icon;
           return (

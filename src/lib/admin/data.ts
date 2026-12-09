@@ -219,42 +219,62 @@ export async function getAdminKpis() {
       videoCount: 0,
       activeBookings: 0,
       plannedHandovers: 0,
+      handoversToday: 0,
+      handoversUpcoming: 0,
       openInquiries: 0,
       newInquiries: 0,
       configured: false,
     };
   }
 
-  const today = todayIsoDate();
+  const today = berlinTodayIsoDate();
 
-  const [vehicles, videos, active, planned, inquiries, newInquiries] =
-    await Promise.all([
-      supabase.from("vehicles").select("id", { count: "exact", head: true }),
-      supabase.from("videos").select("id", { count: "exact", head: true }),
-      supabase
-        .from("bookings")
-        .select("id", { count: "exact", head: true })
-        .lte("start_date", today)
-        .gte("end_date", today),
-      supabase
-        .from("bookings")
-        .select("id", { count: "exact", head: true })
-        .gt("start_date", today),
-      supabase
-        .from("inquiries")
-        .select("id", { count: "exact", head: true })
-        .neq("status", "erledigt"),
-      supabase
-        .from("inquiries")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "neu"),
-    ]);
+  const [
+    vehicles,
+    videos,
+    active,
+    handoversToday,
+    handoversUpcoming,
+    inquiries,
+    newInquiries,
+  ] = await Promise.all([
+    supabase.from("vehicles").select("id", { count: "exact", head: true }),
+    supabase.from("videos").select("id", { count: "exact", head: true }),
+    supabase
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .lte("start_date", today)
+      .gte("end_date", today)
+      .neq("booking_status", "storniert"),
+    supabase
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("start_date", today)
+      .neq("booking_status", "storniert"),
+    supabase
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .gt("start_date", today)
+      .neq("booking_status", "storniert"),
+    supabase
+      .from("inquiries")
+      .select("id", { count: "exact", head: true })
+      .neq("status", "erledigt"),
+    supabase
+      .from("inquiries")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "neu"),
+  ]);
+
+  const upcoming = handoversUpcoming.count ?? 0;
 
   return {
     vehicleCount: vehicles.count ?? 0,
     videoCount: videos.count ?? 0,
     activeBookings: active.count ?? 0,
-    plannedHandovers: planned.count ?? 0,
+    handoversToday: handoversToday.count ?? 0,
+    handoversUpcoming: upcoming,
+    plannedHandovers: upcoming,
     openInquiries: inquiries.count ?? 0,
     newInquiries: newInquiries.count ?? 0,
     configured: true,
