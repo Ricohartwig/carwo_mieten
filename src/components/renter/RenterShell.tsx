@@ -44,17 +44,12 @@ export function RenterShell({ children }: { children: React.ReactNode }) {
                 alt="CarWo"
                 width={36}
                 height={36}
-                className="h-9 w-9 rounded-xl"
+                className="h-9 w-9 shrink-0 rounded-xl"
                 priority
               />
-              <div className="min-w-0">
-                <p className="text-lg font-extrabold tracking-tight text-carwo-ink">
-                  Car<span className="text-carwo-yellow">Wo</span>
-                </p>
-                <p className="truncate text-sm font-medium text-slate-600">
-                  Hallo {firstName}
-                </p>
-              </div>
+              <p className="truncate text-2xl font-extrabold tracking-tight text-carwo-ink">
+                Hallo {firstName}
+              </p>
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <Badge tone={bookingStatusTone(status)}>{status}</Badge>
