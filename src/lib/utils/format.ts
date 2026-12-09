@@ -68,12 +68,15 @@ export function berlinTodayIsoDate(now = new Date()): string {
 /**
  * Buchungsstatus relativ zum heutigen Tag:
  * Aktiv (inkl. Start-/Endtag), Geplant, Beendet.
+ * Dokumentierte Rücknahme (`returned_at`) → immer Beendet.
  */
 export function getBookingStatus(
   startDate: string,
   endDate: string,
   today = todayIsoDate(),
+  returnedAt?: string | null,
 ): BookingStatus {
+  if (returnedAt) return "Beendet";
   if (endDate < today) return "Beendet";
   if (startDate > today) return "Geplant";
   return "Aktiv";

@@ -158,7 +158,12 @@ export async function listBookings(): Promise<BookingListItem[]> {
   const today = todayIsoDate();
   return ((data ?? []) as BookingWithVehicle[]).map((booking) => ({
     ...booking,
-    status: getBookingStatus(booking.start_date, booking.end_date, today),
+    status: getBookingStatus(
+      booking.start_date,
+      booking.end_date,
+      today,
+      booking.returned_at,
+    ),
   }));
 }
 
@@ -245,7 +250,8 @@ export async function getAdminKpis() {
       .select("id", { count: "exact", head: true })
       .lte("start_date", today)
       .gte("end_date", today)
-      .neq("booking_status", "storniert"),
+      .neq("booking_status", "storniert")
+      .is("returned_at", null),
     supabase
       .from("bookings")
       .select("id", { count: "exact", head: true })
@@ -607,7 +613,12 @@ export async function listTodaysDepartures(): Promise<BookingListItem[]> {
 
   return ((data ?? []) as BookingWithVehicle[]).map((booking) => ({
     ...booking,
-    status: getBookingStatus(booking.start_date, booking.end_date, today),
+    status: getBookingStatus(
+      booking.start_date,
+      booking.end_date,
+      today,
+      booking.returned_at,
+    ),
   }));
 }
 
@@ -634,7 +645,12 @@ export async function listTodaysReturns(): Promise<BookingListItem[]> {
 
   return ((data ?? []) as BookingWithVehicle[]).map((booking) => ({
     ...booking,
-    status: getBookingStatus(booking.start_date, booking.end_date, today),
+    status: getBookingStatus(
+      booking.start_date,
+      booking.end_date,
+      today,
+      booking.returned_at,
+    ),
   }));
 }
 
@@ -682,7 +698,12 @@ export async function getVehicleHistory(
   const bookings = ((bookingsResult.data ?? []) as BookingWithVehicle[]).map(
     (booking) => ({
       ...booking,
-      status: getBookingStatus(booking.start_date, booking.end_date, today),
+      status: getBookingStatus(
+        booking.start_date,
+        booking.end_date,
+        today,
+        booking.returned_at,
+      ),
     }),
   );
 
