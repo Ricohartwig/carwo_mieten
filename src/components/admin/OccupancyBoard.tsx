@@ -102,6 +102,72 @@ function normalizeRange(a: string, b: string): { start: string; end: string } {
   return a <= b ? { start: a, end: b } : { start: b, end: a };
 }
 
+/** Belegte Tage je Fahrzeug (exkl. optionaler Buchung, z. B. die gerade verschobene). */
+function buildOccupiedDays(
+  bookings: OccupancyBooking[],
+  excludeId?: string | null,
+): Map<string, Set<string>> {
+  const map = new Map<string, Set<string>>();
+  for (const booking of bookings) {
+    if (excludeId && booking.id === excludeId) continue;
+    let set = map.get(booking.vehicle_id);
+    if (!set) {
+      set = new Set();
+      map.set(booking.vehicle_id, set);
+    }
+    let cursor = booking.start_date;
+    while (cursor <= booking.end_date) {
+      set.add(cursor);
+      cursor = addDays(cursor, 1);
+    }
+  }
+  return map;
+}
+
+function isDayOccupied(
+  occupied: Map<string, Set<string>>,
+  vehicleId: string,
+  iso: string,
+): boolean {
+  return occupied.get(vehicleId)?.has(iso) ?? false;
+}
+
+function rangeHitsOccupied(
+  occupied: Map<string, Set<string>>,
+  vehicleId: string,
+  start: string,
+  end: string,
+): boolean {
+  const range = normalizeRange(start, end);
+  let cursor = range.start;
+  while (cursor <= range.end) {
+    if (isDayOccupied(occupied, vehicleId, cursor)) return true;
+    cursor = addDays(cursor, 1);
+  }
+  return false;
+}
+
+/** Beim Neu-Anlegen: Auswahl nur über zusammenhängende freie Tage vom Anker. */
+function clampCreateEnd(
+  occupied: Map<string, Set<string>>,
+  vehicleId: string,
+  start: string,
+  desiredEnd: string,
+): string {
+  if (desiredEnd === start) return start;
+  const forward = desiredEnd > start;
+  let lastOk = start;
+  let cursor = start;
+  while (true) {
+    const next = addDays(cursor, forward ? 1 : -1);
+    if (forward ? next > desiredEnd : next < desiredEnd) break;
+    if (isDayOccupied(occupied, vehicleId, next)) break;
+    lastOk = next;
+    cursor = next;
+  }
+  return lastOk;
+}
+
 function isoWeek(iso: string): number {
   const date = parseIso(iso);
   const thursday = new Date(date);
@@ -457,10 +523,21 @@ export function OccupancyBoard({
   const creating = useRef(false);
   const editing = useRef(false);
   const editRef = useRef<BookingEdit | null>(null);
+  const occupiedRef = useRef<Map<string, Set<string>>>(new Map());
+  const [interactionActive, setInteractionActive] = useState(false);
 
   useEffect(() => {
     editRef.current = edit;
   }, [edit]);
+
+  const occupiedByVehicle = useMemo(
+    () => buildOccupiedDays(bookings, edit?.bookingId ?? null),
+    [bookings, edit?.bookingId],
+  );
+
+  useEffect(() => {
+    occupiedRef.current = occupiedByVehicle;
+  }, [occupiedByVehicle]);
 
   const days = useMemo(() => {
     const count = daysInMonth(year, monthIndex);
@@ -526,7 +603,9 @@ export function OccupancyBoard({
 
   function onCellDown(vehicleId: string, iso: string) {
     if (editing.current || pendingUpdate) return;
+    if (isDayOccupied(occupiedRef.current, vehicleId, iso)) return;
     creating.current = true;
+    setInteractionActive(true);
     setSelectedVehicleId(vehicleId);
     setDrag({ vehicleId, start: iso, end: iso });
   }
@@ -534,10 +613,15 @@ export function OccupancyBoard({
   function applyEditAtCell(vehicleId: string, iso: string) {
     setEdit((current) => {
       if (!current) return null;
+      const occupied = occupiedRef.current;
+
       if (current.mode === "move") {
         const duration = isoDaysBetween(current.originStart, current.originEnd);
         const newStart = addDays(iso, -current.grabOffsetDays);
         const newEnd = addDays(newStart, duration);
+        if (rangeHitsOccupied(occupied, vehicleId, newStart, newEnd)) {
+          return current;
+        }
         const moved =
           newStart !== current.originStart ||
           newEnd !== current.originEnd ||
@@ -550,8 +634,31 @@ export function OccupancyBoard({
           moved,
         };
       }
+
       if (current.mode === "resize-start") {
-        const newStart = iso <= current.originEnd ? iso : current.originEnd;
+        let newStart = iso <= current.originEnd ? iso : current.originEnd;
+        if (newStart < current.originStart) {
+          // Nach links verlängern: nur bis vor die nächste Belegung
+          newStart = clampCreateEnd(
+            occupied,
+            current.originVehicleId,
+            current.originStart,
+            newStart,
+          );
+        } else if (newStart > current.originStart) {
+          // Nach rechts kürzen: eigener Bereich, immer ok
+        }
+        if (
+          newStart !== current.originStart &&
+          rangeHitsOccupied(
+            occupied,
+            current.originVehicleId,
+            newStart,
+            current.originEnd,
+          )
+        ) {
+          return current;
+        }
         return {
           ...current,
           previewStart: newStart,
@@ -560,7 +667,27 @@ export function OccupancyBoard({
           moved: newStart !== current.originStart,
         };
       }
-      const newEnd = iso >= current.originStart ? iso : current.originStart;
+
+      let newEnd = iso >= current.originStart ? iso : current.originStart;
+      if (newEnd > current.originEnd) {
+        newEnd = clampCreateEnd(
+          occupied,
+          current.originVehicleId,
+          current.originEnd,
+          newEnd,
+        );
+      }
+      if (
+        newEnd !== current.originEnd &&
+        rangeHitsOccupied(
+          occupied,
+          current.originVehicleId,
+          current.originStart,
+          newEnd,
+        )
+      ) {
+        return current;
+      }
       return {
         ...current,
         previewStart: current.originStart,
@@ -577,15 +704,32 @@ export function OccupancyBoard({
       return;
     }
     if (!creating.current || !drag || drag.vehicleId !== vehicleId) return;
-    setDrag({ ...drag, end: iso });
+    const clampedEnd = clampCreateEnd(
+      occupiedRef.current,
+      vehicleId,
+      drag.start,
+      iso,
+    );
+    setDrag({ ...drag, end: clampedEnd });
   }
 
   function finishCreateDrag() {
     if (!creating.current) return;
     creating.current = false;
+    setInteractionActive(false);
     setDrag((current) => {
       if (!current) return null;
       const range = normalizeRange(current.start, current.end);
+      if (
+        rangeHitsOccupied(
+          occupiedRef.current,
+          current.vehicleId,
+          range.start,
+          range.end,
+        )
+      ) {
+        return null;
+      }
       setDraft({ vehicleId: current.vehicleId, ...range });
       return null;
     });
@@ -594,12 +738,24 @@ export function OccupancyBoard({
   function finishBookingEdit() {
     if (!editing.current) return;
     editing.current = false;
+    setInteractionActive(false);
     const current = editRef.current;
     setEdit(null);
     if (!current) return;
 
     if (!current.moved) {
       router.push(`/admin/bookings/${current.bookingId}`);
+      return;
+    }
+
+    if (
+      rangeHitsOccupied(
+        occupiedRef.current,
+        current.previewVehicleId,
+        current.previewStart,
+        current.previewEnd,
+      )
+    ) {
       return;
     }
 
@@ -629,6 +785,7 @@ export function OccupancyBoard({
     creating.current = false;
     setDrag(null);
     editing.current = true;
+    setInteractionActive(true);
     const grabOffsetDays = Math.max(
       0,
       Math.min(
@@ -704,6 +861,7 @@ export function OccupancyBoard({
           isAnfrage ? "bg-violet-500" : "bg-sky-600",
           isPreview && "ring-2 ring-amber-300 ring-offset-1",
           edit?.bookingId === booking.id && !isPreview && "opacity-40",
+          interactionActive && "pointer-events-none",
         )}
         style={{
           left: `${left * CELL_W + 2}px`,
@@ -800,8 +958,8 @@ export function OccupancyBoard({
           />
         </div>
         <p className="max-w-sm text-xs text-slate-500">
-          Neu: freie Tage ziehen. Bestehend: Balken verschieben, Ränder zum
-          Verlängern/Kürzen, kurzer Klick öffnet die Buchung.
+          Neu: freie Tage ziehen (belegte stoppen die Auswahl). Bestehend: Balken
+          verschieben, Ränder zum Verlängern/Kürzen — Belegungen blocken live.
         </p>
       </div>
 
@@ -876,6 +1034,11 @@ export function OccupancyBoard({
 
                     <div className="relative flex h-14">
                       {days.map((day) => {
+                        const occupied = isDayOccupied(
+                          occupiedByVehicle,
+                          vehicle.id,
+                          day.iso,
+                        );
                         const inSelection =
                           activeSelection &&
                           drag?.vehicleId === vehicle.id &&
@@ -890,10 +1053,17 @@ export function OccupancyBoard({
                             }}
                             onMouseEnter={() => onCellEnter(vehicle.id, day.iso)}
                             onMouseUp={onCellUp}
+                            title={
+                              occupied
+                                ? "Belegt"
+                                : `${day.weekday} ${formatDateDe(day.iso)}`
+                            }
                             className={cn(
                               "w-9 border-r border-slate-100",
                               day.isWeekend && "bg-slate-50",
                               day.isToday && "bg-emerald-50",
+                              occupied &&
+                                "cursor-not-allowed bg-[repeating-linear-gradient(135deg,#fecaca_0_2px,transparent_2px_6px)] bg-rose-50/80",
                               inSelection && "bg-amber-200/70",
                             )}
                           />
