@@ -1,9 +1,17 @@
 "use client";
 
+import {
+  submitExtensionInquiryAction,
+  type InquiryActionState,
+} from "@/app/dashboard/actions";
+import { CashbackSection } from "@/components/renter/CashbackSection";
+import { DamageReportPanel } from "@/components/renter/DamageReportPanel";
 import { ReviewRouterCard } from "@/components/renter/ReviewRouterCard";
+import { useRenterData } from "@/components/renter/RenterDataContext";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
+import { Input } from "@/components/ui/Input";
 import {
   CHECKLISTS,
   checklistStorageKey,
@@ -34,9 +42,18 @@ import {
   SERVICE_FAQS,
   whatsappShareUrl,
 } from "@/lib/renter/service";
+import { RENTAL_TIPS } from "@/lib/renter/tips";
 import { cn } from "@/lib/utils/cn";
-import type { ReviewFeedback, VehicleCategory } from "@/types/database";
 import {
+  formatDateDe,
+  inquiryStatusLabel,
+  inquiryStatusTone,
+  inquiryTypeLabel,
+} from "@/lib/utils/format";
+import type { Inquiry, ReviewFeedback, VehicleCategory } from "@/types/database";
+import {
+  CalendarPlus,
+  Camera,
   CheckSquare,
   ChevronDown,
   ClipboardList,
@@ -49,19 +66,48 @@ import {
   Phone,
   PhoneCall,
   RefreshCcw,
+  ShoppingBag,
   Trash2,
+  Wrench,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 
-type SegmentId = "checklists" | "sos" | "return";
+type AreaId = "hilfe" | "werkstatt" | "angebote";
+type HilfeSegmentId = "checklists" | "sos" | "return";
 
-const SEGMENTS: Array<{ id: SegmentId; label: string; icon: typeof ClipboardList }> = [
+const AREAS: Array<{ id: AreaId; label: string; icon: typeof Wrench }> = [
+  { id: "hilfe", label: "Hilfe", icon: LifeBuoy },
+  { id: "werkstatt", label: "Werkstatt", icon: Wrench },
+  { id: "angebote", label: "Angebote", icon: ShoppingBag },
+];
+
+const HILFE_SEGMENTS: Array<{
+  id: HilfeSegmentId;
+  label: string;
+  icon: typeof ClipboardList;
+}> = [
   { id: "checklists", label: "Checklisten", icon: ClipboardList },
   { id: "sos", label: "Notruf", icon: LifeBuoy },
   { id: "return", label: "Rückgabe", icon: MapPin },
 ];
 
-function resolveSegment(raw?: string | null): SegmentId {
+function resolveArea(raw?: string | null): AreaId {
+  if (raw === "werkstatt" || raw === "schaden" || raw === "damage") {
+    return "werkstatt";
+  }
+  if (
+    raw === "angebote" ||
+    raw === "offers" ||
+    raw === "cashback" ||
+    raw === "extension" ||
+    raw === "tips"
+  ) {
+    return "angebote";
+  }
+  return "hilfe";
+}
+
+function resolveHilfeSegment(raw?: string | null): HilfeSegmentId {
   if (raw === "sos" || raw === "emergency") return "sos";
   if (raw === "return" || raw === "dresden") return "return";
   return "checklists";
@@ -80,37 +126,53 @@ export function ServiceTab({
   initialTab,
   review,
 }: Props) {
-  const [segment, setSegment] = useState<SegmentId>(() =>
-    resolveSegment(initialTab),
+  const { vehicle, booking, inquiries, damageReports } = useRenterData();
+  const [area, setArea] = useState<AreaId>(() => resolveArea(initialTab));
+  const [hilfeSegment, setHilfeSegment] = useState<HilfeSegmentId>(() =>
+    resolveHilfeSegment(initialTab),
   );
+
+  const purchaseInquiry = useMemo(
+    () => inquiries.find((item) => item.inquiry_type === "purchase") ?? null,
+    [inquiries],
+  );
+  const extensionInquiry = useMemo(
+    () => inquiries.find((item) => item.inquiry_type === "extension") ?? null,
+    [inquiries],
+  );
+
+  const setServiceTab = (nextArea: AreaId, nextHilfe?: HilfeSegmentId) => {
+    setArea(nextArea);
+    if (nextHilfe) setHilfeSegment(nextHilfe);
+    const url = new URL(window.location.href);
+    const tabValue =
+      nextArea === "hilfe" ? (nextHilfe ?? hilfeSegment) : nextArea;
+    url.searchParams.set("tab", tabValue);
+    window.history.replaceState({}, "", url.toString());
+  };
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-carwo-ink">
-          Service &amp; Hilfe
+          Service
         </h1>
         <p className="mt-1 text-[15px] text-slate-600">
-          Checklisten, Pannenhilfe mit GPS und Rückgabe-Guide für Dresden.
+          Hilfe unterwegs, Werkstatt bei Schaden und Angebote für danach.
         </p>
       </div>
 
       <ReviewRouterCard existingReview={review} variant="compact" />
 
       <div className="grid grid-cols-3 gap-1 rounded-2xl border border-carwo-border bg-slate-100/80 p-1">
-        {SEGMENTS.map((item) => {
+        {AREAS.map((item) => {
           const Icon = item.icon;
-          const active = segment === item.id;
+          const active = area === item.id;
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => {
-                setSegment(item.id);
-                const url = new URL(window.location.href);
-                url.searchParams.set("tab", item.id);
-                window.history.replaceState({}, "", url.toString());
-              }}
+              onClick={() => setServiceTab(item.id)}
               className={cn(
                 "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-semibold transition-colors",
                 active
@@ -121,11 +183,7 @@ export function ServiceTab({
               <Icon
                 className={cn(
                   "h-4 w-4",
-                  active
-                    ? item.id === "sos"
-                      ? "text-carwo-danger"
-                      : "text-carwo-yellow"
-                    : "text-slate-400",
+                  active ? "text-carwo-yellow" : "text-slate-400",
                 )}
               />
               {item.label}
@@ -134,13 +192,261 @@ export function ServiceTab({
         })}
       </div>
 
-      {segment === "checklists" ? (
-        <ChecklistsSegment bookingNumber={bookingNumber} category={category} />
+      {area === "hilfe" ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-3 gap-1 rounded-2xl border border-carwo-border bg-white p-1">
+            {HILFE_SEGMENTS.map((item) => {
+              const Icon = item.icon;
+              const active = hilfeSegment === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setServiceTab("hilfe", item.id)}
+                  className={cn(
+                    "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-semibold transition-colors",
+                    active
+                      ? "bg-carwo-yellow/25 text-carwo-ink"
+                      : "text-slate-500 hover:bg-slate-50 hover:text-slate-800",
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "h-4 w-4",
+                      active
+                        ? item.id === "sos"
+                          ? "text-carwo-danger"
+                          : "text-carwo-ink"
+                        : "text-slate-400",
+                    )}
+                  />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {hilfeSegment === "checklists" ? (
+            <ChecklistsSegment
+              bookingNumber={bookingNumber}
+              category={category}
+            />
+          ) : null}
+          {hilfeSegment === "sos" ? <EmergencySegment /> : null}
+          {hilfeSegment === "return" ? <DresdenSegment /> : null}
+
+          <RentalTipsSection />
+        </div>
       ) : null}
-      {segment === "sos" ? <EmergencySegment /> : null}
-      {segment === "return" ? <DresdenSegment /> : null}
+
+      {area === "werkstatt" ? (
+        <section className="space-y-3">
+          <div className="flex items-start gap-3 rounded-2xl border border-carwo-border bg-white px-4 py-3">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-carwo-ink text-carwo-yellow">
+              <Camera className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-carwo-ink">
+                Schaden &amp; Werkstatt
+              </h2>
+              <p className="mt-0.5 text-sm text-slate-600">
+                Vorschaden bei Abfahrt oder Schaden unterwegs – mit Foto starten.
+              </p>
+            </div>
+          </div>
+          <DamageReportPanel reports={damageReports} />
+        </section>
+      ) : null}
+
+      {area === "angebote" ? (
+        <section className="space-y-5">
+          <CashbackSection
+            vehicle={vehicle}
+            bookingRentalPrice={booking.rental_price}
+            purchaseInquiry={purchaseInquiry}
+          />
+
+          <div className="space-y-3">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
+              Mietverlängerung
+            </h2>
+            <Card className="space-y-4">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-carwo-ink text-carwo-yellow">
+                  <CalendarPlus className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <CardTitle>Länger bleiben?</CardTitle>
+                  <CardDescription>
+                    Aktuelles Mietende: {formatDateDe(booking.end_date)}. Wir
+                    prüfen Verfügbarkeit und melden uns zurück.
+                  </CardDescription>
+                </div>
+              </div>
+              {extensionInquiry ? (
+                <InquiryStatusCard inquiry={extensionInquiry} />
+              ) : (
+                <ExtensionForm minDate={nextDayIso(booking.end_date)} />
+              )}
+            </Card>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
+}
+
+function RentalTipsSection() {
+  const [openTipId, setOpenTipId] = useState<string | null>(
+    RENTAL_TIPS[0]?.id ?? null,
+  );
+
+  return (
+    <section className="space-y-2">
+      <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
+        Vermietungstipps
+      </h2>
+      <div className="space-y-2">
+        {RENTAL_TIPS.map((tip) => {
+          const open = openTipId === tip.id;
+          return (
+            <div
+              key={tip.id}
+              className="overflow-hidden rounded-2xl border border-carwo-border bg-white"
+            >
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpenTipId(open ? null : tip.id)}
+                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left"
+              >
+                <span>
+                  <span className="block text-sm font-semibold text-carwo-ink">
+                    {tip.title}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-slate-500">
+                    {tip.summary}
+                  </span>
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "h-5 w-5 shrink-0 text-slate-400 transition-transform",
+                    open && "rotate-180 text-carwo-yellow",
+                  )}
+                />
+              </button>
+              {open ? (
+                <ul className="space-y-2 border-t border-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-700">
+                  {tip.points.map((point) => (
+                    <li key={point} className="flex gap-2">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-carwo-yellow" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function InquiryStatusCard({ inquiry }: { inquiry: Inquiry }) {
+  return (
+    <div className="rounded-2xl border border-carwo-border bg-slate-50 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={inquiryStatusTone(inquiry.status)}>
+          {inquiryStatusLabel(inquiry.status)}
+        </Badge>
+        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+          {inquiryTypeLabel(inquiry.inquiry_type)}
+        </span>
+      </div>
+      <p className="mt-2 text-sm text-slate-700">
+        Anfrage vom {formatDateDe(inquiry.created_at.slice(0, 10))}
+        {inquiry.desired_end_date
+          ? ` · Wunschende ${formatDateDe(inquiry.desired_end_date)}`
+          : ""}
+        . CarWo meldet sich bei dir.
+      </p>
+    </div>
+  );
+}
+
+function ExtensionForm({ minDate }: { minDate: string }) {
+  const empty: InquiryActionState = {};
+  const [state, formAction, isPending] = useActionState(
+    submitExtensionInquiryAction,
+    empty,
+  );
+
+  return (
+    <form action={formAction} className="space-y-3">
+      <Input
+        name="desired_end_date"
+        type="date"
+        label="Gewünschtes neues Enddatum"
+        required
+        min={minDate}
+        disabled={isPending}
+      />
+      <Input
+        name="customer_phone"
+        type="tel"
+        label="Telefon"
+        placeholder="+49 …"
+        autoComplete="tel"
+        disabled={isPending}
+      />
+      <Input
+        name="customer_email"
+        type="email"
+        label="E-Mail"
+        placeholder="name@beispiel.de"
+        autoComplete="email"
+        disabled={isPending}
+      />
+      <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
+        <span className="font-medium text-carwo-ink">Nachricht (optional)</span>
+        <textarea
+          name="message"
+          rows={3}
+          disabled={isPending}
+          placeholder="Kurz dein Anliegen…"
+          className="min-h-24 w-full rounded-2xl border border-carwo-border bg-white px-3.5 py-2.5 text-base text-carwo-ink placeholder:text-slate-400 focus:border-carwo-yellow focus:outline-none focus:ring-2 focus:ring-carwo-yellow/35 disabled:opacity-50"
+        />
+      </label>
+      <p className="text-xs text-slate-500">Mindestens Telefon oder E-Mail angeben.</p>
+      {state.error ? (
+        <p className="rounded-2xl bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state.success ? (
+        <p
+          className="rounded-2xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
+          role="status"
+        >
+          {state.success}
+        </p>
+      ) : null}
+      <Button type="submit" size="lg" className="w-full" disabled={isPending}>
+        {isPending ? "Senden…" : "Verlängerung anfragen"}
+      </Button>
+    </form>
+  );
+}
+
+function nextDayIso(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const date = new Date(y!, m! - 1, d!);
+  date.setDate(date.getDate() + 1);
+  const yy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
 }
 
 function ChecklistsSegment({

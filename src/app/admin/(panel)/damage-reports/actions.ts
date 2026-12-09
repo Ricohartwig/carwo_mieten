@@ -61,7 +61,7 @@ export async function updateDamageReportStatusAction(
     }
 
     revalidatePath("/admin/damage-reports");
-    revalidatePath("/dashboard/vehicle");
+    revalidatePath("/dashboard/service");
     return { success: "Status aktualisiert." };
   } catch (err) {
     return {
@@ -133,7 +133,7 @@ export async function replyAsStaffToDamageReportAction(
   }
 
   revalidatePath("/admin/damage-reports");
-  revalidatePath("/dashboard/vehicle");
+  revalidatePath("/dashboard/service");
   return { success: "Antwort gesendet." };
 }
 
@@ -230,7 +230,7 @@ export async function closeDamageReportAction(
   });
 
   revalidatePath("/admin/damage-reports");
-  revalidatePath("/dashboard/vehicle");
+  revalidatePath("/dashboard/service");
 
   if (!mail.ok) {
     return {
