@@ -125,6 +125,10 @@ export interface VideoVehicle {
   vehicle_id: string;
 }
 
+export type BookingSource = "admin" | "public" | "embed";
+
+export type BookingLifecycleStatus = "confirmed" | "anfrage" | "storniert";
+
 export interface Booking {
   id: string;
   booking_number: string;
@@ -133,13 +137,76 @@ export interface Booking {
   vehicle_id: string;
   start_date: string;
   end_date: string;
+  /** Abholzeit HH:MM (optional; Defaults aus rental_settings). */
+  start_time: string | null;
+  /** Rückgabezeit HH:MM (optional). */
+  end_time: string | null;
   access_code: string;
   admin_notes: string | null;
   rental_price: number | null;
+  source: BookingSource;
+  booking_status: BookingLifecycleStatus;
   /** Zeitpunkt der dokumentierten Rücknahme (Admin); null = noch nicht abgeschlossen. */
   returned_at: string | null;
   created_at: string;
 }
+
+export type RentalExtraPricingType = "once" | "per_day" | "per_booking";
+
+export interface RentalExtra {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  pricing_type: RentalExtraPricingType;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RentalCategoryRate {
+  category: VehicleCategory;
+  daily_rate: number | null;
+  updated_at: string;
+}
+
+export interface RentalSetting {
+  key: string;
+  value: string;
+  updated_at: string;
+}
+
+export interface BookingExtra {
+  id: string;
+  booking_id: string;
+  extra_id: string;
+  quantity: number;
+  unit_price: number;
+  created_at: string;
+}
+
+export const RENTAL_EXTRA_PRICING_TYPES: Array<{
+  value: RentalExtraPricingType;
+  label: string;
+}> = [
+  { value: "once", label: "Einmalig" },
+  { value: "per_booking", label: "Pro Buchung" },
+  { value: "per_day", label: "Pro Tag" },
+];
+
+export const RENTAL_SETTING_KEYS = [
+  "station_name",
+  "default_pickup_time",
+  "default_return_time",
+  "deposit_eur",
+  "contact_name",
+  "contact_email",
+  "payment_note",
+  "embed_allowed_origins",
+] as const;
+
+export type RentalSettingKey = (typeof RENTAL_SETTING_KEYS)[number];
 
 export type JourneyImpulseTriggerKey =
   | "day_1_afternoon"

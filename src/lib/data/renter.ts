@@ -53,7 +53,7 @@ export type RenterDashboardData = {
 };
 
 const RENTER_BOOKING_COLUMNS =
-  "id, booking_number, customer_name, customer_email, vehicle_id, start_date, end_date, access_code, rental_price, created_at" as const;
+  "id, booking_number, customer_name, customer_email, vehicle_id, start_date, end_date, start_time, end_time, access_code, rental_price, source, booking_status, returned_at, created_at" as const;
 
 function originLabel(scope: VideoScopeType, category: string): string {
   switch (scope) {
