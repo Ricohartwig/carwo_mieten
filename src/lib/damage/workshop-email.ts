@@ -35,7 +35,10 @@ function authorLabel(role: DamageReportMessage["author_role"]): string {
 }
 
 export function buildDamageThreadSummary(options: {
-  report: Pick<DamageReport, "kind" | "note" | "status" | "closed_at">;
+  report: Pick<
+    DamageReport,
+    "kind" | "note" | "status" | "closed_at" | "closed_by_email"
+  >;
   messages: DamageReportMessage[];
   booking: WorkshopMailBooking;
   vehicle: WorkshopMailVehicle;
@@ -47,9 +50,12 @@ export function buildDamageThreadSummary(options: {
       options.vehicle.license_plate ? ` (${options.vehicle.license_plate})` : ""
     }`,
     `Art: ${kindLabel(options.report.kind)}`,
-    `Status: geschlossen`,
+    `Status: behoben`,
     options.report.closed_at
-      ? `Abgeschlossen: ${formatBerlin(options.report.closed_at)}`
+      ? `Behoben am: ${formatBerlin(options.report.closed_at)}`
+      : "",
+    options.report.closed_by_email
+      ? `Behoben von: ${options.report.closed_by_email}`
       : "",
     "",
     "Verlauf:",
@@ -126,7 +132,7 @@ export async function sendDamageClosedWorkshopEmail(options: {
             <p style="margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">
               Car<span style="color:#f59e0b;">Wo</span>
             </p>
-            <p style="margin:6px 0 0;font-size:12px;color:#94a3b8;">Werkstatt · Schadensvorgang geschlossen</p>
+            <p style="margin:6px 0 0;font-size:12px;color:#94a3b8;">Werkstatt · Schadensvorgang behoben</p>
           </td>
         </tr>
         <tr>
@@ -135,7 +141,8 @@ export async function sendDamageClosedWorkshopEmail(options: {
             <p style="margin:0 0 8px;font-size:14px;color:#334155;"><strong>Kunde:</strong> ${escapeHtml(options.booking.customer_name)}</p>
             <p style="margin:0 0 8px;font-size:14px;color:#334155;"><strong>Fahrzeug:</strong> ${escapeHtml(options.vehicle.name)}${options.vehicle.license_plate ? ` · ${escapeHtml(options.vehicle.license_plate)}` : ""}</p>
             <p style="margin:0 0 8px;font-size:14px;color:#334155;"><strong>Art:</strong> ${escapeHtml(kindLabel(options.report.kind))}</p>
-            <p style="margin:0 0 20px;font-size:14px;color:#334155;"><strong>Abgeschlossen:</strong> ${escapeHtml(options.report.closed_at ? formatBerlin(options.report.closed_at) : "–")}</p>
+            <p style="margin:0 0 8px;font-size:14px;color:#334155;"><strong>Behoben am:</strong> ${escapeHtml(options.report.closed_at ? formatBerlin(options.report.closed_at) : "–")}</p>
+            <p style="margin:0 0 20px;font-size:14px;color:#334155;"><strong>Behoben von:</strong> ${escapeHtml(options.report.closed_by_email ?? "–")}</p>
             <h2 style="margin:0 0 12px;font-size:16px;color:#0f172a;">Chat-Verlauf</h2>
             ${threadHtml}
             <h2 style="margin:24px 0 8px;font-size:16px;color:#0f172a;">Foto-Links</h2>

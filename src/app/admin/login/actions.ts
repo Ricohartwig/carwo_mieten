@@ -43,7 +43,7 @@ export async function loginAdminAction(
     return { error: "E-Mail oder Passwort ungültig. Bitte erneut versuchen." };
   }
 
-  const token = await createAdminSessionToken();
+  const token = await createAdminSessionToken(email);
   const cookieStore = await cookies();
   cookieStore.set(ADMIN_SESSION_COOKIE, token, adminSessionCookieOptions());
   redirect("/admin");

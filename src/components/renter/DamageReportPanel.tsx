@@ -205,7 +205,7 @@ export function DamageReportPanel({
                         <Thread messages={report.messages} />
                         {closed ? (
                           <p className="rounded-2xl bg-white px-3 py-2 text-sm text-slate-600">
-                            Vorgang geschlossen
+                            Vorgang behoben
                             {report.closed_at
                               ? ` am ${formatBerlin(report.closed_at)}`
                               : ""}

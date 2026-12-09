@@ -3,6 +3,12 @@ const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 Tage
 
 export { COOKIE_NAME as ADMIN_SESSION_COOKIE };
 
+export type AdminSessionPayload = {
+  role: "admin";
+  email: string;
+  exp: number;
+};
+
 function getSessionSecret(): string {
   const secret = process.env.SESSION_SECRET;
   if (!secret) {
@@ -75,11 +81,17 @@ async function verifySignature(
 }
 
 export async function createAdminSessionToken(
+  email: string,
   now = Date.now(),
 ): Promise<string> {
   const secret = getSessionSecret();
-  const payloadObj = {
-    role: "admin" as const,
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail) {
+    throw new Error("Admin-E-Mail für die Session fehlt.");
+  }
+  const payloadObj: AdminSessionPayload = {
+    role: "admin",
+    email: normalizedEmail,
     exp: now + SESSION_TTL_MS,
   };
   const payload = toBase64Url(new TextEncoder().encode(JSON.stringify(payloadObj)));
@@ -87,28 +99,42 @@ export async function createAdminSessionToken(
   return `${payload}.${signature}`;
 }
 
-export async function verifyAdminSessionToken(
+export async function readAdminSessionToken(
   token: string | undefined | null,
-): Promise<boolean> {
-  if (!token) return false;
+): Promise<AdminSessionPayload | null> {
+  if (!token) return null;
   const secret = process.env.SESSION_SECRET;
-  if (!secret) return false;
+  if (!secret) return null;
 
   const [payload, signature] = token.split(".");
-  if (!payload || !signature) return false;
+  if (!payload || !signature) return null;
 
   const valid = await verifySignature(payload, signature, secret);
-  if (!valid) return false;
+  if (!valid) return null;
 
   try {
     const json = new TextDecoder().decode(fromBase64Url(payload));
-    const data = JSON.parse(json) as { role?: string; exp?: number };
-    if (data.role !== "admin") return false;
-    if (typeof data.exp !== "number" || data.exp < Date.now()) return false;
-    return true;
+    const data = JSON.parse(json) as {
+      role?: string;
+      email?: string;
+      exp?: number;
+    };
+    if (data.role !== "admin") return null;
+    if (typeof data.exp !== "number" || data.exp < Date.now()) return null;
+    return {
+      role: "admin",
+      email: typeof data.email === "string" ? data.email.trim().toLowerCase() : "",
+      exp: data.exp,
+    };
   } catch {
-    return false;
+    return null;
   }
+}
+
+export async function verifyAdminSessionToken(
+  token: string | undefined | null,
+): Promise<boolean> {
+  return (await readAdminSessionToken(token)) !== null;
 }
 
 export function adminSessionCookieOptions(maxAgeSeconds = SESSION_TTL_MS / 1000) {

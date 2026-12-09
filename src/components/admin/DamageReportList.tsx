@@ -99,7 +99,11 @@ export function DamageReportList({
                   <p className="text-xs text-slate-500">
                     Erstellt {formatBerlin(report.created_at)}
                     {report.closed_at
-                      ? ` · geschlossen ${formatBerlin(report.closed_at)}`
+                      ? ` · behoben ${formatBerlin(report.closed_at)}${
+                          report.closed_by_email
+                            ? ` von ${report.closed_by_email}`
+                            : ""
+                        }`
                       : ""}
                   </p>
 
@@ -148,7 +152,7 @@ export function DamageReportList({
                         });
                       }}
                     >
-                      {closed ? "Geschlossen" : "Abschließen + Werkstatt-Mail"}
+                      {closed ? "Behoben" : "Behoben + Werkstatt-Mail"}
                     </Button>
                   </div>
                 </div>
@@ -160,11 +164,36 @@ export function DamageReportList({
                 </h3>
                 <AdminThread messages={report.messages} />
                 {closed ? (
-                  <div className="rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-600">
-                    <p className="font-medium text-slate-900">Abschluss-Zusammenfassung</p>
-                    <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-xs text-slate-700">
-                      {report.closed_summary ?? "–"}
-                    </pre>
+                  <div className="space-y-3">
+                    <div className="rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-600">
+                      <p className="font-medium text-slate-900">Audit · Behoben</p>
+                      <dl className="mt-2 grid gap-1 text-sm text-slate-700 sm:grid-cols-2">
+                        <div>
+                          <dt className="text-xs uppercase tracking-[0.12em] text-slate-500">
+                            Zeitpunkt
+                          </dt>
+                          <dd>
+                            {report.closed_at
+                              ? formatBerlin(report.closed_at)
+                              : "–"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs uppercase tracking-[0.12em] text-slate-500">
+                            Admin
+                          </dt>
+                          <dd>{report.closed_by_email ?? "–"}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                    <div className="rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-600">
+                      <p className="font-medium text-slate-900">
+                        Abschluss-Zusammenfassung
+                      </p>
+                      <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap text-xs text-slate-700">
+                        {report.closed_summary ?? "–"}
+                      </pre>
+                    </div>
                   </div>
                 ) : (
                   <StaffReplyForm reportId={report.id} />
