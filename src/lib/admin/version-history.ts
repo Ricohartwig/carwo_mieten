@@ -24,10 +24,7 @@ export const CURRENT_APP_VERSION = "0.9.0";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
- * 0.9.0 = jüngste Features mit klarem live/offen-Status.
- *
- * Go-Live: #25–#28 bereits auf main; #29/#30/#32 vor diesem PR (#31).
- * Vor finalem Merge verbleibende Badges auf live setzen.
+ * 0.9.0 = Go-Live #24–#32 (alles live).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
   {
@@ -37,7 +34,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Admin-Versionsverlauf (diese Seite, #31)",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Mieter-Header: nur Logo-Icon, Begrüßung größer (#24)",
@@ -61,15 +58,15 @@ export const VERSION_HISTORY: VersionRelease[] = [
       },
       {
         text: "Interne Buchungsnotizen nur im Admin (#29)",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Doppelbuchungs-Warnung bei überlappenden Terminen (#30)",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Schaden-Audit-Log: wer auf behoben gesetzt hat (#32)",
-        status: "offen",
+        status: "live",
       },
     ],
   },
