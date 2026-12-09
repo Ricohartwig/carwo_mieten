@@ -71,6 +71,7 @@ export interface DamageReport {
   photo_url: string;
   status: DamageReportStatus;
   closed_at: string | null;
+  closed_by_email: string | null;
   closed_summary: string | null;
   created_at: string;
 }
@@ -102,7 +103,7 @@ export const DAMAGE_REPORT_STATUSES: Array<{
   { value: "neu", label: "Neu" },
   { value: "gesehen", label: "Gesehen" },
   { value: "ersatzteil_bestellt", label: "Ersatzteil bestellt" },
-  { value: "geschlossen", label: "Geschlossen" },
+  { value: "geschlossen", label: "Behoben" },
 ];
 
 export const DAMAGE_WORKSHOP_EMAIL = "werkstatt@carwo.de";

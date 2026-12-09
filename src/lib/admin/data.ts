@@ -460,6 +460,24 @@ export type DamageReportWithRelations = DamageReport & {
   messages: DamageReportMessage[];
 };
 
+function mapDamageReportRows(
+  data: Array<
+    DamageReport & {
+      bookings: DamageReportWithRelations["bookings"];
+      vehicles: DamageReportWithRelations["vehicles"];
+      damage_report_messages?: DamageReportMessage[] | null;
+    }
+  >,
+): DamageReportWithRelations[] {
+  return data.map((row) => {
+    const messages = [...(row.damage_report_messages ?? [])].sort((a, b) =>
+      a.created_at.localeCompare(b.created_at),
+    );
+    const { damage_report_messages: _ignored, ...rest } = row;
+    return { ...rest, messages };
+  });
+}
+
 export async function listDamageReports(): Promise<DamageReportWithRelations[]> {
   const supabase = await requireAdmin();
   if (!supabase) return [];
@@ -476,19 +494,46 @@ export async function listDamageReports(): Promise<DamageReportWithRelations[]> 
     return [];
   }
 
-  return ((data ?? []) as Array<
-    DamageReport & {
-      bookings: DamageReportWithRelations["bookings"];
-      vehicles: DamageReportWithRelations["vehicles"];
-      damage_report_messages?: DamageReportMessage[] | null;
-    }
-  >).map((row) => {
-    const messages = [...(row.damage_report_messages ?? [])].sort((a, b) =>
-      a.created_at.localeCompare(b.created_at),
-    );
-    const { damage_report_messages: _ignored, ...rest } = row;
-    return { ...rest, messages };
-  });
+  return mapDamageReportRows(
+    (data ?? []) as Array<
+      DamageReport & {
+        bookings: DamageReportWithRelations["bookings"];
+        vehicles: DamageReportWithRelations["vehicles"];
+        damage_report_messages?: DamageReportMessage[] | null;
+      }
+    >,
+  );
+}
+
+/** Zentrale Audit-Liste: behobene Schäden mit Admin-E-Mail + Timestamp. */
+export async function listClosedDamageReports(): Promise<
+  DamageReportWithRelations[]
+> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("damage_reports")
+    .select(
+      "*, bookings(id, booking_number, customer_name, start_date, end_date), vehicles(id, name, license_plate), damage_report_messages(*)",
+    )
+    .eq("status", "geschlossen")
+    .order("closed_at", { ascending: false, nullsFirst: false });
+
+  if (error) {
+    console.error("listClosedDamageReports", error.message);
+    return [];
+  }
+
+  return mapDamageReportRows(
+    (data ?? []) as Array<
+      DamageReport & {
+        bookings: DamageReportWithRelations["bookings"];
+        vehicles: DamageReportWithRelations["vehicles"];
+        damage_report_messages?: DamageReportMessage[] | null;
+      }
+    >,
+  );
 }
 
 export async function countNewDamageReports(): Promise<number> {

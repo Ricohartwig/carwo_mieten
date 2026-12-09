@@ -457,3 +457,11 @@ insert into public.journey_impulses (
   '/dashboard?tab=service'
 )
 on conflict (trigger_key) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- damage_reports / damage_report_messages (additive; siehe auch migration_*)
+-- Vollständiges Create liegt in migration_step_ui_damage_reports.sql +
+-- migration_schaden_chat.sql. Audit-Spalte:
+-- ---------------------------------------------------------------------------
+-- alter table public.damage_reports add column if not exists closed_by_email text;
+-- (angewandt via migration_schaden_audit_log.sql)

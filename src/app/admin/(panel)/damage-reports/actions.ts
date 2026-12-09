@@ -51,6 +51,7 @@ export async function updateDamageReportStatusAction(
       .update({
         status,
         closed_at: null,
+        closed_by_email: null,
         closed_summary: null,
       })
       .eq("id", id)
@@ -102,7 +103,7 @@ export async function replyAsStaffToDamageReportAction(
     return { error: "Schadensvorgang nicht gefunden." };
   }
   if (report.status === "geschlossen") {
-    return { error: "Geschlossene Vorgänge können nicht beantwortet werden." };
+    return { error: "Behobene Vorgänge können nicht beantwortet werden." };
   }
 
   let photoUrl: string | null = null;
@@ -134,6 +135,7 @@ export async function replyAsStaffToDamageReportAction(
   }
 
   revalidatePath("/admin/damage-reports");
+  revalidatePath("/admin");
   revalidatePath("/dashboard/service");
   return { success: "Antwort gesendet." };
 }
@@ -141,8 +143,10 @@ export async function replyAsStaffToDamageReportAction(
 export async function closeDamageReportAction(
   id: string,
 ): Promise<DamageAdminState> {
+  let actorEmail: string;
   try {
-    await requireAdminSession();
+    const actor = await requireAdminSession();
+    actorEmail = actor.email;
   } catch {
     return { error: "Nicht autorisiert." };
   }
@@ -175,7 +179,7 @@ export async function closeDamageReportAction(
   };
 
   if (report.status === "geschlossen") {
-    return { error: "Vorgang ist bereits geschlossen." };
+    return { error: "Vorgang ist bereits behoben." };
   }
 
   if (!report.bookings || !report.vehicles) {
@@ -196,6 +200,7 @@ export async function closeDamageReportAction(
     photo_url: report.photo_url,
     status: "geschlossen",
     closed_at: closedAt,
+    closed_by_email: actorEmail,
     closed_summary: null,
     created_at: report.created_at,
   };
@@ -214,6 +219,7 @@ export async function closeDamageReportAction(
     .update({
       status: "geschlossen",
       closed_at: closedAt,
+      closed_by_email: actorEmail,
       closed_summary: summary,
     })
     .eq("id", id);
@@ -238,11 +244,11 @@ export async function closeDamageReportAction(
 
   if (!mail.ok) {
     return {
-      success: `Als behoben markiert. Werkstatt-Mail fehlgeschlagen: ${mail.error ?? "unbekannt"}`,
+      success: `Als behoben markiert (${actorEmail}). Werkstatt-Mail fehlgeschlagen: ${mail.error ?? "unbekannt"}`,
     };
   }
 
   return {
-    success: `Als behoben markiert. E-Mail an ${DAMAGE_WORKSHOP_EMAIL} gesendet.`,
+    success: `Als behoben markiert von ${actorEmail}. E-Mail an ${DAMAGE_WORKSHOP_EMAIL} gesendet.`,
   };
 }
