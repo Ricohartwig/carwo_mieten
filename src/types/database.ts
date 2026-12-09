@@ -147,10 +147,27 @@ export interface Booking {
   rental_price: number | null;
   source: BookingSource;
   booking_status: BookingLifecycleStatus;
+  /** Tag der Vertragsunterschrift (Basis für Anzahlungs-Frist). */
+  signed_at: string | null;
+  /** Anzahlung eingegangen. */
+  down_payment_paid_at: string | null;
+  /** Restzahlung eingegangen. */
+  balance_paid_at: string | null;
+  /** Kaution eingegangen. */
+  deposit_paid_at: string | null;
   /** Zeitpunkt der dokumentierten Rücknahme (Admin); null = noch nicht abgeschlossen. */
   returned_at: string | null;
   created_at: string;
 }
+
+export const BOOKING_LIFECYCLE_STATUSES: Array<{
+  value: BookingLifecycleStatus;
+  label: string;
+}> = [
+  { value: "anfrage", label: "Anfrage" },
+  { value: "confirmed", label: "Bestätigt" },
+  { value: "storniert", label: "Storniert" },
+];
 
 export type RentalExtraPricingType = "once" | "per_day" | "per_booking";
 
@@ -205,6 +222,9 @@ export const RENTAL_SETTING_KEYS = [
   "return_window_start",
   "return_window_end",
   "deposit_eur",
+  "down_payment_eur",
+  "down_payment_due_days_after_signature",
+  "balance_due_days_before_start",
   "contact_name",
   "contact_email",
   "payment_note",

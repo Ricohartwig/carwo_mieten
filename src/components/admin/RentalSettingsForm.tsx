@@ -32,18 +32,65 @@ export function RentalSettingsForm({
           defaultValue={settings.station_name ?? ""}
           disabled={isPending}
         />
-        <Input
-          name="deposit_eur"
-          type="number"
-          min={0}
-          step="0.01"
-          label="Kaution (EUR)"
-          defaultValue={settings.deposit_eur ?? ""}
-          placeholder="leer = nicht gesetzt"
-          hint="Kein vorgegebener Betrag – selbst pflegen."
-          disabled={isPending}
-        />
       </div>
+
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+        <div>
+          <h2 className="font-[family-name:var(--font-syne)] text-base font-semibold text-slate-900">
+            Zahlungsziele & Beträge
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            CarWo-Standard: 300 € Anzahlung 2 Tage nach Unterschrift, Rest 30
+            Tage vor Mietbeginn, 2000 € Kaution am Abholtag.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            name="down_payment_eur"
+            type="number"
+            min={0}
+            step="0.01"
+            label="Anzahlung (EUR)"
+            defaultValue={settings.down_payment_eur ?? "300"}
+            required
+            disabled={isPending}
+          />
+          <Input
+            name="down_payment_due_days_after_signature"
+            type="number"
+            min={0}
+            step={1}
+            label="Anzahlung fällig nach Unterschrift (Tage)"
+            defaultValue={
+              settings.down_payment_due_days_after_signature ?? "2"
+            }
+            required
+            disabled={isPending}
+          />
+          <Input
+            name="balance_due_days_before_start"
+            type="number"
+            min={0}
+            step={1}
+            label="Restzahlung fällig vor Mietbeginn (Tage)"
+            defaultValue={settings.balance_due_days_before_start ?? "30"}
+            required
+            disabled={isPending}
+            hint="Rest = Mietpreis − Anzahlung."
+          />
+          <Input
+            name="deposit_eur"
+            type="number"
+            min={0}
+            step="0.01"
+            label="Kaution (EUR)"
+            defaultValue={settings.deposit_eur ?? "2000"}
+            required
+            disabled={isPending}
+            hint="Fällig am Abholtag."
+          />
+        </div>
+      </section>
 
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
         <div>

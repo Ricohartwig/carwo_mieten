@@ -89,6 +89,10 @@ create table if not exists public.bookings (
     check (source in ('admin', 'public', 'embed')),
   booking_status text not null default 'confirmed'
     check (booking_status in ('confirmed', 'anfrage', 'storniert')),
+  signed_at date,
+  down_payment_paid_at timestamptz,
+  balance_paid_at timestamptz,
+  deposit_paid_at timestamptz,
   returned_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -271,7 +275,10 @@ values
   ('pickup_window_end', '18:00'),
   ('return_window_start', '10:00'),
   ('return_window_end', '11:00'),
-  ('deposit_eur', ''),
+  ('deposit_eur', '2000'),
+  ('down_payment_eur', '300'),
+  ('down_payment_due_days_after_signature', '2'),
+  ('balance_due_days_before_start', '30'),
   ('contact_name', 'CarWo Frank Pfeiffer'),
   ('contact_email', 'office@carwo.de'),
   ('payment_note', 'Online-Zahlung folgt später; Buchung zunächst als Anfrage.'),

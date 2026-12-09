@@ -9,6 +9,7 @@ import {
   listVehicles,
   rentalSettingsMap,
 } from "@/lib/admin/data";
+import { paymentSettingsFromMap } from "@/lib/admin/booking-payments";
 import { rentalTimeSettingsFromMap } from "@/lib/admin/rental-times";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -40,9 +41,9 @@ async function EditBookingContent({
 
   const selectedExtraIds = bookingExtras.map((row) => row.extra_id);
   const extras = await listRentalExtrasForBookingForm(selectedExtraIds);
-  const timeSettings = rentalTimeSettingsFromMap(
-    rentalSettingsMap(settingsRows),
-  );
+  const settingsMap = rentalSettingsMap(settingsRows);
+  const timeSettings = rentalTimeSettingsFromMap(settingsMap);
+  const paymentSettings = paymentSettingsFromMap(settingsMap);
   const bookingDamages = allDamages.filter((d) => d.booking_id === id);
 
   return (
@@ -76,6 +77,7 @@ async function EditBookingContent({
         extras={extras}
         selectedExtraIds={selectedExtraIds}
         timeSettings={timeSettings}
+        paymentSettings={paymentSettings}
       />
     </div>
   );

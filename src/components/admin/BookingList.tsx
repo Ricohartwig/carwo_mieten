@@ -1,17 +1,33 @@
 "use client";
 
-import { deleteBookingAction } from "@/app/admin/(panel)/bookings/actions";
+import {
+  deleteBookingAction,
+  setBookingLifecycleStatusAction,
+  setBookingPaymentPaidAction,
+} from "@/app/admin/(panel)/bookings/actions";
 import { CopyCodeButton } from "@/components/admin/CopyCodeButton";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { BookingListItem } from "@/lib/admin/data";
+import {
+  BOOKING_LIFECYCLE_LABELS,
+  bookingHasOpenPayments,
+  bookingHasOverduePayments,
+  buildBookingPaymentSchedule,
+  type BookingPaymentInstallment,
+  type BookingPaymentKind,
+  type PaymentScheduleSettings,
+} from "@/lib/admin/booking-payments";
 import { cn } from "@/lib/utils/cn";
 import {
   bookingStatusTone,
+  formatDateDe,
   formatDateRangeDe,
+  formatEuro,
   type BookingStatus,
 } from "@/lib/utils/format";
+import type { BookingLifecycleStatus } from "@/types/database";
 import {
   ClipboardCheck,
   MailWarning,
@@ -24,9 +40,18 @@ import {
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 
-type StatusTab = "Alle" | BookingStatus;
+type TripTab = "Alle" | BookingStatus;
+type LifecycleTab = "Alle" | BookingLifecycleStatus | "offen" | "ueberfaellig";
 
-const STATUS_TABS: StatusTab[] = ["Alle", "Aktiv", "Geplant", "Beendet"];
+const TRIP_TABS: TripTab[] = ["Alle", "Aktiv", "Geplant", "Beendet"];
+const LIFECYCLE_TABS: Array<{ id: LifecycleTab; label: string }> = [
+  { id: "Alle", label: "Alle Status" },
+  { id: "anfrage", label: "Anfrage" },
+  { id: "confirmed", label: "Bestätigt" },
+  { id: "storniert", label: "Storniert" },
+  { id: "offen", label: "Offene Posten" },
+  { id: "ueberfaellig", label: "Überfällig" },
+];
 
 function hasAdminNotes(notes: string | null | undefined): boolean {
   return Boolean(notes?.trim());
@@ -38,18 +63,99 @@ function previewAdminNotes(notes: string | null | undefined, max = 72): string {
   return `${text.slice(0, max - 1)}…`;
 }
 
+function PaymentButtons({
+  bookingId,
+  schedule,
+  disabled,
+  onToggle,
+}: {
+  bookingId: string;
+  schedule: BookingPaymentInstallment[];
+  disabled: boolean;
+  onToggle: (
+    bookingId: string,
+    kind: BookingPaymentKind,
+    paid: boolean,
+  ) => void;
+}) {
+  if (schedule.length === 0) {
+    return <span className="text-xs text-slate-400">–</span>;
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {schedule.map((item) => (
+        <button
+          key={item.kind}
+          type="button"
+          disabled={disabled}
+          onClick={() => onToggle(bookingId, item.kind, !item.isPaid)}
+          className={cn(
+            "inline-flex min-h-8 items-center justify-between gap-2 rounded-lg border px-2.5 text-left text-xs font-semibold",
+            item.isPaid
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              : item.isOverdue
+                ? "border-rose-300 bg-rose-50 text-rose-900"
+                : item.isDue
+                  ? "border-amber-300 bg-amber-50 text-amber-950"
+                  : "border-slate-200 bg-white text-slate-800",
+          )}
+          title={
+            item.dueDate
+              ? `Fällig ${formatDateDe(item.dueDate)}${
+                  item.isPaid ? " · bezahlt" : ""
+                }`
+              : item.isPaid
+                ? "Bezahlt"
+                : "Noch offen"
+          }
+        >
+          <span>
+            {item.label}
+            {item.amount != null ? ` ${formatEuro(item.amount)}` : ""}
+          </span>
+          <span className="opacity-80">
+            {item.isPaid ? "✓" : item.isOverdue ? "überfällig" : "offen"}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 type Props = {
   bookings: BookingListItem[];
+  paymentSettings: PaymentScheduleSettings;
 };
 
-export function BookingList({ bookings }: Props) {
+export function BookingList({ bookings, paymentSettings }: Props) {
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<StatusTab>("Alle");
-  const [pendingDelete, setPendingDelete] = useState<BookingListItem | null>(null);
+  const [tripStatus, setTripStatus] = useState<TripTab>("Alle");
+  const [lifecycle, setLifecycle] = useState<LifecycleTab>("Alle");
+  const [pendingDelete, setPendingDelete] = useState<BookingListItem | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const counts = useMemo(() => {
+  const enriched = useMemo(
+    () =>
+      bookings.map((booking) => {
+        const schedule = buildBookingPaymentSchedule(
+          booking,
+          paymentSettings,
+        );
+        return {
+          booking,
+          schedule,
+          hasOpen: bookingHasOpenPayments(schedule),
+          hasOverdue: bookingHasOverduePayments(schedule),
+        };
+      }),
+    [bookings, paymentSettings],
+  );
+
+  const tripCounts = useMemo(() => {
     const base = { Alle: bookings.length, Aktiv: 0, Geplant: 0, Beendet: 0 };
     for (const booking of bookings) {
       base[booking.status] += 1;
@@ -57,10 +163,36 @@ export function BookingList({ bookings }: Props) {
     return base;
   }, [bookings]);
 
+  const lifecycleCounts = useMemo(() => {
+    const base = {
+      Alle: bookings.length,
+      anfrage: 0,
+      confirmed: 0,
+      storniert: 0,
+      offen: 0,
+      ueberfaellig: 0,
+    };
+    for (const row of enriched) {
+      base[row.booking.booking_status] += 1;
+      if (row.hasOpen && row.booking.booking_status !== "storniert") {
+        base.offen += 1;
+      }
+      if (row.hasOverdue) base.ueberfaellig += 1;
+    }
+    return base;
+  }, [bookings.length, enriched]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return bookings.filter((booking) => {
-      if (status !== "Alle" && booking.status !== status) return false;
+    return enriched.filter(({ booking, hasOpen, hasOverdue }) => {
+      if (tripStatus !== "Alle" && booking.status !== tripStatus) return false;
+      if (lifecycle === "offen") {
+        if (!hasOpen || booking.booking_status === "storniert") return false;
+      } else if (lifecycle === "ueberfaellig") {
+        if (!hasOverdue) return false;
+      } else if (lifecycle !== "Alle" && booking.booking_status !== lifecycle) {
+        return false;
+      }
       if (!q) return true;
       const vehicle = booking.vehicles;
       const haystack = [
@@ -71,13 +203,14 @@ export function BookingList({ bookings }: Props) {
         vehicle?.name,
         vehicle?.internal_number,
         vehicle?.license_plate,
+        BOOKING_LIFECYCLE_LABELS[booking.booking_status],
       ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [bookings, query, status]);
+  }, [enriched, lifecycle, query, tripStatus]);
 
   function confirmDelete() {
     if (!pendingDelete) return;
@@ -89,6 +222,29 @@ export function BookingList({ bookings }: Props) {
         return;
       }
       setPendingDelete(null);
+    });
+  }
+
+  function togglePayment(
+    bookingId: string,
+    kind: BookingPaymentKind,
+    paid: boolean,
+  ) {
+    setError(null);
+    startTransition(async () => {
+      const result = await setBookingPaymentPaidAction(bookingId, kind, paid);
+      if (result?.error) setError(result.error);
+    });
+  }
+
+  function setLifecycleStatus(
+    bookingId: string,
+    status: BookingLifecycleStatus,
+  ) {
+    setError(null);
+    startTransition(async () => {
+      const result = await setBookingLifecycleStatusAction(bookingId, status);
+      if (result?.error) setError(result.error);
     });
   }
 
@@ -112,27 +268,64 @@ export function BookingList({ bookings }: Props) {
         </Link>
       </div>
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        {STATUS_TABS.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => setStatus(tab)}
-            className={cn(
-              "min-h-11 shrink-0 rounded-xl border px-3 text-sm font-semibold",
-              status === tab
-                ? "border-slate-900 bg-slate-900 text-white"
-                : "border-slate-200 bg-white text-slate-700",
-            )}
-          >
-            {tab}
-            <span className="ml-2 text-xs opacity-70">{counts[tab]}</span>
-          </button>
-        ))}
+      <div className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Buchungsstatus
+        </p>
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          {LIFECYCLE_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setLifecycle(tab.id)}
+              className={cn(
+                "min-h-11 shrink-0 rounded-xl border px-3 text-sm font-semibold",
+                lifecycle === tab.id
+                  ? tab.id === "ueberfaellig"
+                    ? "border-rose-700 bg-rose-700 text-white"
+                    : tab.id === "offen"
+                      ? "border-amber-600 bg-amber-500 text-slate-900"
+                      : "border-slate-900 bg-slate-900 text-white"
+                  : "border-slate-200 bg-white text-slate-700",
+              )}
+            >
+              {tab.label}
+              <span className="ml-2 text-xs opacity-70">
+                {lifecycleCounts[tab.id]}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Mietzeitraum
+        </p>
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          {TRIP_TABS.map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setTripStatus(tab)}
+              className={cn(
+                "min-h-11 shrink-0 rounded-xl border px-3 text-sm font-semibold",
+                tripStatus === tab
+                  ? "border-slate-900 bg-slate-900 text-white"
+                  : "border-slate-200 bg-white text-slate-700",
+              )}
+            >
+              {tab}
+              <span className="ml-2 text-xs opacity-70">{tripCounts[tab]}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {error ? (
-        <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>
+        <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </p>
       ) : null}
 
       {filtered.length === 0 ? (
@@ -148,28 +341,79 @@ export function BookingList({ bookings }: Props) {
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 font-semibold">Buchung</th>
                   <th className="px-4 py-3 font-semibold">Mieter</th>
-                  <th className="px-4 py-3 font-semibold">Fahrzeug</th>
                   <th className="px-4 py-3 font-semibold">Zeitraum</th>
+                  <th className="px-4 py-3 font-semibold">Zahlungen</th>
                   <th className="px-4 py-3 font-semibold">Notiz</th>
-                  <th className="px-4 py-3 font-semibold">Code</th>
                   <th className="px-4 py-3 font-semibold">Aktionen</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((booking) => (
-                  <tr key={booking.id} className="border-b border-slate-100 last:border-0">
+                {filtered.map(({ booking, schedule, hasOverdue }) => (
+                  <tr
+                    key={booking.id}
+                    className={cn(
+                      "border-b border-slate-100 last:border-0",
+                      hasOverdue ? "bg-rose-50/40" : undefined,
+                    )}
+                  >
                     <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge tone={bookingStatusTone(booking.status)}>
-                          {booking.status}
-                        </Badge>
-                        {booking.returned_at ? (
-                          <Badge tone="success">Rücknahme</Badge>
-                        ) : null}
+                      <div className="flex flex-col gap-2">
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge
+                            tone={
+                              booking.booking_status === "storniert"
+                                ? "neutral"
+                                : booking.booking_status === "anfrage"
+                                  ? "warning"
+                                  : "success"
+                            }
+                          >
+                            {
+                              BOOKING_LIFECYCLE_LABELS[
+                                booking.booking_status
+                              ]
+                            }
+                          </Badge>
+                          <Badge tone={bookingStatusTone(booking.status)}>
+                            {booking.status}
+                          </Badge>
+                          {booking.returned_at ? (
+                            <Badge tone="success">Rücknahme</Badge>
+                          ) : null}
+                        </div>
+                        <select
+                          value={booking.booking_status}
+                          disabled={isPending}
+                          onChange={(e) =>
+                            setLifecycleStatus(
+                              booking.id,
+                              e.target.value as BookingLifecycleStatus,
+                            )
+                          }
+                          className="min-h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-800"
+                        >
+                          <option value="anfrage">Anfrage</option>
+                          <option value="confirmed">Bestätigt</option>
+                          <option value="storniert">Storniert</option>
+                        </select>
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      {booking.booking_number}
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-slate-900">
+                        {booking.booking_number}
+                      </div>
+                      <div className="mt-1 text-xs text-slate-500">
+                        {booking.vehicles?.name ?? "–"}
+                      </div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <code className="rounded-lg bg-slate-100 px-2 py-1 font-mono text-xs font-semibold tracking-wider text-slate-900">
+                          {booking.access_code}
+                        </code>
+                        <CopyCodeButton
+                          code={booking.access_code}
+                          className="min-h-8 px-2 text-xs"
+                        />
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <div>{booking.customer_name}</div>
@@ -180,22 +424,20 @@ export function BookingList({ bookings }: Props) {
                         </p>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900">
-                        {booking.vehicles?.name ?? "–"}
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        {[booking.vehicles?.internal_number, booking.vehicles?.license_plate]
-                          .filter(Boolean)
-                          .join(" · ") || "–"}
-                      </div>
-                    </td>
                     <td className="px-4 py-3 text-slate-700">
                       {formatDateRangeDe(booking.start_date, booking.end_date)}
                     </td>
                     <td className="px-4 py-3">
+                      <PaymentButtons
+                        bookingId={booking.id}
+                        schedule={schedule}
+                        disabled={isPending}
+                        onToggle={togglePayment}
+                      />
+                    </td>
+                    <td className="px-4 py-3">
                       {hasAdminNotes(booking.admin_notes) ? (
-                        <div className="flex max-w-[14rem] items-start gap-1.5 text-slate-700">
+                        <div className="flex max-w-[12rem] items-start gap-1.5 text-slate-700">
                           <StickyNote
                             className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600"
                             aria-hidden
@@ -210,14 +452,6 @@ export function BookingList({ bookings }: Props) {
                       ) : (
                         <span className="text-xs text-slate-400">–</span>
                       )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <code className="rounded-lg bg-slate-100 px-2 py-1 font-mono text-sm font-semibold tracking-wider text-slate-900">
-                          {booking.access_code}
-                        </code>
-                        <CopyCodeButton code={booking.access_code} className="min-h-9 px-2.5 text-xs" />
-                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-2">
@@ -259,60 +493,75 @@ export function BookingList({ bookings }: Props) {
           </div>
 
           <ul className="grid gap-4 lg:hidden">
-            {filtered.map((booking) => (
+            {filtered.map(({ booking, schedule, hasOverdue }) => (
               <li
                 key={booking.id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                className={cn(
+                  "rounded-2xl border bg-white p-4 shadow-sm",
+                  hasOverdue
+                    ? "border-rose-300"
+                    : "border-slate-200",
+                )}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="font-semibold text-slate-900">{booking.booking_number}</p>
-                    <p className="mt-0.5 text-sm text-slate-600">{booking.customer_name}</p>
-                    {!booking.customer_email ? (
-                      <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-800">
-                        <MailWarning className="h-3.5 w-3.5" />
-                        E-Mail fehlt – für Impulse/Mails nötig
-                      </p>
-                    ) : null}
+                    <p className="font-semibold text-slate-900">
+                      {booking.booking_number}
+                    </p>
+                    <p className="mt-0.5 text-sm text-slate-600">
+                      {booking.customer_name}
+                    </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
+                    <Badge
+                      tone={
+                        booking.booking_status === "storniert"
+                          ? "neutral"
+                          : booking.booking_status === "anfrage"
+                            ? "warning"
+                            : "success"
+                      }
+                    >
+                      {BOOKING_LIFECYCLE_LABELS[booking.booking_status]}
+                    </Badge>
                     <Badge tone={bookingStatusTone(booking.status)}>
                       {booking.status}
                     </Badge>
-                    {booking.returned_at ? (
-                      <Badge tone="success">Rücknahme</Badge>
-                    ) : null}
                   </div>
                 </div>
+
+                <select
+                  value={booking.booking_status}
+                  disabled={isPending}
+                  onChange={(e) =>
+                    setLifecycleStatus(
+                      booking.id,
+                      e.target.value as BookingLifecycleStatus,
+                    )
+                  }
+                  className="mt-3 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold"
+                >
+                  <option value="anfrage">Anfrage</option>
+                  <option value="confirmed">Bestätigt</option>
+                  <option value="storniert">Storniert</option>
+                </select>
+
                 <p className="mt-3 text-sm font-medium text-slate-900">
                   {booking.vehicles?.name ?? "–"}
                 </p>
-                <p className="text-xs text-slate-500">
-                  {[booking.vehicles?.internal_number, booking.vehicles?.license_plate]
-                    .filter(Boolean)
-                    .join(" · ") || "–"}
-                </p>
-                <p className="mt-2 text-sm text-slate-700">
+                <p className="mt-1 text-sm text-slate-700">
                   {formatDateRangeDe(booking.start_date, booking.end_date)}
                 </p>
-                {hasAdminNotes(booking.admin_notes) ? (
-                  <p
-                    className="mt-3 flex items-start gap-1.5 rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-xs leading-snug text-amber-950"
-                    title={String(booking.admin_notes).trim()}
-                  >
-                    <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                    <span>
-                      <span className="font-semibold">Interne Notiz: </span>
-                      {previewAdminNotes(booking.admin_notes, 96)}
-                    </span>
-                  </p>
-                ) : null}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <code className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-mono text-sm font-semibold tracking-wider">
-                    {booking.access_code}
-                  </code>
-                  <CopyCodeButton code={booking.access_code} />
+
+                <div className="mt-3">
+                  <PaymentButtons
+                    bookingId={booking.id}
+                    schedule={schedule}
+                    disabled={isPending}
+                    onToggle={togglePayment}
+                  />
                 </div>
+
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Link
                     href={`/admin/print/${booking.id}`}
@@ -327,13 +576,6 @@ export function BookingList({ bookings }: Props) {
                   >
                     <Pencil className="h-4 w-4" />
                     Bearbeiten
-                  </Link>
-                  <Link
-                    href={`/admin/bookings/${booking.id}`}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold"
-                  >
-                    <ClipboardCheck className="h-4 w-4" />
-                    Rücknahme
                   </Link>
                   <button
                     type="button"
@@ -355,10 +597,10 @@ export function BookingList({ bookings }: Props) {
         title="Vermietung löschen?"
       >
         <p className="text-sm text-slate-600">
-          Buchung{" "}
-          <strong>{pendingDelete?.booking_number}</strong> von{" "}
+          Buchung <strong>{pendingDelete?.booking_number}</strong> von{" "}
           <strong>{pendingDelete?.customer_name}</strong> wirklich löschen? Der
-          Freischaltcode wird ungültig.
+          Freischaltcode wird ungültig. Zum Behalten lieber Status „Storniert“
+          setzen.
         </p>
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <Button

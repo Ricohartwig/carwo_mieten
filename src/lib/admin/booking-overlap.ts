@@ -37,6 +37,7 @@ export async function findOverlappingBookings(params: {
     .from("bookings")
     .select("id, booking_number, customer_name, start_date, end_date")
     .eq("vehicle_id", params.vehicleId)
+    .neq("booking_status", "storniert")
     .lte("start_date", params.endDate)
     .gte("end_date", params.startDate)
     .order("start_date", { ascending: true });

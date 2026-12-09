@@ -5,14 +5,31 @@ import {
   type OverlappingBooking,
 } from "@/lib/admin/booking-overlap";
 import {
+  paymentKindColumn,
+  type BookingPaymentKind,
+} from "@/lib/admin/booking-payments";
+import {
   isValidTimeHHMM,
   normalizeTimeHHMM,
 } from "@/lib/admin/rental-times";
 import { requireAdminSession } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateAccessCode } from "@/lib/utils/code-generator";
+import type { BookingLifecycleStatus } from "@/types/database";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+
+const LIFECYCLE_STATUSES = new Set<BookingLifecycleStatus>([
+  "anfrage",
+  "confirmed",
+  "storniert",
+]);
+
+const PAYMENT_KINDS = new Set<BookingPaymentKind>([
+  "down_payment",
+  "balance",
+  "deposit",
+]);
 
 export type BookingActionState = {
   error?: string;
@@ -191,9 +208,22 @@ function buildPayload(
   const endTimeRaw = String(formData.get("end_time") ?? "").trim();
   const startTime = normalizeTimeHHMM(startTimeRaw);
   const endTime = normalizeTimeHHMM(endTimeRaw);
+  const bookingStatusRaw = String(formData.get("booking_status") ?? "")
+    .trim()
+    .toLowerCase();
+  const bookingStatus = (
+    LIFECYCLE_STATUSES.has(bookingStatusRaw as BookingLifecycleStatus)
+      ? bookingStatusRaw
+      : "confirmed"
+  ) as BookingLifecycleStatus;
+  const signedAt = parseIsoDate(formData.get("signed_at"));
   const adminNotes = String(formData.get("admin_notes") ?? "").trim() || null;
   const rentalPriceRaw = String(formData.get("rental_price") ?? "").trim();
   const rentalPrice = parseOptionalNumber(formData.get("rental_price"));
+  const downPaymentPaid = formData.get("down_payment_paid") === "true";
+  const balancePaid = formData.get("balance_paid") === "true";
+  const depositPaid = formData.get("deposit_paid") === "true";
+  const nowIso = new Date().toISOString();
 
   if (!customerName) {
     return { error: "Mietername ist Pflicht." } as const;
@@ -242,10 +272,71 @@ function buildPayload(
       end_date: endDate,
       start_time: startTime,
       end_time: endTime,
+      booking_status: bookingStatus,
+      signed_at: signedAt,
       admin_notes: adminNotes,
       rental_price: rentalPrice,
+      down_payment_paid_at: downPaymentPaid ? nowIso : null,
+      balance_paid_at: balancePaid ? nowIso : null,
+      deposit_paid_at: depositPaid ? nowIso : null,
+    },
+    paymentFlags: {
+      downPaymentPaid,
+      balancePaid,
+      depositPaid,
     },
   } as const;
+}
+
+/** Beim Update bezahlte Zeitstempel behalten, wenn Checkbox weiter gesetzt. */
+async function mergePaymentTimestamps(
+  bookingId: string | undefined,
+  payload: {
+    down_payment_paid_at: string | null;
+    balance_paid_at: string | null;
+    deposit_paid_at: string | null;
+  },
+  flags: {
+    downPaymentPaid: boolean;
+    balancePaid: boolean;
+    depositPaid: boolean;
+  },
+) {
+  if (!bookingId) return payload;
+  const supabase = createAdminClient();
+  const { data } = await supabase
+    .from("bookings")
+    .select("down_payment_paid_at, balance_paid_at, deposit_paid_at")
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  const keepOrSet = (
+    paid: boolean,
+    existing: string | null | undefined,
+    next: string | null,
+  ) => {
+    if (!paid) return null;
+    return existing || next;
+  };
+
+  return {
+    ...payload,
+    down_payment_paid_at: keepOrSet(
+      flags.downPaymentPaid,
+      data?.down_payment_paid_at,
+      payload.down_payment_paid_at,
+    ),
+    balance_paid_at: keepOrSet(
+      flags.balancePaid,
+      data?.balance_paid_at,
+      payload.balance_paid_at,
+    ),
+    deposit_paid_at: keepOrSet(
+      flags.depositPaid,
+      data?.deposit_paid_at,
+      payload.deposit_paid_at,
+    ),
+  };
 }
 
 export async function createBookingAction(
@@ -281,6 +372,7 @@ export async function createBookingAction(
       .insert({
         ...built.payload,
         access_code: accessCode,
+        source: "admin",
       })
       .select("id, access_code")
       .single();
@@ -357,7 +449,19 @@ export async function updateBookingAction(
   if (overlapBlock) return overlapBlock;
 
   const regenerate = formData.get("regenerate_code") === "true";
-  const updatePayload: Record<string, unknown> = { ...built.payload };
+  const mergedPayments = await mergePaymentTimestamps(
+    id,
+    {
+      down_payment_paid_at: built.payload.down_payment_paid_at,
+      balance_paid_at: built.payload.balance_paid_at,
+      deposit_paid_at: built.payload.deposit_paid_at,
+    },
+    built.paymentFlags,
+  );
+  const updatePayload: Record<string, unknown> = {
+    ...built.payload,
+    ...mergedPayments,
+  };
   let newCode: string | undefined;
 
   if (regenerate) {
@@ -399,6 +503,84 @@ export async function updateBookingAction(
       accessCode: newCode,
       regenerated: regenerate,
     };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unbekannter Fehler";
+    return { error: message };
+  }
+}
+
+export async function setBookingPaymentPaidAction(
+  bookingId: string,
+  kind: BookingPaymentKind,
+  paid: boolean,
+): Promise<BookingActionState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  if (!bookingId) return { error: "Buchung fehlt." };
+  if (!PAYMENT_KINDS.has(kind)) return { error: "Unbekannte Zahlungsart." };
+
+  const column = paymentKindColumn(kind);
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase
+      .from("bookings")
+      .update({
+        [column]: paid ? new Date().toISOString() : null,
+      })
+      .eq("id", bookingId);
+
+    if (error) {
+      return { error: `Zahlung konnte nicht aktualisiert werden: ${error.message}` };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/bookings");
+    revalidatePath(`/admin/bookings/${bookingId}`);
+    return {
+      success: paid ? "Als bezahlt markiert." : "Zahlung zurückgesetzt.",
+      bookingId,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unbekannter Fehler";
+    return { error: message };
+  }
+}
+
+export async function setBookingLifecycleStatusAction(
+  bookingId: string,
+  status: BookingLifecycleStatus,
+): Promise<BookingActionState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  if (!bookingId) return { error: "Buchung fehlt." };
+  if (!LIFECYCLE_STATUSES.has(status)) {
+    return { error: "Ungültiger Status." };
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase
+      .from("bookings")
+      .update({ booking_status: status })
+      .eq("id", bookingId);
+
+    if (error) {
+      return { error: `Status konnte nicht gesetzt werden: ${error.message}` };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/bookings");
+    revalidatePath(`/admin/bookings/${bookingId}`);
+    revalidatePath("/admin/belegungsplan");
+    return { success: "Status aktualisiert.", bookingId };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unbekannter Fehler";
     return { error: message };

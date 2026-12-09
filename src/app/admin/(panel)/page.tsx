@@ -1,11 +1,14 @@
 import { BookingList } from "@/components/admin/BookingList";
 import { DashboardOpsSections } from "@/components/admin/DashboardOpsSections";
 import { Card } from "@/components/ui/Card";
+import { paymentSettingsFromMap } from "@/lib/admin/booking-payments";
 import {
   getAdminKpis,
   listBookings,
   listOpenDamageReports,
+  listRentalSettings,
   listTodaysDepartures,
+  rentalSettingsMap,
 } from "@/lib/admin/data";
 import {
   Caravan,
@@ -135,8 +138,16 @@ async function OpsSection() {
 }
 
 async function BookingsSection() {
-  const bookings = await listBookings();
-  return <BookingList bookings={bookings} />;
+  const [bookings, settingsRows] = await Promise.all([
+    listBookings(),
+    listRentalSettings(),
+  ]);
+  const paymentSettings = paymentSettingsFromMap(
+    rentalSettingsMap(settingsRows),
+  );
+  return (
+    <BookingList bookings={bookings} paymentSettings={paymentSettings} />
+  );
 }
 
 export default function AdminDashboardPage() {
@@ -147,8 +158,8 @@ export default function AdminDashboardPage() {
           Vermietungen
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Cockpit: offene Schäden, heutige Abfahrten, Freischaltcodes und
-          Zugangsblätter.
+          Cockpit: offene Schäden, heutige Abfahrten, Zahlungsstatus,
+          Freischaltcodes und Zugangsblätter.
         </p>
       </div>
 

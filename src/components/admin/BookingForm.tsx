@@ -10,12 +10,16 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { BookingWithVehicle } from "@/lib/admin/data";
 import {
+  type PaymentScheduleSettings,
+} from "@/lib/admin/booking-payments";
+import {
   formatTimeWindow,
   normalizeTimeHHMM,
   type RentalTimeSettings,
 } from "@/lib/admin/rental-times";
 import { mietklasseLabel } from "@/lib/mietklassen";
 import {
+  BOOKING_LIFECYCLE_STATUSES,
   RENTAL_EXTRA_PRICING_TYPES,
   type RentalExtra,
   type Vehicle,
@@ -45,6 +49,7 @@ type Props = {
   selectedExtraIds?: string[];
   /** Defaults und Fenster aus Vermietung → Einstellungen. */
   timeSettings: RentalTimeSettings;
+  paymentSettings: PaymentScheduleSettings;
 };
 
 export function BookingForm({
@@ -55,6 +60,7 @@ export function BookingForm({
   extras = [],
   selectedExtraIds = [],
   timeSettings,
+  paymentSettings,
 }: Props) {
   const isEdit = Boolean(booking);
   const boundAction = useMemo(
@@ -288,6 +294,30 @@ export function BookingForm({
             placeholder="CW-2026-001"
             hint="Muss eindeutig sein (z. B. CW-2026-101)."
           />
+          <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
+            <span className="font-medium text-slate-800">Buchungsstatus *</span>
+            <select
+              name="booking_status"
+              defaultValue={booking?.booking_status ?? "confirmed"}
+              required
+              disabled={isPending}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-base text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            >
+              {BOOKING_LIFECYCLE_STATUSES.map((entry) => (
+                <option key={entry.value} value={entry.value}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Input
+            name="signed_at"
+            type="date"
+            label="Unterschrift am"
+            defaultValue={booking?.signed_at?.slice(0, 10) ?? ""}
+            disabled={isPending}
+            hint="Basis für Anzahlungs-Frist. Leer = Anlagedatum."
+          />
           <Input
             name="start_date"
             type="date"
@@ -378,6 +408,74 @@ export function BookingForm({
               ))}
             </select>
           </label>
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <div>
+          <h2 className="font-[family-name:var(--font-syne)] text-lg font-semibold">
+            Zahlungen
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Anzahlung {formatEuro(paymentSettings.downPaymentEur)} (
+            {paymentSettings.downPaymentDueDaysAfterSignature} Tage nach
+            Unterschrift) · Rest {paymentSettings.balanceDueDaysBeforeStart}{" "}
+            Tage vor Start · Kaution {formatEuro(paymentSettings.depositEur)} am
+            Abholtag. Beträge unter Vermietung → Einstellungen.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {(
+            [
+              {
+                name: "down_payment_paid",
+                label: "Anzahlung bezahlt",
+                amount: paymentSettings.downPaymentEur,
+                defaultChecked: Boolean(booking?.down_payment_paid_at),
+              },
+              {
+                name: "balance_paid",
+                label: "Restzahlung bezahlt",
+                amount:
+                  booking?.rental_price != null
+                    ? Math.max(
+                        0,
+                        Number(booking.rental_price) -
+                          paymentSettings.downPaymentEur,
+                      )
+                    : null,
+                defaultChecked: Boolean(booking?.balance_paid_at),
+              },
+              {
+                name: "deposit_paid",
+                label: "Kaution bezahlt",
+                amount: paymentSettings.depositEur,
+                defaultChecked: Boolean(booking?.deposit_paid_at),
+              },
+            ] as const
+          ).map((item) => (
+            <label
+              key={item.name}
+              className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800"
+            >
+              <input
+                type="checkbox"
+                name={item.name}
+                value="true"
+                defaultChecked={item.defaultChecked}
+                disabled={isPending}
+                className="mt-1 h-4 w-4 rounded border-slate-300"
+              />
+              <span>
+                <span className="font-semibold">{item.label}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">
+                  {item.amount == null
+                    ? "Betrag nach Mietpreis"
+                    : formatEuro(item.amount)}
+                </span>
+              </span>
+            </label>
+          ))}
         </div>
       </section>
 

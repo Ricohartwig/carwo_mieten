@@ -238,6 +238,9 @@ export async function updateRentalSettingsAction(
     "return_window_start",
     "return_window_end",
     "deposit_eur",
+    "down_payment_eur",
+    "down_payment_due_days_after_signature",
+    "balance_due_days_before_start",
     "contact_name",
     "contact_email",
     "payment_note",
@@ -272,10 +275,30 @@ export async function updateRentalSettingsAction(
     return { error: "Rückgabefenster: „bis“ darf nicht vor „von“ liegen." };
   }
 
-  const depositRaw = String(formData.get("deposit_eur") ?? "").trim();
-  if (depositRaw) {
-    const deposit = parsePrice(depositRaw);
-    if (deposit == null) return { error: "Kaution muss ≥ 0 sein." };
+  const moneyKeys = [
+    ["deposit_eur", "Kaution"],
+    ["down_payment_eur", "Anzahlung"],
+  ] as const;
+  for (const [key, label] of moneyKeys) {
+    const raw = String(formData.get(key) ?? "").trim();
+    if (!raw) return { error: `${label} ist Pflicht.` };
+    const amount = parsePrice(raw);
+    if (amount == null) return { error: `${label} muss ≥ 0 sein.` };
+  }
+
+  const dayKeys = [
+    [
+      "down_payment_due_days_after_signature",
+      "Tage nach Unterschrift (Anzahlung)",
+    ],
+    ["balance_due_days_before_start", "Tage vor Mietbeginn (Restzahlung)"],
+  ] as const;
+  for (const [key, label] of dayKeys) {
+    const raw = String(formData.get(key) ?? "").trim();
+    const days = Number.parseInt(raw, 10);
+    if (!Number.isFinite(days) || days < 0) {
+      return { error: `${label}: bitte ganze Zahl ≥ 0.` };
+    }
   }
 
   try {
