@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Settings2,
   Star,
   Video,
   X,
@@ -24,6 +25,7 @@ import { useState } from "react";
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Vermietungen", icon: LayoutDashboard, exact: true },
+  { href: "/admin/rental", label: "Vermietung", icon: Settings2 },
   { href: "/admin/vehicles", label: "Fuhrpark (Fahrzeuge)", icon: Caravan },
   { href: "/admin/videos", label: "YouTube-Videothek", icon: Video },
   { href: "/admin/inquiries", label: "Kundenanfragen", icon: MessageSquare },

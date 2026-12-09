@@ -14,6 +14,9 @@ import type {
   JourneyImpulse,
   LoyaltyOffer,
   Referral,
+  RentalCategoryRate,
+  RentalExtra,
+  RentalSetting,
   ReviewFeedback,
   Vehicle,
   Video,
@@ -665,6 +668,61 @@ export async function listLoyaltyOffers(): Promise<LoyaltyOffer[]> {
   return (data ?? []) as LoyaltyOffer[];
 }
 
+export async function listRentalExtras(): Promise<RentalExtra[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("rental_extras")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
+
+  if (error) {
+    console.error("listRentalExtras", error.message);
+    return [];
+  }
+  return (data ?? []) as RentalExtra[];
+}
+
+export async function listRentalCategoryRates(): Promise<RentalCategoryRate[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("rental_category_rates")
+    .select("*")
+    .order("category", { ascending: true });
+
+  if (error) {
+    console.error("listRentalCategoryRates", error.message);
+    return [];
+  }
+  return (data ?? []) as RentalCategoryRate[];
+}
+
+export async function listRentalSettings(): Promise<RentalSetting[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("rental_settings")
+    .select("*")
+    .order("key", { ascending: true });
+
+  if (error) {
+    console.error("listRentalSettings", error.message);
+    return [];
+  }
+  return (data ?? []) as RentalSetting[];
+}
+
+export function rentalSettingsMap(
+  rows: RentalSetting[],
+): Record<string, string> {
+  return Object.fromEntries(rows.map((row) => [row.key, row.value]));
+}
+
 export type {
   Booking,
   DamageReport,
@@ -673,5 +731,8 @@ export type {
   JourneyImpulse,
   LoyaltyOffer,
   Referral,
+  RentalCategoryRate,
+  RentalExtra,
+  RentalSetting,
   ReviewFeedback,
 };
