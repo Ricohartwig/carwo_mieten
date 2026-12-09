@@ -44,6 +44,7 @@ export function VehicleForm({ vehicle }: Props) {
     vehicle?.floorplan_urls ?? [],
   );
   const [isForSale, setIsForSale] = useState(vehicle?.is_for_sale ?? true);
+  const [clearMainImage, setClearMainImage] = useState(false);
 
   function toggleEquipment(tag: string) {
     setEquipment((prev) =>
@@ -70,7 +71,16 @@ export function VehicleForm({ vehicle }: Props) {
       {floorplans.map((url) => (
         <input key={url} type="hidden" name="floorplan_urls_existing" value={url} />
       ))}
-      <input type="hidden" name="main_image_url" value={mainImageUrl} />
+      <input
+        type="hidden"
+        name="main_image_url"
+        value={clearMainImage ? "" : mainImageUrl}
+      />
+      <input
+        type="hidden"
+        name="clear_main_image"
+        value={clearMainImage ? "true" : "false"}
+      />
       <input type="hidden" name="is_for_sale" value={isForSale ? "true" : "false"} />
 
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
@@ -115,6 +125,15 @@ export function VehicleForm({ vehicle }: Props) {
               ))}
             </select>
           </label>
+          <Input
+            name="sort_order"
+            type="number"
+            label="Reihenfolge"
+            defaultValue={vehicle?.sort_order ?? ""}
+            placeholder="leer = ans Ende"
+            disabled={isPending}
+            hint="Kleinere Zahl = weiter oben. In der Liste auch per Pfeile änderbar."
+          />
         </div>
         <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
           <span className="font-medium text-slate-800">Kurzbeschreibung</span>
@@ -275,6 +294,10 @@ export function VehicleForm({ vehicle }: Props) {
         <h2 className="font-[family-name:var(--font-syne)] text-lg font-semibold">
           Bilder & Grundrisse
         </h2>
+        <p className="text-sm text-slate-600">
+          Nur Datei-Upload (Supabase Storage) oder bestehende lokale Pfade – keine
+          externen Bild-Links.
+        </p>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-3">
             <Input
@@ -284,21 +307,32 @@ export function VehicleForm({ vehicle }: Props) {
               label="Hauptbild hochladen"
               disabled={isPending}
             />
-            <Input
-              label="oder Hauptbild-URL"
-              value={mainImageUrl}
-              onChange={(e) => setMainImageUrl(e.target.value)}
-              placeholder="https://…"
-              disabled={isPending}
-            />
-            {mainImageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={mainImageUrl}
-                alt="Hauptbild-Vorschau"
-                className="h-40 w-full rounded-xl object-cover"
-              />
-            ) : null}
+            {!clearMainImage && mainImageUrl ? (
+              <div className="space-y-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={mainImageUrl}
+                  alt="Hauptbild-Vorschau"
+                  className="h-40 w-full rounded-xl object-cover"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-xs text-slate-500">{mainImageUrl}</p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      setClearMainImage(true);
+                      setMainImageUrl("");
+                    }}
+                    disabled={isPending}
+                  >
+                    Hauptbild entfernen
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">Kein Hauptbild gesetzt.</p>
+            )}
           </div>
           <div className="space-y-3">
             <Input
@@ -309,18 +343,6 @@ export function VehicleForm({ vehicle }: Props) {
               label="Grundrissbilder hochladen"
               disabled={isPending}
             />
-            <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
-              <span className="font-medium text-slate-800">
-                oder Grundriss-URLs (eine pro Zeile)
-              </span>
-              <textarea
-                name="floorplan_urls_manual"
-                rows={3}
-                disabled={isPending}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-                placeholder="https://…"
-              />
-            </label>
             {floorplans.length > 0 ? (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {floorplans.map((url) => (
@@ -342,7 +364,9 @@ export function VehicleForm({ vehicle }: Props) {
                   </li>
                 ))}
               </ul>
-            ) : null}
+            ) : (
+              <p className="text-sm text-slate-500">Keine Grundrisse hinterlegt.</p>
+            )}
           </div>
         </div>
       </section>

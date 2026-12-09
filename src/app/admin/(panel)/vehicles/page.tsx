@@ -22,7 +22,8 @@ export default function AdminVehiclesPage() {
           Fuhrpark
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Fahrzeuge anlegen, bearbeiten und mit Bildern/Grundrissen pflegen.
+          Fahrzeuge anlegen, Namen und Fotos pflegen, Reihenfolge sortieren –
+          ohne externe Bild-Links.
         </p>
       </div>
       <Suspense

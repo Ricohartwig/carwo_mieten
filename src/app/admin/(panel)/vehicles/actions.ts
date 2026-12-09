@@ -38,16 +38,26 @@ function parseEquipment(formData: FormData): string[] {
   return Array.from(new Set([...fromMulti, ...custom]));
 }
 
-function parseFloorplanUrls(formData: FormData): string[] {
-  const existing = formData
+function parseExistingFloorplans(formData: FormData): string[] {
+  return formData
     .getAll("floorplan_urls_existing")
     .map((v) => String(v).trim())
     .filter(Boolean);
-  const manual = String(formData.get("floorplan_urls_manual") ?? "")
-    .split(/\n|,/)
-    .map((v) => v.trim())
-    .filter(Boolean);
-  return Array.from(new Set([...existing, ...manual]));
+}
+
+/** Nur lokale Pfade (/…) oder eigene Storage-URLs – keine fremden http(s)-Links. */
+function isAllowedAssetUrl(url: string): boolean {
+  if (url.startsWith("/")) return true;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    return (
+      parsed.hostname.endsWith(".supabase.co") ||
+      parsed.pathname.includes("/storage/v1/object/public/carwo-assets/")
+    );
+  } catch {
+    return false;
+  }
 }
 
 async function buildVehiclePayload(formData: FormData) {
@@ -61,7 +71,18 @@ async function buildVehiclePayload(formData: FormData) {
     return { error: "Bitte eine gültige Mietklasse wählen." } as const;
   }
 
-  let mainImageUrl = String(formData.get("main_image_url") ?? "").trim() || null;
+  const clearMainImage = formData.get("clear_main_image") === "true";
+  let mainImageUrl = clearMainImage
+    ? null
+    : String(formData.get("main_image_url") ?? "").trim() || null;
+
+  if (mainImageUrl && !isAllowedAssetUrl(mainImageUrl)) {
+    return {
+      error:
+        "Hauptbild nur per Upload oder bestehendem lokalen/Storage-Pfad – keine externen Links.",
+    } as const;
+  }
+
   const mainImageFile = formData.get("main_image_file");
   if (mainImageFile instanceof File && mainImageFile.size > 0) {
     const uploaded = await uploadCarwoAsset(mainImageFile, "vehicles");
@@ -69,7 +90,7 @@ async function buildVehiclePayload(formData: FormData) {
     mainImageUrl = uploaded.url;
   }
 
-  let floorplanUrls = parseFloorplanUrls(formData);
+  let floorplanUrls = parseExistingFloorplans(formData).filter(isAllowedAssetUrl);
   const floorplanFiles = formData.getAll("floorplan_files");
   for (const file of floorplanFiles) {
     if (file instanceof File && file.size > 0) {
@@ -80,7 +101,12 @@ async function buildVehiclePayload(formData: FormData) {
   }
   floorplanUrls = Array.from(new Set(floorplanUrls));
 
-  const isForSale = formData.get("is_for_sale") === "on" || formData.get("is_for_sale") === "true";
+  const sortOrderRaw = String(formData.get("sort_order") ?? "").trim();
+  const sortOrderParsed = Number.parseInt(sortOrderRaw || "0", 10);
+  const sort_order = Number.isFinite(sortOrderParsed) ? sortOrderParsed : 0;
+
+  const isForSale =
+    formData.get("is_for_sale") === "on" || formData.get("is_for_sale") === "true";
 
   return {
     payload: {
@@ -125,8 +151,16 @@ async function buildVehiclePayload(formData: FormData) {
       tire_pressure_rear_bar: parseOptionalNumber(
         formData.get("tire_pressure_rear_bar"),
       ),
+      sort_order,
     },
   } as const;
+}
+
+function revalidateVehiclePaths(id?: string) {
+  revalidatePath("/admin");
+  revalidatePath("/admin/vehicles");
+  revalidatePath("/admin/bookings/new");
+  if (id) revalidatePath(`/admin/vehicles/${id}`);
 }
 
 export async function createVehicleAction(
@@ -138,16 +172,28 @@ export async function createVehicleAction(
 
   try {
     const supabase = createAdminClient();
+    const payload = { ...built.payload };
+
+    if (!String(formData.get("sort_order") ?? "").trim()) {
+      const { data: last } = await supabase
+        .from("vehicles")
+        .select("sort_order")
+        .order("sort_order", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      payload.sort_order =
+        typeof last?.sort_order === "number" ? last.sort_order + 10 : 0;
+    }
+
     const { data, error } = await supabase
       .from("vehicles")
-      .insert(built.payload)
+      .insert(payload)
       .select("id")
       .single();
 
     if (error) return { error: `Speichern fehlgeschlagen: ${error.message}` };
 
-    revalidatePath("/admin");
-    revalidatePath("/admin/vehicles");
+    revalidateVehiclePaths(data.id);
     redirect(`/admin/vehicles/${data.id}`);
   } catch (err) {
     if (err && typeof err === "object" && "digest" in err) throw err;
@@ -173,9 +219,7 @@ export async function updateVehicleAction(
 
     if (error) return { error: `Aktualisieren fehlgeschlagen: ${error.message}` };
 
-    revalidatePath("/admin");
-    revalidatePath("/admin/vehicles");
-    revalidatePath(`/admin/vehicles/${id}`);
+    revalidateVehiclePaths(id);
     return { success: "Fahrzeug erfolgreich gespeichert." };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unbekannter Fehler";
@@ -189,11 +233,62 @@ export async function deleteVehicleAction(id: string): Promise<VehicleActionStat
     const { error } = await supabase.from("vehicles").delete().eq("id", id);
     if (error) return { error: `Löschen fehlgeschlagen: ${error.message}` };
 
-    revalidatePath("/admin");
-    revalidatePath("/admin/vehicles");
+    revalidateVehiclePaths();
     redirect("/admin/vehicles");
   } catch (err) {
     if (err && typeof err === "object" && "digest" in err) throw err;
+    const message = err instanceof Error ? err.message : "Unbekannter Fehler";
+    return { error: message };
+  }
+}
+
+export async function moveVehicleAction(
+  id: string,
+  direction: "up" | "down",
+): Promise<VehicleActionState> {
+  try {
+    const supabase = createAdminClient();
+    const { data: vehicles, error } = await supabase
+      .from("vehicles")
+      .select("id, sort_order, name")
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true });
+
+    if (error) return { error: `Sortierung fehlgeschlagen: ${error.message}` };
+    if (!vehicles?.length) return { error: "Keine Fahrzeuge gefunden." };
+
+    const index = vehicles.findIndex((v) => v.id === id);
+    if (index < 0) return { error: "Fahrzeug nicht gefunden." };
+
+    const swapIndex = direction === "up" ? index - 1 : index + 1;
+    if (swapIndex < 0 || swapIndex >= vehicles.length) {
+      return {};
+    }
+
+    const current = vehicles[index];
+    const neighbor = vehicles[swapIndex];
+    const currentOrder = current.sort_order ?? index * 10;
+    const neighborOrder = neighbor.sort_order ?? swapIndex * 10;
+
+    // Bei gleichem sort_order Positionen über eindeutige Werte tauschen
+    const nextCurrent = neighborOrder === currentOrder ? swapIndex * 10 : neighborOrder;
+    const nextNeighbor = neighborOrder === currentOrder ? index * 10 : currentOrder;
+
+    const { error: errA } = await supabase
+      .from("vehicles")
+      .update({ sort_order: nextCurrent })
+      .eq("id", current.id);
+    if (errA) return { error: `Sortierung fehlgeschlagen: ${errA.message}` };
+
+    const { error: errB } = await supabase
+      .from("vehicles")
+      .update({ sort_order: nextNeighbor })
+      .eq("id", neighbor.id);
+    if (errB) return { error: `Sortierung fehlgeschlagen: ${errB.message}` };
+
+    revalidateVehiclePaths(id);
+    return { success: "Reihenfolge aktualisiert." };
+  } catch (err) {
     const message = err instanceof Error ? err.message : "Unbekannter Fehler";
     return { error: message };
   }

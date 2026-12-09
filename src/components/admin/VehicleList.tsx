@@ -1,6 +1,9 @@
 "use client";
 
-import { deleteVehicleAction } from "@/app/admin/(panel)/vehicles/actions";
+import {
+  deleteVehicleAction,
+  moveVehicleAction,
+} from "@/app/admin/(panel)/vehicles/actions";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -9,8 +12,15 @@ import { mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
 import { formatCm, formatEuro } from "@/lib/utils/format";
 import type { Vehicle, VehicleCategory } from "@/types/database";
-import { Pencil, Search, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Pencil,
+  Search,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
 type Props = {
@@ -18,11 +28,13 @@ type Props = {
 };
 
 export function VehicleList({ vehicles }: Props) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"Alle" | VehicleCategory>("Alle");
   const [pendingDelete, setPendingDelete] = useState<Vehicle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [movingId, setMovingId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -37,6 +49,8 @@ export function VehicleList({ vehicles }: Props) {
     });
   }, [vehicles, query, category]);
 
+  const canReorder = category === "Alle" && !query.trim();
+
   function confirmDelete() {
     if (!pendingDelete) return;
     setError(null);
@@ -47,6 +61,20 @@ export function VehicleList({ vehicles }: Props) {
         return;
       }
       setPendingDelete(null);
+    });
+  }
+
+  function moveVehicle(id: string, direction: "up" | "down") {
+    setError(null);
+    setMovingId(id);
+    startTransition(async () => {
+      const result = await moveVehicleAction(id, direction);
+      setMovingId(null);
+      if (result?.error) {
+        setError(result.error);
+        return;
+      }
+      router.refresh();
     });
   }
 
@@ -89,6 +117,12 @@ export function VehicleList({ vehicles }: Props) {
         ))}
       </div>
 
+      {!canReorder ? (
+        <p className="text-sm text-slate-500">
+          Sortieren per Pfeile nur ohne Suche/Filter („Alle“).
+        </p>
+      ) : null}
+
       {error ? (
         <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>
       ) : null}
@@ -99,7 +133,7 @@ export function VehicleList({ vehicles }: Props) {
         </p>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
-          {filtered.map((vehicle) => (
+          {filtered.map((vehicle, index) => (
             <li
               key={vehicle.id}
               className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
@@ -121,6 +155,9 @@ export function VehicleList({ vehicles }: Props) {
               <div className="space-y-3 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                      Pos. {vehicle.sort_order ?? index * 10}
+                    </p>
                     <h2 className="font-[family-name:var(--font-syne)] text-lg font-semibold tracking-tight">
                       {vehicle.name}
                     </h2>
@@ -144,6 +181,27 @@ export function VehicleList({ vehicles }: Props) {
                     : "Nicht im Verkauf"}
                 </p>
                 <div className="flex flex-wrap gap-2">
+                  {canReorder ? (
+                    <>
+                      <Button
+                        variant="secondary"
+                        aria-label="Nach oben"
+                        disabled={isPending || index === 0}
+                        onClick={() => moveVehicle(vehicle.id, "up")}
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                        {movingId === vehicle.id && isPending ? "…" : null}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        aria-label="Nach unten"
+                        disabled={isPending || index === filtered.length - 1}
+                        onClick={() => moveVehicle(vehicle.id, "down")}
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </Button>
+                    </>
+                  ) : null}
                   <Link
                     href={`/admin/vehicles/${vehicle.id}`}
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900"
