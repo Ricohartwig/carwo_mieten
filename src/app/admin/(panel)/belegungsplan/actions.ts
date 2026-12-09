@@ -4,6 +4,10 @@ import {
   findOverlappingBookings,
   type OverlappingBooking,
 } from "@/lib/admin/booking-overlap";
+import {
+  evaluateRentalRules,
+  rentalRulesFromMap,
+} from "@/lib/admin/rental-rules";
 import { rentalTimeSettingsFromMap } from "@/lib/admin/rental-times";
 import { requireAdminSession } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -64,11 +68,17 @@ export async function createOccupancyBookingAction(
     const { data: settingsRows } = await supabase
       .from("rental_settings")
       .select("key, value");
-    const timeSettings = rentalTimeSettingsFromMap(
-      Object.fromEntries(
-        (settingsRows ?? []).map((row) => [String(row.key), String(row.value)]),
-      ),
+    const settingsMap = Object.fromEntries(
+      (settingsRows ?? []).map((row) => [String(row.key), String(row.value)]),
     );
+    const timeSettings = rentalTimeSettingsFromMap(settingsMap);
+    const rentalRules = rentalRulesFromMap(settingsMap);
+    const ruleEval = evaluateRentalRules({
+      startDate,
+      endDate,
+      rules: rentalRules,
+    });
+    const bookingStatus = ruleEval.requiresInquiry ? "anfrage" : "confirmed";
 
     if (!confirmOverlap) {
       const result = await findOverlappingBookings({
@@ -100,7 +110,7 @@ export async function createOccupancyBookingAction(
         end_time: timeSettings.defaultReturnTime,
         access_code: generateAccessCode(),
         source: "admin",
-        booking_status: "confirmed",
+        booking_status: bookingStatus,
       })
       .select("id")
       .single();
@@ -115,7 +125,12 @@ export async function createOccupancyBookingAction(
     revalidatePath("/admin");
     revalidatePath("/admin/belegungsplan");
     revalidatePath("/admin/bookings");
-    return { success: "Buchung angelegt.", bookingId: data.id };
+    return {
+      success: ruleEval.requiresInquiry
+        ? `Als Anfrage angelegt. Dem Kunden ${rentalRules.shortRentalContactEmail} mitteilen.`
+        : "Buchung angelegt.",
+      bookingId: data.id,
+    };
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Unbekannter Fehler",

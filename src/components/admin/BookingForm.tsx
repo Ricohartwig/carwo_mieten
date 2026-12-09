@@ -13,6 +13,10 @@ import {
   type PaymentScheduleSettings,
 } from "@/lib/admin/booking-payments";
 import {
+  evaluateRentalRules,
+  type RentalBookingRules,
+} from "@/lib/admin/rental-rules";
+import {
   formatTimeWindow,
   normalizeTimeHHMM,
   type RentalTimeSettings,
@@ -50,6 +54,9 @@ type Props = {
   /** Defaults und Fenster aus Vermietung → Einstellungen. */
   timeSettings: RentalTimeSettings;
   paymentSettings: PaymentScheduleSettings;
+  rentalRules: RentalBookingRules;
+  /** Nach Anlegen wegen Mietregeln nur Anfrage */
+  showForcedInquiryNotice?: boolean;
 };
 
 export function BookingForm({
@@ -61,6 +68,8 @@ export function BookingForm({
   selectedExtraIds = [],
   timeSettings,
   paymentSettings,
+  rentalRules,
+  showForcedInquiryNotice = false,
 }: Props) {
   const isEdit = Boolean(booking);
   const boundAction = useMemo(
@@ -76,6 +85,10 @@ export function BookingForm({
   const [checkedExtraIds, setCheckedExtraIds] = useState<string[]>(
     () => selectedExtraIds,
   );
+  const [startDateValue, setStartDateValue] = useState(
+    booking?.start_date ?? "",
+  );
+  const [endDateValue, setEndDateValue] = useState(booking?.end_date ?? "");
   const extrasTotal = useMemo(
     () =>
       extras
@@ -83,6 +96,16 @@ export function BookingForm({
         .reduce((sum, extra) => sum + Number(extra.price || 0), 0),
     [checkedExtraIds, extras],
   );
+  const rulePreview = useMemo(() => {
+    if (!startDateValue || !endDateValue || endDateValue < startDateValue) {
+      return null;
+    }
+    return evaluateRentalRules({
+      startDate: startDateValue,
+      endDate: endDateValue,
+      rules: rentalRules,
+    });
+  }, [endDateValue, rentalRules, startDateValue]);
   const displayedCode = state.accessCode ?? booking?.access_code;
   const existingEmailMissing =
     isEdit && !String(booking?.customer_email ?? "").trim();
@@ -115,6 +138,19 @@ export function BookingForm({
             Freischaltcode und Zugangsblatt sind bereit. Gib den Code nur an den
             Mieter weiter – er bleibt im Admin im Klartext sichtbar.
           </p>
+          {showForcedInquiryNotice ? (
+            <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+              Wegen Mindestmietdauer/Vorlauf als <strong>Anfrage</strong>{" "}
+              gespeichert. Bitte dem Kunden mitteilen: Anfrage an{" "}
+              <a
+                className="font-semibold underline-offset-2 hover:underline"
+                href={`mailto:${rentalRules.shortRentalContactEmail}`}
+              >
+                {rentalRules.shortRentalContactEmail}
+              </a>
+              .
+            </p>
+          ) : null}
         </div>
         <div className="rounded-xl border border-emerald-200 bg-white p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -185,6 +221,27 @@ export function BookingForm({
             </span>
           ) : null}
         </p>
+      ) : null}
+
+      {rulePreview?.requiresInquiry ? (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-semibold">Nur als Anfrage möglich</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {rulePreview.violations.map((item) => (
+              <li key={item.code}>{item.message}</li>
+            ))}
+          </ul>
+          <p className="mt-2">
+            Dem Kunden mitteilen: bitte an{" "}
+            <a
+              className="font-semibold underline-offset-2 hover:underline"
+              href={`mailto:${rentalRules.shortRentalContactEmail}`}
+            >
+              {rentalRules.shortRentalContactEmail}
+            </a>{" "}
+            schreiben. Status wird beim Speichern auf Anfrage gesetzt.
+          </p>
+        </div>
       ) : null}
 
       {hasOverlapWarning ? (
@@ -326,19 +383,30 @@ export function BookingForm({
             name="start_date"
             type="date"
             label="Mietbeginn *"
-            defaultValue={booking?.start_date ?? ""}
+            value={startDateValue}
             required
             disabled={isPending}
-            onChange={markScheduleChanged}
+            onChange={(e) => {
+              setStartDateValue(e.target.value);
+              markScheduleChanged();
+            }}
           />
           <Input
             name="end_date"
             type="date"
             label="Mietende *"
-            defaultValue={booking?.end_date ?? ""}
+            value={endDateValue}
             required
             disabled={isPending}
-            onChange={markScheduleChanged}
+            onChange={(e) => {
+              setEndDateValue(e.target.value);
+              markScheduleChanged();
+            }}
+            hint={
+              rulePreview && rulePreview.nights > 0
+                ? `${rulePreview.nights} Miettage (mind. ${rentalRules.minRentalDays})`
+                : undefined
+            }
           />
           <Input
             name="start_time"

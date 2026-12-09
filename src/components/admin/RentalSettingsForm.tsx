@@ -37,6 +37,55 @@ export function RentalSettingsForm({
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
         <div>
           <h2 className="font-[family-name:var(--font-syne)] text-base font-semibold text-slate-900">
+            Mietregeln
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Unter Mindestmietdauer oder Vorlauf nur als Anfrage speichern und
+            Kunden auf die Kontakt-Mail verweisen.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            name="min_rental_days"
+            type="number"
+            min={1}
+            step={1}
+            label="Mindest-Miettage"
+            defaultValue={settings.min_rental_days ?? "5"}
+            required
+            disabled={isPending}
+            hint="Berechnung: Enddatum − Startdatum (Nächte). CarWo aktuell 5."
+          />
+          <Input
+            name="booking_lead_days"
+            type="number"
+            min={0}
+            step={1}
+            label="Buchungsvorlauf (Tage)"
+            defaultValue={settings.booking_lead_days ?? "0"}
+            required
+            disabled={isPending}
+            hint="0 = kein Vorlauf. Sonst Start frühestens heute + X Tage."
+          />
+          <div className="sm:col-span-2">
+            <Input
+              name="short_rental_contact_email"
+              type="email"
+              label="Kontakt bei Kurz-/Sofortbuchung"
+              defaultValue={
+                settings.short_rental_contact_email ?? "miet@carwo.de"
+              }
+              required
+              disabled={isPending}
+              hint="Dem Kunden mitteilen, wenn nur Anfrage möglich."
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+        <div>
+          <h2 className="font-[family-name:var(--font-syne)] text-base font-semibold text-slate-900">
             Zahlungsziele & Beträge
           </h2>
           <p className="mt-1 text-sm text-slate-600">

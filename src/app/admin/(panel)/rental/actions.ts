@@ -241,6 +241,9 @@ export async function updateRentalSettingsAction(
     "down_payment_eur",
     "down_payment_due_days_after_signature",
     "balance_due_days_before_start",
+    "min_rental_days",
+    "booking_lead_days",
+    "short_rental_contact_email",
     "contact_name",
     "contact_email",
     "payment_note",
@@ -292,6 +295,7 @@ export async function updateRentalSettingsAction(
       "Tage nach Unterschrift (Anzahlung)",
     ],
     ["balance_due_days_before_start", "Tage vor Mietbeginn (Restzahlung)"],
+    ["booking_lead_days", "Buchungsvorlauf (Tage)"],
   ] as const;
   for (const [key, label] of dayKeys) {
     const raw = String(formData.get(key) ?? "").trim();
@@ -299,6 +303,19 @@ export async function updateRentalSettingsAction(
     if (!Number.isFinite(days) || days < 0) {
       return { error: `${label}: bitte ganze Zahl ≥ 0.` };
     }
+  }
+
+  const minRentalRaw = String(formData.get("min_rental_days") ?? "").trim();
+  const minRentalDays = Number.parseInt(minRentalRaw, 10);
+  if (!Number.isFinite(minRentalDays) || minRentalDays < 1) {
+    return { error: "Min.-Miettage: bitte ganze Zahl ≥ 1." };
+  }
+
+  const shortEmail = String(formData.get("short_rental_contact_email") ?? "")
+    .trim()
+    .toLowerCase();
+  if (!shortEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(shortEmail)) {
+    return { error: "Kontakt-E-Mail für Kurzbuchungen ist ungültig." };
   }
 
   try {

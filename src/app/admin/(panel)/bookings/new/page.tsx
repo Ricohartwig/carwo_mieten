@@ -7,6 +7,7 @@ import {
   suggestNextBookingNumber,
 } from "@/lib/admin/data";
 import { paymentSettingsFromMap } from "@/lib/admin/booking-payments";
+import { rentalRulesFromMap } from "@/lib/admin/rental-rules";
 import { rentalTimeSettingsFromMap } from "@/lib/admin/rental-times";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,6 +30,7 @@ async function NewBookingContent() {
   const settingsMap = rentalSettingsMap(settingsRows);
   const timeSettings = rentalTimeSettingsFromMap(settingsMap);
   const paymentSettings = paymentSettingsFromMap(settingsMap);
+  const rentalRules = rentalRulesFromMap(settingsMap);
 
   return (
     <BookingForm
@@ -37,6 +39,7 @@ async function NewBookingContent() {
       extras={extras}
       timeSettings={timeSettings}
       paymentSettings={paymentSettings}
+      rentalRules={rentalRules}
     />
   );
 }

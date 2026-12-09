@@ -10,6 +10,7 @@ import {
   rentalSettingsMap,
 } from "@/lib/admin/data";
 import { paymentSettingsFromMap } from "@/lib/admin/booking-payments";
+import { rentalRulesFromMap } from "@/lib/admin/rental-rules";
 import { rentalTimeSettingsFromMap } from "@/lib/admin/rental-times";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -25,9 +26,11 @@ export const instant = false;
 async function EditBookingContent({
   id,
   created,
+  forcedInquiry,
 }: {
   id: string;
   created: boolean;
+  forcedInquiry: boolean;
 }) {
   const [booking, vehicles, allDamages, bookingExtras, settingsRows] =
     await Promise.all([
@@ -44,6 +47,7 @@ async function EditBookingContent({
   const settingsMap = rentalSettingsMap(settingsRows);
   const timeSettings = rentalTimeSettingsFromMap(settingsMap);
   const paymentSettings = paymentSettingsFromMap(settingsMap);
+  const rentalRules = rentalRulesFromMap(settingsMap);
   const bookingDamages = allDamages.filter((d) => d.booking_id === id);
 
   return (
@@ -74,10 +78,12 @@ async function EditBookingContent({
         booking={booking}
         vehicles={vehicles}
         showCreatedSuccess={created}
+        showForcedInquiryNotice={forcedInquiry}
         extras={extras}
         selectedExtraIds={selectedExtraIds}
         timeSettings={timeSettings}
         paymentSettings={paymentSettings}
+        rentalRules={rentalRules}
       />
     </div>
   );
@@ -88,10 +94,10 @@ export default async function EditBookingPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; forced_inquiry?: string }>;
 }) {
   const { id } = await params;
-  const { created } = await searchParams;
+  const { created, forced_inquiry } = await searchParams;
 
   return (
     <Suspense
@@ -99,7 +105,11 @@ export default async function EditBookingPage({
         <div className="h-40 animate-pulse rounded-2xl border border-slate-200 bg-white" />
       }
     >
-      <EditBookingContent id={id} created={created === "1"} />
+      <EditBookingContent
+        id={id}
+        created={created === "1"}
+        forcedInquiry={forced_inquiry === "1"}
+      />
     </Suspense>
   );
 }

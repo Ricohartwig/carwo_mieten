@@ -9,6 +9,10 @@ import {
   type BookingPaymentKind,
 } from "@/lib/admin/booking-payments";
 import {
+  evaluateRentalRules,
+  rentalRulesFromMap,
+} from "@/lib/admin/rental-rules";
+import {
   isValidTimeHHMM,
   normalizeTimeHHMM,
 } from "@/lib/admin/rental-times";
@@ -40,7 +44,55 @@ export type BookingActionState = {
   /** Soft-Warnung: Speichern erst nach Bestätigung möglich */
   overlapWarning?: boolean;
   overlaps?: OverlappingBooking[];
+  /** Hinweis: nur Anfrage wegen Mietregeln */
+  ruleNotice?: string;
 };
+
+async function loadRentalRules() {
+  const supabase = createAdminClient();
+  const { data } = await supabase.from("rental_settings").select("key, value");
+  return rentalRulesFromMap(
+    Object.fromEntries(
+      (data ?? []).map((row) => [String(row.key), String(row.value)]),
+    ),
+  );
+}
+
+function applyRentalRulesToPayload(params: {
+  startDate: string;
+  endDate: string;
+  bookingStatus: BookingLifecycleStatus;
+  rules: Awaited<ReturnType<typeof loadRentalRules>>;
+}): {
+  bookingStatus: BookingLifecycleStatus;
+  ruleNotice?: string;
+  forcedInquiry: boolean;
+} {
+  if (params.bookingStatus === "storniert") {
+    return { bookingStatus: params.bookingStatus, forcedInquiry: false };
+  }
+
+  const evaluation = evaluateRentalRules({
+    startDate: params.startDate,
+    endDate: params.endDate,
+    rules: params.rules,
+  });
+
+  if (!evaluation.requiresInquiry) {
+    return { bookingStatus: params.bookingStatus, forcedInquiry: false };
+  }
+
+  return {
+    bookingStatus: "anfrage",
+    forcedInquiry: true,
+    ruleNotice: [
+      ...evaluation.violations.map((v) => v.message),
+      evaluation.customerNotice,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  };
+}
 
 function wantsOverlapOverride(formData: FormData): boolean {
   return formData.get("confirm_overlap") === "true";
@@ -359,6 +411,14 @@ export async function createBookingAction(
   const uniqueError = await assertUniqueBookingNumber(built.payload.booking_number);
   if (uniqueError) return { error: uniqueError };
 
+  const rules = await loadRentalRules();
+  const ruled = applyRentalRulesToPayload({
+    startDate: built.payload.start_date,
+    endDate: built.payload.end_date,
+    bookingStatus: built.payload.booking_status,
+    rules,
+  });
+
   const overlapBlock = await checkVehicleOverlap({
     vehicleId: built.payload.vehicle_id,
     startDate: built.payload.start_date,
@@ -377,6 +437,7 @@ export async function createBookingAction(
       .from("bookings")
       .insert({
         ...built.payload,
+        booking_status: ruled.bookingStatus,
         access_code: accessCode,
         source: "admin",
       })
@@ -399,7 +460,8 @@ export async function createBookingAction(
     revalidatePath("/admin");
     revalidatePath("/admin/bookings");
     revalidatePath("/admin/rental");
-    redirect(`/admin/bookings/${data.id}?created=1`);
+    const inquiryQuery = ruled.forcedInquiry ? "&forced_inquiry=1" : "";
+    redirect(`/admin/bookings/${data.id}?created=1${inquiryQuery}`);
   } catch (err) {
     if (err && typeof err === "object" && "digest" in err) throw err;
     const message = err instanceof Error ? err.message : "Unbekannter Fehler";
@@ -445,6 +507,14 @@ export async function updateBookingAction(
   );
   if (uniqueError) return { error: uniqueError };
 
+  const rules = await loadRentalRules();
+  const ruled = applyRentalRulesToPayload({
+    startDate: built.payload.start_date,
+    endDate: built.payload.end_date,
+    bookingStatus: built.payload.booking_status,
+    rules,
+  });
+
   const overlapBlock = await checkVehicleOverlap({
     vehicleId: built.payload.vehicle_id,
     startDate: built.payload.start_date,
@@ -469,6 +539,7 @@ export async function updateBookingAction(
   const updatePayload: Record<string, unknown> = {
     ...built.payload,
     ...mergedPayments,
+    booking_status: ruled.bookingStatus,
   };
   let newCode: string | undefined;
 
@@ -503,13 +574,18 @@ export async function updateBookingAction(
     revalidatePath(`/admin/print/${id}`);
     revalidatePath("/admin/rental");
 
+    const baseSuccess = regenerate
+      ? "Vermietung gespeichert. Neuer Freischaltcode wurde erzeugt."
+      : "Vermietung erfolgreich gespeichert.";
+
     return {
-      success: regenerate
-        ? "Vermietung gespeichert. Neuer Freischaltcode wurde erzeugt."
-        : "Vermietung erfolgreich gespeichert.",
+      success: ruled.ruleNotice
+        ? `${baseSuccess} Als Anfrage gespeichert: ${ruled.ruleNotice}`
+        : baseSuccess,
       bookingId: id,
       accessCode: newCode,
       regenerated: regenerate,
+      ruleNotice: ruled.ruleNotice,
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unbekannter Fehler";
