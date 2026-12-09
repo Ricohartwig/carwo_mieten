@@ -96,9 +96,26 @@ export function RentalSettingsForm({
           className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
         />
         <span className="text-xs text-slate-500">
-          Kommagetrennt. Primär: carwo.de / www.carwo.de (CORS/CSP Stufe D).
+          Kommagetrennt. Primär: carwo.de / www.carwo.de. Proxy/CSP liest
+          zusätzlich Env <code>EMBED_ALLOWED_ORIGINS</code> (CSV).
         </span>
       </label>
+
+      <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+        <p className="font-medium text-slate-800">Embed-Snippet (carwo.de)</p>
+        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-lg bg-white p-3 text-xs text-slate-600">{`<div id="carwo-booking"></div>
+<script
+  src="https://MIETAPP-HOST/embed/carwo-booking.js"
+  data-base="https://MIETAPP-HOST"
+  data-target="#carwo-booking"
+  data-height="920"
+  async
+></script>`}</pre>
+        <p className="mt-2 text-xs text-slate-500">
+          Script: <code>/embed/carwo-booking.js</code> · iframe:{" "}
+          <code>/buchen?embed=1</code>
+        </p>
+      </div>
 
       {state.error ? (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">

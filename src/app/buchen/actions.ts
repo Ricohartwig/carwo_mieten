@@ -104,7 +104,7 @@ export async function submitPublicBookingAction(
         end_time: endTime,
         access_code: accessCode,
         rental_price: price.grandTotal,
-        source: "public",
+        source: embed ? "embed" : "public",
         booking_status: "anfrage",
         admin_notes: noteParts.join("\n"),
       })

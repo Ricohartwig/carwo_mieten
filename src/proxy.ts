@@ -3,11 +3,55 @@ import {
   RENTER_SESSION_COOKIE,
   verifyRenterSessionToken,
 } from "@/lib/auth/renter-session";
+import {
+  frameAncestorsHeaderValue,
+  isOriginAllowed,
+  parseEmbedAllowedOrigins,
+} from "@/lib/booking/embed-origins";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
+function applyEmbedHeaders(request: NextRequest, response: NextResponse) {
+  const allowed = parseEmbedAllowedOrigins();
+  const origin = request.headers.get("origin");
+
+  response.headers.set(
+    "Content-Security-Policy",
+    `frame-ancestors ${frameAncestorsHeaderValue(allowed)}`,
+  );
+  // CSP steuert Framing; X-Frame-Options würde Fremd-Hosts blockieren.
+  response.headers.delete("X-Frame-Options");
+
+  if (isOriginAllowed(origin, allowed)) {
+    response.headers.set("Access-Control-Allow-Origin", origin!);
+    response.headers.set("Vary", "Origin");
+    response.headers.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+    response.headers.set(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Authorization",
+    );
+  }
+
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // --- Öffentlicher Buchungsflow / Embed-Assets ---
+  if (
+    pathname === "/buchen" ||
+    pathname.startsWith("/buchen/") ||
+    pathname === "/embed/carwo-booking.js" ||
+    pathname.startsWith("/embed/")
+  ) {
+    if (request.method === "OPTIONS") {
+      const preflight = new NextResponse(null, { status: 204 });
+      return applyEmbedHeaders(request, preflight);
+    }
+    const response = NextResponse.next();
+    return applyEmbedHeaders(request, response);
+  }
 
   // --- Admin ---
   if (pathname.startsWith("/admin")) {
@@ -60,5 +104,9 @@ export const config = {
     "/login/:path*",
     "/dashboard",
     "/dashboard/:path*",
+    "/buchen",
+    "/buchen/:path*",
+    "/embed",
+    "/embed/:path*",
   ],
 };
