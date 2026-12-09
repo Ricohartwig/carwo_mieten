@@ -11,9 +11,10 @@ import { Input } from "@/components/ui/Input";
 import type { BookingWithVehicle } from "@/lib/admin/data";
 import { mietklasseLabel } from "@/lib/mietklassen";
 import type { Vehicle } from "@/types/database";
-import { Printer, RefreshCw } from "lucide-react";
+import { formatDateRangeDe } from "@/lib/utils/format";
+import { AlertTriangle, Printer, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useState } from "react";
 
 const initialState: BookingActionState = {};
 
@@ -38,10 +39,29 @@ export function BookingForm({
 
   const [state, formAction, isPending] = useActionState(boundAction, initialState);
   const [regenerate, setRegenerate] = useState(false);
+  const [confirmOverlap, setConfirmOverlap] = useState(false);
+  /** Warnung ausblenden, sobald Fahrzeug/Zeitraum lokal geändert wurde */
+  const [scheduleDirty, setScheduleDirty] = useState(false);
   const displayedCode = state.accessCode ?? booking?.access_code;
   const existingEmailMissing =
     isEdit && !String(booking?.customer_email ?? "").trim();
   const emailRequired = !isEdit || !existingEmailMissing;
+  const hasOverlapWarning =
+    Boolean(state.overlapWarning) &&
+    (state.overlaps?.length ?? 0) > 0 &&
+    !scheduleDirty;
+
+  useEffect(() => {
+    if (state.overlapWarning) {
+      setScheduleDirty(false);
+      setConfirmOverlap(false);
+    }
+  }, [state.overlapWarning, state.overlaps]);
+
+  function markScheduleChanged() {
+    setScheduleDirty(true);
+    setConfirmOverlap(false);
+  }
 
   if (showCreatedSuccess && booking) {
     return (
@@ -104,6 +124,11 @@ export function BookingForm({
         name="regenerate_code"
         value={regenerate ? "true" : "false"}
       />
+      <input
+        type="hidden"
+        name="confirm_overlap"
+        value={confirmOverlap ? "true" : "false"}
+      />
 
       {state.error ? (
         <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -119,6 +144,74 @@ export function BookingForm({
             </span>
           ) : null}
         </p>
+      ) : null}
+
+      {hasOverlapWarning ? (
+        <div
+          role="alert"
+          className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-5"
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle
+              className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
+              aria-hidden
+            />
+            <div>
+              <h2 className="font-[family-name:var(--font-syne)] text-base font-semibold text-amber-950">
+                Doppelbuchung möglich
+              </h2>
+              <p className="mt-1 text-sm text-amber-900/90">
+                Für dieses Fahrzeug gibt es bereits{" "}
+                {state.overlaps!.length === 1
+                  ? "eine überlappende Buchung"
+                  : `${state.overlaps!.length} überlappende Buchungen`}{" "}
+                (gleicher Zeitraum bzw. überlappende Abfahrt/Rückgabe). Speichern
+                ist möglich, wenn du die Überschneidung bewusst bestätigst.
+              </p>
+            </div>
+          </div>
+          <ul className="space-y-2 rounded-xl border border-amber-200 bg-white/80 p-3 text-sm text-slate-800">
+            {state.overlaps!.map((overlap) => (
+              <li
+                key={overlap.id}
+                className="flex flex-wrap items-baseline justify-between gap-2 border-b border-amber-100 pb-2 last:border-0 last:pb-0"
+              >
+                <span>
+                  <Link
+                    href={`/admin/bookings/${overlap.id}`}
+                    className="font-semibold text-slate-900 underline-offset-2 hover:underline"
+                  >
+                    {overlap.booking_number}
+                  </Link>
+                  <span className="text-slate-600">
+                    {" "}
+                    · {overlap.customer_name}
+                  </span>
+                </span>
+                <span className="text-slate-600">
+                  {formatDateRangeDe(overlap.start_date, overlap.end_date)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <label className="flex items-start gap-3 rounded-xl border border-amber-300 bg-white px-4 py-3 text-sm text-amber-950">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 rounded border-slate-300"
+              checked={confirmOverlap}
+              onChange={(e) => setConfirmOverlap(e.target.checked)}
+              disabled={isPending}
+            />
+            <span>
+              <span className="font-semibold">
+                Überschneidung bewusst speichern
+              </span>
+              <span className="mt-1 block text-amber-900/80">
+                Ich habe die Doppelbuchung geprüft und möchte trotzdem speichern.
+              </span>
+            </span>
+          </label>
+        </div>
       ) : null}
 
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
@@ -167,6 +260,7 @@ export function BookingForm({
             defaultValue={booking?.start_date ?? ""}
             required
             disabled={isPending}
+            onChange={markScheduleChanged}
           />
           <Input
             name="end_date"
@@ -175,6 +269,7 @@ export function BookingForm({
             defaultValue={booking?.end_date ?? ""}
             required
             disabled={isPending}
+            onChange={markScheduleChanged}
           />
           <Input
             name="rental_price"
@@ -194,6 +289,7 @@ export function BookingForm({
               defaultValue={booking?.vehicle_id ?? ""}
               required
               disabled={isPending || vehicles.length === 0}
+              onChange={markScheduleChanged}
               className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-base text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
             >
               <option value="" disabled>
@@ -280,19 +376,30 @@ export function BookingForm({
       )}
 
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={isPending || vehicles.length === 0}>
+        <Button
+          type="submit"
+          disabled={
+            isPending ||
+            vehicles.length === 0 ||
+            (hasOverlapWarning && !confirmOverlap)
+          }
+        >
           {isPending
             ? "Speichern…"
-            : isEdit
-              ? regenerate
-                ? (
-                    <>
-                      <RefreshCw className="h-4 w-4" />
-                      Speichern & neuen Code erzeugen
-                    </>
-                  )
-                : "Änderungen speichern"
-              : "Vermietung anlegen"}
+            : hasOverlapWarning
+              ? isEdit
+                ? "Trotzdem speichern"
+                : "Trotzdem anlegen"
+              : isEdit
+                ? regenerate
+                  ? (
+                      <>
+                        <RefreshCw className="h-4 w-4" />
+                        Speichern & neuen Code erzeugen
+                      </>
+                    )
+                  : "Änderungen speichern"
+                : "Vermietung anlegen"}
         </Button>
         {isEdit ? (
           <Link
