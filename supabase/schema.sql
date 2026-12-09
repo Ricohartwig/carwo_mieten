@@ -297,7 +297,7 @@ insert into public.vehicles (
 ),
 (
   '11111111-1111-1111-1111-111111111102',
-  'Randger R602',
+  'Randger Van R602',
   'CW-12',
   'DD-CW 602',
   'V1',
