@@ -215,18 +215,33 @@ export function BookingForm({
               ))}
             </select>
           </label>
-          <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700 sm:col-span-2">
-            <span className="font-medium text-slate-800">Interne Notizen</span>
-            <textarea
-              name="admin_notes"
-              defaultValue={booking?.admin_notes ?? ""}
-              disabled={isPending}
-              rows={4}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-              placeholder="Übergabehinweise, Sonderwünsche…"
-            />
-          </label>
         </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
+        <div>
+          <h2 className="font-[family-name:var(--font-syne)] text-lg font-semibold text-slate-900">
+            Interne Notiz
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Nur für Mitarbeiter im Admin. Mieter sehen diese Notiz nie – weder in
+            der App noch auf dem Zugangsblatt.
+          </p>
+        </div>
+        <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
+          <span className="sr-only">Interne Notiz</span>
+          <textarea
+            name="admin_notes"
+            defaultValue={booking?.admin_notes ?? ""}
+            disabled={isPending}
+            rows={5}
+            className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-base text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            placeholder="Übergabehinweise, Sonderwünsche, interne Absprachen…"
+          />
+          <span className="text-xs text-slate-500">
+            Leer speichern entfernt die Notiz.
+          </span>
+        </label>
       </section>
 
       {isEdit && displayedCode ? (

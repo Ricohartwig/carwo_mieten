@@ -18,6 +18,7 @@ import {
   Pencil,
   Printer,
   Search,
+  StickyNote,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,6 +27,16 @@ import { useMemo, useState, useTransition } from "react";
 type StatusTab = "Alle" | BookingStatus;
 
 const STATUS_TABS: StatusTab[] = ["Alle", "Aktiv", "Geplant", "Beendet"];
+
+function hasAdminNotes(notes: string | null | undefined): boolean {
+  return Boolean(notes?.trim());
+}
+
+function previewAdminNotes(notes: string | null | undefined, max = 72): string {
+  const text = String(notes ?? "").trim().replace(/\s+/g, " ");
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 1)}…`;
+}
 
 type Props = {
   bookings: BookingListItem[];
@@ -56,6 +67,7 @@ export function BookingList({ bookings }: Props) {
         booking.customer_name,
         booking.booking_number,
         booking.access_code,
+        booking.admin_notes,
         vehicle?.name,
         vehicle?.internal_number,
         vehicle?.license_plate,
@@ -88,7 +100,7 @@ export function BookingList({ bookings }: Props) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Suche Mieter, Buchungsnr., Code, Fahrzeug…"
+            placeholder="Suche Mieter, Buchungsnr., Code, Fahrzeug, Notiz…"
             className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
           />
         </div>
@@ -138,6 +150,7 @@ export function BookingList({ bookings }: Props) {
                   <th className="px-4 py-3 font-semibold">Mieter</th>
                   <th className="px-4 py-3 font-semibold">Fahrzeug</th>
                   <th className="px-4 py-3 font-semibold">Zeitraum</th>
+                  <th className="px-4 py-3 font-semibold">Notiz</th>
                   <th className="px-4 py-3 font-semibold">Code</th>
                   <th className="px-4 py-3 font-semibold">Aktionen</th>
                 </tr>
@@ -179,6 +192,24 @@ export function BookingList({ bookings }: Props) {
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       {formatDateRangeDe(booking.start_date, booking.end_date)}
+                    </td>
+                    <td className="px-4 py-3">
+                      {hasAdminNotes(booking.admin_notes) ? (
+                        <div className="flex max-w-[14rem] items-start gap-1.5 text-slate-700">
+                          <StickyNote
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600"
+                            aria-hidden
+                          />
+                          <span
+                            className="line-clamp-2 text-xs leading-snug"
+                            title={String(booking.admin_notes).trim()}
+                          >
+                            {previewAdminNotes(booking.admin_notes)}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">–</span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
@@ -264,6 +295,18 @@ export function BookingList({ bookings }: Props) {
                 <p className="mt-2 text-sm text-slate-700">
                   {formatDateRangeDe(booking.start_date, booking.end_date)}
                 </p>
+                {hasAdminNotes(booking.admin_notes) ? (
+                  <p
+                    className="mt-3 flex items-start gap-1.5 rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-xs leading-snug text-amber-950"
+                    title={String(booking.admin_notes).trim()}
+                  >
+                    <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                    <span>
+                      <span className="font-semibold">Interne Notiz: </span>
+                      {previewAdminNotes(booking.admin_notes, 96)}
+                    </span>
+                  </p>
+                ) : null}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <code className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-mono text-sm font-semibold tracking-wider">
                     {booking.access_code}
