@@ -1,5 +1,9 @@
 "use server";
 
+import {
+  findOverlappingBookings,
+  type OverlappingBooking,
+} from "@/lib/admin/booking-overlap";
 import { requireAdminSession } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateAccessCode } from "@/lib/utils/code-generator";
@@ -12,7 +16,39 @@ export type BookingActionState = {
   bookingId?: string;
   accessCode?: string;
   regenerated?: boolean;
+  /** Soft-Warnung: Speichern erst nach Bestätigung möglich */
+  overlapWarning?: boolean;
+  overlaps?: OverlappingBooking[];
 };
+
+function wantsOverlapOverride(formData: FormData): boolean {
+  return formData.get("confirm_overlap") === "true";
+}
+
+async function checkVehicleOverlap(params: {
+  vehicleId: string;
+  startDate: string;
+  endDate: string;
+  excludeId?: string;
+  formData: FormData;
+}): Promise<BookingActionState | null> {
+  if (wantsOverlapOverride(params.formData)) return null;
+
+  const result = await findOverlappingBookings({
+    vehicleId: params.vehicleId,
+    startDate: params.startDate,
+    endDate: params.endDate,
+    excludeId: params.excludeId,
+  });
+
+  if (result.error) return { error: result.error };
+  if (result.overlaps.length === 0) return null;
+
+  return {
+    overlapWarning: true,
+    overlaps: result.overlaps,
+  };
+}
 
 function parseIsoDate(value: FormDataEntryValue | null): string | null {
   const raw = String(value ?? "").trim();
@@ -137,6 +173,14 @@ export async function createBookingAction(
   const uniqueError = await assertUniqueBookingNumber(built.payload.booking_number);
   if (uniqueError) return { error: uniqueError };
 
+  const overlapBlock = await checkVehicleOverlap({
+    vehicleId: built.payload.vehicle_id,
+    startDate: built.payload.start_date,
+    endDate: built.payload.end_date,
+    formData,
+  });
+  if (overlapBlock) return overlapBlock;
+
   const accessCode = generateAccessCode();
 
   try {
@@ -207,6 +251,15 @@ export async function updateBookingAction(
     id,
   );
   if (uniqueError) return { error: uniqueError };
+
+  const overlapBlock = await checkVehicleOverlap({
+    vehicleId: built.payload.vehicle_id,
+    startDate: built.payload.start_date,
+    endDate: built.payload.end_date,
+    excludeId: id,
+    formData,
+  });
+  if (overlapBlock) return overlapBlock;
 
   const regenerate = formData.get("regenerate_code") === "true";
   const updatePayload: Record<string, unknown> = { ...built.payload };
