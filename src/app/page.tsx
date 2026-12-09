@@ -48,13 +48,19 @@ export default function HomePage() {
             auf dem Smartphone.
           </p>
 
-          <div className="mt-8">
+          <div className="mt-8 flex flex-col gap-3">
             <Link
-              href="/login"
+              href="/buchen"
               className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-carwo-yellow px-5 text-base font-semibold tracking-tight text-carwo-ink shadow-lg shadow-carwo-yellow/25 transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carwo-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827]"
             >
-              Zum Mieter-Login
+              Camper mieten
               <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/5 px-5 text-base font-semibold tracking-tight text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carwo-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827]"
+            >
+              Zum Mieter-Login
             </Link>
           </div>
         </section>
