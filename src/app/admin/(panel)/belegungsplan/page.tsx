@@ -3,6 +3,11 @@ import {
   getOccupancyPlanData,
   suggestNextBookingNumber,
 } from "@/lib/admin/data";
+import {
+  isOccupancyView,
+  occupancyRange,
+  type OccupancyView,
+} from "@/lib/admin/occupancy-range";
 import { berlinTodayIsoDate } from "@/lib/utils/format";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -13,33 +18,47 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
-function parseMonthParam(raw: string | string[] | undefined): {
-  year: number;
-  monthIndex: number;
-} {
+function parseIsoDateParam(raw: string | string[] | undefined): string | null {
   const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  return value;
+}
+
+function parseMonthParam(raw: string | string[] | undefined): string | null {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value || !/^\d{4}-\d{2}$/.test(value)) return null;
+  return `${value}-01`;
+}
+
+function parseViewParam(raw: string | string[] | undefined): OccupancyView {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (value && isOccupancyView(value)) return value;
+  return "month";
+}
+
+function resolveAnchor(params: {
+  view?: string | string[];
+  date?: string | string[];
+  month?: string | string[];
+}): { view: OccupancyView; anchorDate: string } {
   const today = berlinTodayIsoDate();
-  const [ty, tm] = today.split("-").map(Number);
-  if (!value || !/^\d{4}-\d{2}$/.test(value)) {
-    return { year: ty!, monthIndex: tm! - 1 };
-  }
-  const [y, m] = value.split("-").map(Number);
-  if (!y || !m || m < 1 || m > 12) {
-    return { year: ty!, monthIndex: tm! - 1 };
-  }
-  return { year: y, monthIndex: m - 1 };
+  const view = parseViewParam(params.view);
+  const fromDate = parseIsoDateParam(params.date);
+  if (fromDate) return { view, anchorDate: fromDate };
+  const fromMonth = parseMonthParam(params.month);
+  if (fromMonth) return { view, anchorDate: fromMonth };
+  return { view, anchorDate: today };
 }
 
 async function BoardSection({
-  year,
-  monthIndex,
+  view,
+  anchorDate,
 }: {
-  year: number;
-  monthIndex: number;
+  view: OccupancyView;
+  anchorDate: string;
 }) {
-  const rangeStart = `${year}-${String(monthIndex + 1).padStart(2, "0")}-01`;
-  const lastDay = new Date(year, monthIndex + 1, 0).getDate();
-  const rangeEnd = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+  const { start: rangeStart, end: rangeEnd } = occupancyRange(view, anchorDate);
+  const year = Number.parseInt(rangeStart.slice(0, 4), 10);
 
   const [{ vehicles, bookings }, suggestedBookingNumber] = await Promise.all([
     getOccupancyPlanData({ rangeStart, rangeEnd }),
@@ -48,8 +67,10 @@ async function BoardSection({
 
   return (
     <OccupancyBoard
-      year={year}
-      monthIndex={monthIndex}
+      view={view}
+      anchorDate={anchorDate}
+      rangeStart={rangeStart}
+      rangeEnd={rangeEnd}
       vehicles={vehicles}
       bookings={bookings}
       suggestedBookingNumber={suggestedBookingNumber}
@@ -60,10 +81,14 @@ async function BoardSection({
 export default async function AdminBelegungsplanPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string | string[] }>;
+  searchParams: Promise<{
+    view?: string | string[];
+    date?: string | string[];
+    month?: string | string[];
+  }>;
 }) {
   const params = await searchParams;
-  const { year, monthIndex } = parseMonthParam(params.month);
+  const { view, anchorDate } = resolveAnchor(params);
 
   return (
     <div className="space-y-6">
@@ -72,9 +97,8 @@ export default async function AdminBelegungsplanPage({
           Belegungsplan
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Fahrzeuge × Tage. Neu anlegen per Ziehen auf freien Tagen; bestehende
-          Buchungen verschieben, auf anderes Fahrzeug ziehen oder an den Rändern
-          verlängern/kürzen.
+          Monat-, Wochen- oder Tagesansicht. Neu anlegen per Ziehen; bestehende
+          Buchungen verschieben oder an den Rändern verlängern/kürzen.
         </p>
       </div>
       <Suspense
@@ -82,7 +106,7 @@ export default async function AdminBelegungsplanPage({
           <div className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white" />
         }
       >
-        <BoardSection year={year} monthIndex={monthIndex} />
+        <BoardSection view={view} anchorDate={anchorDate} />
       </Suspense>
     </div>
   );

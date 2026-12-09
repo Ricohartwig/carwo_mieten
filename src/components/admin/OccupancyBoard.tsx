@@ -13,6 +13,13 @@ import type {
   OccupancyBooking,
   OccupancyVehicle,
 } from "@/lib/admin/data";
+import {
+  cellWidthForView,
+  occupancyHref,
+  occupancyPeriodLabel,
+  shiftOccupancyAnchor,
+  type OccupancyView,
+} from "@/lib/admin/occupancy-range";
 import { cn } from "@/lib/utils/cn";
 import { berlinTodayIsoDate, formatDateDe } from "@/lib/utils/format";
 import Link from "next/link";
@@ -27,22 +34,7 @@ import {
 } from "react";
 
 const DAY_MS = 86_400_000;
-const CELL_W = 36;
 const WEEKDAY_LABELS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-const MONTH_LABELS = [
-  "Januar",
-  "Februar",
-  "März",
-  "April",
-  "Mai",
-  "Juni",
-  "Juli",
-  "August",
-  "September",
-  "Oktober",
-  "November",
-  "Dezember",
-];
 
 type DraftRange = {
   vehicleId: string;
@@ -88,10 +80,6 @@ function addDays(iso: string, days: number): string {
   const date = parseIso(iso);
   date.setDate(date.getDate() + days);
   return toIsoDate(date);
-}
-
-function daysInMonth(year: number, monthIndex: number): number {
-  return new Date(year, monthIndex + 1, 0).getDate();
 }
 
 function isoDaysBetween(a: string, b: string): number {
@@ -497,15 +485,25 @@ function UpdateBookingDialog({
   );
 }
 
+const VIEW_OPTIONS: Array<{ value: OccupancyView; label: string }> = [
+  { value: "month", label: "Monat" },
+  { value: "week", label: "Woche" },
+  { value: "day", label: "Tag" },
+];
+
 export function OccupancyBoard({
-  year,
-  monthIndex,
+  view,
+  anchorDate,
+  rangeStart,
+  rangeEnd,
   vehicles,
   bookings,
   suggestedBookingNumber,
 }: {
-  year: number;
-  monthIndex: number;
+  view: OccupancyView;
+  anchorDate: string;
+  rangeStart: string;
+  rangeEnd: string;
   vehicles: OccupancyVehicle[];
   bookings: OccupancyBooking[];
   suggestedBookingNumber: string;
@@ -513,6 +511,7 @@ export function OccupancyBoard({
   const router = useRouter();
   const [, startNav] = useTransition();
   const today = berlinTodayIsoDate();
+  const cellW = cellWidthForView(view);
   const [category, setCategory] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
@@ -540,23 +539,31 @@ export function OccupancyBoard({
   }, [occupiedByVehicle]);
 
   const days = useMemo(() => {
-    const count = daysInMonth(year, monthIndex);
-    return Array.from({ length: count }, (_, i) => {
-      const iso = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
-      const date = parseIso(iso);
-      return {
-        iso,
-        day: i + 1,
+    const list: Array<{
+      iso: string;
+      day: number;
+      weekday: string;
+      week: number;
+      isWeekend: boolean;
+      isToday: boolean;
+    }> = [];
+    let cursor = rangeStart;
+    while (cursor <= rangeEnd) {
+      const date = parseIso(cursor);
+      list.push({
+        iso: cursor,
+        day: date.getDate(),
         weekday: WEEKDAY_LABELS[date.getDay()]!,
-        week: isoWeek(iso),
+        week: isoWeek(cursor),
         isWeekend: date.getDay() === 0 || date.getDay() === 6,
-        isToday: iso === today,
-      };
-    });
-  }, [year, monthIndex, today]);
+        isToday: cursor === today,
+      });
+      cursor = addDays(cursor, 1);
+    }
+    return list;
+  }, [rangeStart, rangeEnd, today]);
 
-  const rangeStart = days[0]!.iso;
-  const rangeEnd = days[days.length - 1]!.iso;
+  const periodLabel = occupancyPeriodLabel(view, rangeStart, rangeEnd);
 
   const filteredVehicles = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -592,12 +599,16 @@ export function OccupancyBoard({
     return map;
   }, [bookings, edit]);
 
-  function goMonth(delta: number) {
-    const next = new Date(year, monthIndex + delta, 1);
-    const y = next.getFullYear();
-    const m = String(next.getMonth() + 1).padStart(2, "0");
+  function goPeriod(delta: number) {
+    const nextAnchor = shiftOccupancyAnchor(view, anchorDate, delta);
     startNav(() => {
-      router.push(`/admin/belegungsplan?month=${y}-${m}`);
+      router.push(occupancyHref({ view, date: nextAnchor }));
+    });
+  }
+
+  function switchView(nextView: OccupancyView) {
+    startNav(() => {
+      router.push(occupancyHref({ view: nextView, date: anchorDate }));
     });
   }
 
@@ -864,8 +875,8 @@ export function OccupancyBoard({
           interactionActive && "pointer-events-none",
         )}
         style={{
-          left: `${left * CELL_W + 2}px`,
-          width: `${Math.max(span * CELL_W - 4, 28)}px`,
+          left: `${left * cellW + 2}px`,
+          width: `${Math.max(span * cellW - 4, 28)}px`,
         }}
         title={`${booking.booking_number} · ${booking.customer_name}\nZiehen = verschieben, Ränder = verlängern/kürzen, Klick = öffnen`}
       >
@@ -893,7 +904,7 @@ export function OccupancyBoard({
               const offsetX = e.clientX - rect.left;
               const dayOffset = Math.max(
                 0,
-                Math.min(span - 1, Math.floor(offsetX / CELL_W)),
+                Math.min(span - 1, Math.floor(offsetX / cellW)),
               );
               grabIso = addDays(visibleStart, dayOffset);
             }
@@ -923,15 +934,49 @@ export function OccupancyBoard({
   return (
     <div className="space-y-4 select-none">
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <div
+          className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1"
+          role="tablist"
+          aria-label="Ansicht"
+        >
+          {VIEW_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="tab"
+              aria-selected={view === option.value}
+              onClick={() => switchView(option.value)}
+              className={cn(
+                "rounded-lg px-3 py-1.5 text-sm font-medium transition",
+                view === option.value
+                  ? "bg-slate-900 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900",
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
         <div className="flex items-center gap-2">
-          <Button type="button" variant="secondary" onClick={() => goMonth(-1)}>
+          <Button type="button" variant="secondary" onClick={() => goPeriod(-1)}>
             ←
           </Button>
-          <p className="min-w-[10rem] text-center font-[family-name:var(--font-syne)] text-lg font-semibold">
-            {MONTH_LABELS[monthIndex]} {year}
+          <p className="min-w-[12rem] text-center font-[family-name:var(--font-syne)] text-lg font-semibold">
+            {periodLabel}
           </p>
-          <Button type="button" variant="secondary" onClick={() => goMonth(1)}>
+          <Button type="button" variant="secondary" onClick={() => goPeriod(1)}>
             →
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() =>
+              startNav(() => {
+                router.push(occupancyHref({ view, date: today }));
+              })
+            }
+          >
+            Heute
           </Button>
         </div>
         <label className="flex min-w-[12rem] flex-col gap-1 text-sm">
@@ -958,8 +1003,8 @@ export function OccupancyBoard({
           />
         </div>
         <p className="max-w-sm text-xs text-slate-500">
-          Neu: freie Tage ziehen (belegte stoppen die Auswahl). Bestehend: Balken
-          verschieben, Ränder zum Verlängern/Kürzen — Belegungen blocken live.
+          Neu: freie Tage ziehen (belegte stoppen). Bestehend: verschieben /
+          Ränder — Belegungen blocken live.
         </p>
       </div>
 
@@ -967,7 +1012,7 @@ export function OccupancyBoard({
         <div className="overflow-auto">
           <div
             className="min-w-max"
-            style={{ width: `${220 + days.length * CELL_W}px` }}
+            style={{ width: `${220 + days.length * cellW}px` }}
           >
             <div className="sticky top-0 z-20 flex border-b border-slate-200 bg-slate-50">
               <div className="sticky left-0 z-30 flex w-[220px] shrink-0 items-end border-r border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -977,18 +1022,28 @@ export function OccupancyBoard({
                 {days.map((day) => (
                   <div
                     key={day.iso}
+                    style={{ width: cellW }}
                     className={cn(
-                      "flex w-9 flex-col items-center border-r border-slate-100 px-0.5 py-1 text-[10px]",
+                      "flex shrink-0 flex-col items-center border-r border-slate-100 px-0.5 py-1 text-[10px]",
                       day.isWeekend && "bg-slate-100/80",
                       day.isToday && "bg-emerald-100",
                     )}
                     title={`${day.weekday} ${formatDateDe(day.iso)} · KW ${day.week}`}
                   >
-                    <span className="text-slate-400">KW{day.week}</span>
+                    {view !== "day" ? (
+                      <span className="text-slate-400">KW{day.week}</span>
+                    ) : null}
                     <span className="font-semibold text-slate-700">
                       {day.weekday}
                     </span>
-                    <span className="text-slate-800">{day.day}</span>
+                    <span
+                      className={cn(
+                        "text-slate-800",
+                        view === "day" && "text-sm font-semibold",
+                      )}
+                    >
+                      {view === "day" ? formatDateDe(day.iso) : day.day}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -1058,8 +1113,9 @@ export function OccupancyBoard({
                                 ? "Belegt"
                                 : `${day.weekday} ${formatDateDe(day.iso)}`
                             }
+                            style={{ width: cellW }}
                             className={cn(
-                              "w-9 border-r border-slate-100",
+                              "shrink-0 border-r border-slate-100",
                               day.isWeekend && "bg-slate-50",
                               day.isToday && "bg-emerald-50",
                               occupied &&
