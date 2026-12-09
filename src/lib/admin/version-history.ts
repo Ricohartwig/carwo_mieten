@@ -1,0 +1,162 @@
+/**
+ * Kurzer Admin-Versionsverlauf (SemVer).
+ * Nach jeder Neuerung: Eintrag ergänzen und CURRENT_APP_VERSION anheben.
+ */
+
+export type VersionItemStatus = "live" | "offen";
+
+export type VersionItem = {
+  text: string;
+  /** Nur setzen, wenn gemischt live/offen in einer Version. */
+  status?: VersionItemStatus;
+};
+
+export type VersionRelease = {
+  version: string;
+  /** Anzeigedatum Europe/Berlin, z. B. 2026-12-10 */
+  date: string;
+  title: string;
+  items: VersionItem[];
+};
+
+/** Aktuelle App-Version für Admin-Anzeige. */
+export const CURRENT_APP_VERSION = "0.9.0";
+
+/**
+ * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
+ * 0.9.0 = jüngste Features mit klarem live/offen-Status.
+ *
+ * Go-Live-Reihenfolge (Rico 2026-12-10): erst PRs #25–#30 mergen,
+ * danach diesen Versionsverlauf; vor Merge Status-Badges auf live setzen.
+ */
+export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "0.9.0",
+    date: "2026-12-10",
+    title: "Admin-Pflege, Navigation & Buchungs-Schutz",
+    items: [
+      {
+        text: "Admin-Versionsverlauf (diese Seite)",
+        status: "offen",
+      },
+      {
+        text: "Mieter-Header: nur Logo-Icon, Begrüßung größer (#24)",
+        status: "live",
+      },
+      {
+        text: "Kurze Camper-Namen (Marke + Typ) in der DB (#25)",
+        status: "offen",
+      },
+      {
+        text: "Mein Camper nur Fahrzeuginfos; Service mit Werkstatt & Angebote (#26)",
+        status: "offen",
+      },
+      {
+        text: "Admin-Fahrzeugpflege: Sortierung + Medien ohne externe Links (#27)",
+        status: "offen",
+      },
+      {
+        text: "Admin: offene Schäden, heutige Abfahrten, Rücknahme, Fahrzeughistorie (#28)",
+        status: "offen",
+      },
+      {
+        text: "Interne Buchungsnotizen nur im Admin (#29)",
+        status: "offen",
+      },
+      {
+        text: "Doppelbuchungs-Warnung bei überlappenden Terminen (#30)",
+        status: "offen",
+      },
+    ],
+  },
+  {
+    version: "0.8.2",
+    date: "2026-12-08",
+    title: "Was ist neu nach App-Update",
+    items: [
+      { text: "Schaden-Chat mit Foto-Thread und Werkstatt-Mail" },
+      { text: "Grundrisse Tag/Nacht aus Galerie-Fotos" },
+      { text: "Mietmobile-Import: lokale Fahrzeugfotos, Kategorie offen" },
+    ],
+  },
+  {
+    version: "0.8.1",
+    date: "2026-12-08",
+    title: "Go-Live-Politur",
+    items: [
+      { text: "Landing: dunkler Hero, offizielles CarWo-Logo" },
+      { text: "Kunden-E-Mail Pflicht, Push-Opt-in prominenter" },
+      { text: "Reise-Impulse: Timing im Admin editierbar" },
+      { text: "Mietklassen-Codes V1/A/T/I/C app-weit" },
+      { text: "Europa-Notruf landesspezifisch; SMS-Standort entfernt" },
+      { text: "Mieter-Login: Zurück zur Startseite" },
+    ],
+  },
+  {
+    version: "0.8.0",
+    date: "2026-12-08",
+    title: "Impulse, UI & Bewertungen",
+    items: [
+      { text: "Zeitgesteuerte Reise-Impulse (Push & E-Mail)" },
+      { text: "UI-Redesign: 4-Tab-Nav, Branding, Zusatzmodule" },
+      { text: "1-Klick Google-Bewertungs-Filter (Review-Router)" },
+    ],
+  },
+  {
+    version: "0.7.0",
+    date: "2026-12-08",
+    title: "Cashback & Empfehlungen",
+    items: [
+      { text: "Mietpreis-Cashback-Rechner und Verkaufs-Rückruf" },
+      { text: "Empfehlungscode „Freunde werben Freunde“" },
+    ],
+  },
+  {
+    version: "0.6.0",
+    date: "2026-12-07",
+    title: "Service & PWA",
+    items: [
+      { text: "Service-Tab mit Checklisten und Soforthilfe" },
+      { text: "Offline/PWA-Grundlage und Deploy-Doku" },
+    ],
+  },
+  {
+    version: "0.5.0",
+    date: "2026-12-07",
+    title: "Tipps, Leads & Admin-Login",
+    items: [
+      { text: "Tipps & Kauf sowie Lead-Erfassung" },
+      { text: "Admin-Login per E-Mail" },
+    ],
+  },
+  {
+    version: "0.4.0",
+    date: "2026-12-07",
+    title: "Mieter-Dashboard",
+    items: [{ text: "Mieter-Login und mobiles Dashboard" }],
+  },
+  {
+    version: "0.3.0",
+    date: "2026-12-07",
+    title: "Vermietungsverwaltung",
+    items: [
+      { text: "Buchungen, Freischaltcodes und QR-Zugangsblatt" },
+    ],
+  },
+  {
+    version: "0.2.0",
+    date: "2026-12-07",
+    title: "Admin & Fuhrpark",
+    items: [
+      { text: "Admin-Auth, Fuhrpark und YouTube-Videothek" },
+    ],
+  },
+  {
+    version: "0.1.0",
+    date: "2026-12-07",
+    title: "Fundament",
+    items: [
+      { text: "Architektur, Datenbank, PWA und Design-System" },
+    ],
+  },
+];

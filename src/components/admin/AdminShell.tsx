@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Gift,
   Heart,
+  History,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -31,6 +32,7 @@ const NAV_ITEMS = [
   { href: "/admin/damage-reports", label: "Schäden", icon: Camera },
   { href: "/admin/loyalty", label: "Treue-Angebote", icon: Heart },
   { href: "/admin/impulses", label: "Reise-Impulse", icon: Bell },
+  { href: "/admin/versions", label: "Versionsverlauf", icon: History },
 ] as const;
 
 function isActive(pathname: string, href: string, exact?: boolean) {
