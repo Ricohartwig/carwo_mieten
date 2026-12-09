@@ -72,8 +72,9 @@ export default async function AdminBelegungsplanPage({
           Belegungsplan
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Fahrzeuge × Tage mit bestehenden Buchungen. Neue Buchung per Klick und
-          Ziehen auf freien Tagen.
+          Fahrzeuge × Tage. Neu anlegen per Ziehen auf freien Tagen; bestehende
+          Buchungen verschieben, auf anderes Fahrzeug ziehen oder an den Rändern
+          verlängern/kürzen.
         </p>
       </div>
       <Suspense
