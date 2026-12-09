@@ -59,21 +59,6 @@ export async function createOccupancyBookingAction(
     return { error: "Enddatum darf nicht vor dem Startdatum liegen." };
   }
 
-  if (!confirmOverlap) {
-    const result = await findOverlappingBookings({
-      vehicleId,
-      startDate,
-      endDate,
-    });
-    if (result.error) return { error: result.error };
-    if (result.overlaps.length > 0) {
-      return {
-        overlapWarning: true,
-        overlaps: result.overlaps,
-      };
-    }
-  }
-
   try {
     const supabase = createAdminClient();
     const { data: settingsRows } = await supabase
@@ -84,6 +69,23 @@ export async function createOccupancyBookingAction(
         (settingsRows ?? []).map((row) => [String(row.key), String(row.value)]),
       ),
     );
+
+    if (!confirmOverlap) {
+      const result = await findOverlappingBookings({
+        vehicleId,
+        startDate,
+        endDate,
+        startTime: timeSettings.defaultPickupTime,
+        endTime: timeSettings.defaultReturnTime,
+      });
+      if (result.error) return { error: result.error };
+      if (result.overlaps.length > 0) {
+        return {
+          overlapWarning: true,
+          overlaps: result.overlaps,
+        };
+      }
+    }
 
     const { data, error } = await supabase
       .from("bookings")

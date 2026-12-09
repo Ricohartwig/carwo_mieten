@@ -50,6 +50,8 @@ async function checkVehicleOverlap(params: {
   vehicleId: string;
   startDate: string;
   endDate: string;
+  startTime?: string | null;
+  endTime?: string | null;
   excludeId?: string;
   formData: FormData;
 }): Promise<BookingActionState | null> {
@@ -59,6 +61,8 @@ async function checkVehicleOverlap(params: {
     vehicleId: params.vehicleId,
     startDate: params.startDate,
     endDate: params.endDate,
+    startTime: params.startTime,
+    endTime: params.endTime,
     excludeId: params.excludeId,
   });
 
@@ -359,6 +363,8 @@ export async function createBookingAction(
     vehicleId: built.payload.vehicle_id,
     startDate: built.payload.start_date,
     endDate: built.payload.end_date,
+    startTime: built.payload.start_time,
+    endTime: built.payload.end_time,
     formData,
   });
   if (overlapBlock) return overlapBlock;
@@ -443,6 +449,8 @@ export async function updateBookingAction(
     vehicleId: built.payload.vehicle_id,
     startDate: built.payload.start_date,
     endDate: built.payload.end_date,
+    startTime: built.payload.start_time,
+    endTime: built.payload.end_time,
     excludeId: id,
     formData,
   });

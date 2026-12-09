@@ -206,8 +206,9 @@ export function BookingForm({
                 {state.overlaps!.length === 1
                   ? "eine überlappende Buchung"
                   : `${state.overlaps!.length} überlappende Buchungen`}{" "}
-                (gleicher Zeitraum bzw. überlappende Abfahrt/Rückgabe). Speichern
-                ist möglich, wenn du die Überschneidung bewusst bestätigst.
+                (inkl. Uhrzeiten). Same-Day-Wechsel ist ok, wenn die Rückgabe
+                vor der nächsten Abholung liegt. Speichern ist möglich, wenn du
+                die Überschneidung bewusst bestätigst.
               </p>
             </div>
           </div>
@@ -231,6 +232,9 @@ export function BookingForm({
                 </span>
                 <span className="text-slate-600">
                   {formatDateRangeDe(overlap.start_date, overlap.end_date)}
+                  {overlap.start_time || overlap.end_time
+                    ? ` · ${String(overlap.start_time ?? "–").slice(0, 5)}–${String(overlap.end_time ?? "–").slice(0, 5)}`
+                    : null}
                 </span>
               </li>
             ))}
