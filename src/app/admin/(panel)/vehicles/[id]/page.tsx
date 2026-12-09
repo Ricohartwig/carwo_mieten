@@ -24,10 +24,20 @@ async function EditVehicleContent({ id }: { id: string }) {
         >
           ← Zurück zum Fuhrpark
         </Link>
-        <h1 className="mt-3 font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
-          {vehicle.name}
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">Fahrzeug bearbeiten</p>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
+              {vehicle.name}
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">Fahrzeug bearbeiten</p>
+          </div>
+          <Link
+            href={`/admin/vehicles/${id}/history`}
+            className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          >
+            Fahrzeughistorie öffnen
+          </Link>
+        </div>
       </div>
       <VehicleForm vehicle={vehicle} />
     </div>

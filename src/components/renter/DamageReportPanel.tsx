@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils/cn";
 import {
   DAMAGE_REPORT_KINDS,
   DAMAGE_REPORT_STATUSES,
+  RENTER_DAMAGE_REPORT_KINDS,
   type DamageReportKind,
   type DamageReportMessage,
   type DamageReportWithMessages,
@@ -77,7 +78,7 @@ export function DamageReportPanel({
 
         <form action={formAction} className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            {DAMAGE_REPORT_KINDS.map((item) => (
+            {RENTER_DAMAGE_REPORT_KINDS.map((item) => (
               <button
                 key={item.value}
                 type="button"

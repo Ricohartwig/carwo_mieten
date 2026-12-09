@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+  berlinTodayIsoDate,
   getBookingStatus,
   todayIsoDate,
   type BookingStatus,
@@ -504,6 +505,102 @@ export async function countNewDamageReports(): Promise<number> {
     return 0;
   }
   return count ?? 0;
+}
+
+/** Offene Schäden (alles außer geschlossen/behoben) fürs Admin-Dashboard. */
+export async function listOpenDamageReports(): Promise<DamageReportWithRelations[]> {
+  const reports = await listDamageReports();
+  return reports.filter((report) => report.status !== "geschlossen");
+}
+
+/** Heutige Abfahrten (Starttag Europe/Berlin). */
+export async function listTodaysDepartures(): Promise<BookingListItem[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const today = berlinTodayIsoDate();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(
+      "*, vehicles(id, name, internal_number, license_plate, category, length_cm, width_cm, height_cm, sleeping_places, main_image_url)",
+    )
+    .eq("start_date", today)
+    .order("booking_number", { ascending: true });
+
+  if (error) {
+    console.error("listTodaysDepartures", error.message);
+    return [];
+  }
+
+  return ((data ?? []) as BookingWithVehicle[]).map((booking) => ({
+    ...booking,
+    status: getBookingStatus(booking.start_date, booking.end_date, today),
+  }));
+}
+
+export type VehicleHistory = {
+  vehicle: Vehicle;
+  bookings: BookingListItem[];
+  damages: DamageReportWithRelations[];
+};
+
+export async function getVehicleHistory(
+  vehicleId: string,
+): Promise<VehicleHistory | null> {
+  const supabase = await requireAdmin();
+  if (!supabase) return null;
+
+  const vehicle = await getVehicle(vehicleId);
+  if (!vehicle) return null;
+
+  const today = berlinTodayIsoDate();
+  const [bookingsResult, damagesResult] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select(
+        "*, vehicles(id, name, internal_number, license_plate, category, length_cm, width_cm, height_cm, sleeping_places, main_image_url)",
+      )
+      .eq("vehicle_id", vehicleId)
+      .order("end_date", { ascending: false })
+      .order("start_date", { ascending: false }),
+    supabase
+      .from("damage_reports")
+      .select(
+        "*, bookings(id, booking_number, customer_name, start_date, end_date), vehicles(id, name, license_plate), damage_report_messages(*)",
+      )
+      .eq("vehicle_id", vehicleId)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  if (bookingsResult.error) {
+    console.error("getVehicleHistory:bookings", bookingsResult.error.message);
+  }
+  if (damagesResult.error) {
+    console.error("getVehicleHistory:damages", damagesResult.error.message);
+  }
+
+  const bookings = ((bookingsResult.data ?? []) as BookingWithVehicle[]).map(
+    (booking) => ({
+      ...booking,
+      status: getBookingStatus(booking.start_date, booking.end_date, today),
+    }),
+  );
+
+  const damages = ((damagesResult.data ?? []) as Array<
+    DamageReport & {
+      bookings: DamageReportWithRelations["bookings"];
+      vehicles: DamageReportWithRelations["vehicles"];
+      damage_report_messages?: DamageReportMessage[] | null;
+    }
+  >).map((row) => {
+    const messages = [...(row.damage_report_messages ?? [])].sort((a, b) =>
+      a.created_at.localeCompare(b.created_at),
+    );
+    const { damage_report_messages: _ignored, ...rest } = row;
+    return { ...rest, messages };
+  });
+
+  return { vehicle, bookings, damages };
 }
 
 export async function listLoyaltyOffers(): Promise<LoyaltyOffer[]> {

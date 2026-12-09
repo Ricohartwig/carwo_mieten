@@ -55,6 +55,16 @@ export function todayIsoDate(now = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+/** Kalendertag in Europe/Berlin als YYYY-MM-DD (für Admin-Tageslisten). */
+export function berlinTodayIsoDate(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Berlin",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
 /**
  * Buchungsstatus relativ zum heutigen Tag:
  * Aktiv (inkl. Start-/Endtag), Geplant, Beendet.
