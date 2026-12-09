@@ -1,0 +1,148 @@
+"use server";
+
+import {
+  findAvailableVehicleId,
+  getCategoryDetail,
+  getPublicRentalSettings,
+  listActiveRentalExtras,
+  suggestPublicBookingNumber,
+} from "@/lib/booking/data";
+import { isIsoDate, isTimeHm } from "@/lib/booking/params";
+import { computeBookingPrice } from "@/lib/booking/pricing";
+import { isMietklasseCode } from "@/lib/mietklassen";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { generateAccessCode } from "@/lib/utils/code-generator";
+import { redirect } from "next/navigation";
+
+export type PublicBookingState = {
+  error?: string;
+};
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export async function submitPublicBookingAction(
+  _prev: PublicBookingState,
+  formData: FormData,
+): Promise<PublicBookingState> {
+  const customerName = String(formData.get("customer_name") ?? "").trim();
+  const customerEmail = String(formData.get("customer_email") ?? "").trim();
+  const category = String(formData.get("category") ?? "").trim().toUpperCase();
+  const startDate = String(formData.get("start") ?? "").trim();
+  const endDate = String(formData.get("end") ?? "").trim();
+  const startTime = String(formData.get("startTime") ?? "").trim();
+  const endTime = String(formData.get("endTime") ?? "").trim();
+  const extrasRaw = String(formData.get("extras") ?? "").trim();
+  const embed = String(formData.get("embed") ?? "") === "1";
+  const selectedExtraIds = extrasRaw
+    ? extrasRaw.split(",").map((v) => v.trim()).filter(Boolean)
+    : [];
+
+  if (!customerName) return { error: "Bitte Namen angeben." };
+  if (!customerEmail || !EMAIL_PATTERN.test(customerEmail)) {
+    return { error: "Bitte gültige E-Mail angeben." };
+  }
+  if (!isMietklasseCode(category)) {
+    return { error: "Ungültige Mietklasse." };
+  }
+  if (!isIsoDate(startDate) || !isIsoDate(endDate) || endDate < startDate) {
+    return { error: "Zeitraum ist ungültig." };
+  }
+  if (!isTimeHm(startTime) || !isTimeHm(endTime)) {
+    return { error: "Zeiten sind ungültig." };
+  }
+
+  const [detail, extras, settings] = await Promise.all([
+    getCategoryDetail({ category, start: startDate, end: endDate }),
+    listActiveRentalExtras(),
+    getPublicRentalSettings(),
+  ]);
+
+  if (!detail) return { error: "Mietklasse nicht gefunden." };
+
+  const vehicleId = await findAvailableVehicleId({
+    category,
+    start: startDate,
+    end: endDate,
+  });
+  if (!vehicleId) {
+    return {
+      error:
+        "Für diesen Zeitraum ist kein Fahrzeug der gewählten Gruppe verfügbar.",
+    };
+  }
+
+  const selectedExtras = extras.filter((extra) =>
+    selectedExtraIds.includes(extra.id),
+  );
+  const price = computeBookingPrice({
+    startDate,
+    endDate,
+    dailyRate: detail.dailyRate,
+    extras: selectedExtras,
+    selectedExtraIds,
+  });
+
+  const bookingNumber = await suggestPublicBookingNumber();
+  const accessCode = generateAccessCode();
+  const noteParts = [
+    `Öffentliche Anfrage · ${category}`,
+    settings.payment_note,
+  ].filter(Boolean);
+
+  try {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from("bookings")
+      .insert({
+        customer_name: customerName,
+        customer_email: customerEmail,
+        booking_number: bookingNumber,
+        vehicle_id: vehicleId,
+        start_date: startDate,
+        end_date: endDate,
+        start_time: startTime,
+        end_time: endTime,
+        access_code: accessCode,
+        rental_price: price.grandTotal,
+        source: "public",
+        booking_status: "anfrage",
+        admin_notes: noteParts.join("\n"),
+      })
+      .select("id")
+      .single();
+
+    if (error) {
+      if (error.code === "23505") {
+        return {
+          error: "Buchungsnummer kollidiert – bitte erneut absenden.",
+        };
+      }
+      return { error: `Anfrage fehlgeschlagen: ${error.message}` };
+    }
+
+    if (selectedExtras.length > 0) {
+      const rows = selectedExtras.map((extra) => ({
+        booking_id: data.id,
+        extra_id: extra.id,
+        quantity: 1,
+        unit_price: Number(extra.price) || 0,
+      }));
+      const { error: extrasError } = await supabase
+        .from("booking_extras")
+        .insert(rows);
+      if (extrasError) {
+        console.error("booking_extras insert", extrasError.message);
+      }
+    }
+
+    const qs = new URLSearchParams();
+    qs.set("nr", bookingNumber);
+    if (embed) qs.set("embed", "1");
+    redirect(`/buchen/erfolg?${qs.toString()}`);
+  } catch (err) {
+    if (err && typeof err === "object" && "digest" in err) throw err;
+    return {
+      error: err instanceof Error ? err.message : "Unbekannter Fehler",
+    };
+  }
+}
