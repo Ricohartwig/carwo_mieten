@@ -96,6 +96,81 @@ function parseOptionalEmail(value: FormDataEntryValue | null): string | null {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function parseSelectedExtraIds(formData: FormData): string[] {
+  const ids = formData
+    .getAll("extra_ids")
+    .map((value) => String(value ?? "").trim())
+    .filter(Boolean);
+  return [...new Set(ids)];
+}
+
+/** Ersetzt die Zusatzleistungen einer Buchung; speichert Katalogpreis als Snapshot. */
+async function syncBookingExtras(
+  bookingId: string,
+  formData: FormData,
+): Promise<string | null> {
+  const selectedIds = parseSelectedExtraIds(formData);
+  const supabase = createAdminClient();
+
+  const { data: catalog, error: catalogError } = await supabase
+    .from("rental_extras")
+    .select("id, price, is_active");
+
+  if (catalogError) {
+    return `Extras konnten nicht geladen werden: ${catalogError.message}`;
+  }
+
+  const byId = new Map(
+    (catalog ?? []).map((row) => [
+      String(row.id),
+      { price: Number(row.price), is_active: Boolean(row.is_active) },
+    ]),
+  );
+
+  const { error: deleteError } = await supabase
+    .from("booking_extras")
+    .delete()
+    .eq("booking_id", bookingId);
+
+  if (deleteError) {
+    return `Extras konnten nicht aktualisiert werden: ${deleteError.message}`;
+  }
+
+  if (selectedIds.length === 0) return null;
+
+  const rows: Array<{
+    booking_id: string;
+    extra_id: string;
+    quantity: number;
+    unit_price: number;
+  }> = [];
+
+  for (const extraId of selectedIds) {
+    const extra = byId.get(extraId);
+    if (!extra) {
+      return "Mindestens ein gewähltes Extra existiert nicht mehr.";
+    }
+    if (!Number.isFinite(extra.price) || extra.price < 0) {
+      return "Extra-Preis ist ungültig.";
+    }
+    rows.push({
+      booking_id: bookingId,
+      extra_id: extraId,
+      quantity: 1,
+      unit_price: extra.price,
+    });
+  }
+
+  const { error: insertError } = await supabase
+    .from("booking_extras")
+    .insert(rows);
+
+  if (insertError) {
+    return `Extras speichern fehlgeschlagen: ${insertError.message}`;
+  }
+  return null;
+}
+
 function buildPayload(
   formData: FormData,
   options: { requireEmail: boolean } = { requireEmail: true },
@@ -204,8 +279,12 @@ export async function createBookingAction(
       return { error: `Speichern fehlgeschlagen: ${error.message}` };
     }
 
+    const extrasError = await syncBookingExtras(data.id, formData);
+    if (extrasError) return { error: extrasError };
+
     revalidatePath("/admin");
     revalidatePath("/admin/bookings");
+    revalidatePath("/admin/rental");
     redirect(`/admin/bookings/${data.id}?created=1`);
   } catch (err) {
     if (err && typeof err === "object" && "digest" in err) throw err;
@@ -287,10 +366,14 @@ export async function updateBookingAction(
       return { error: `Aktualisieren fehlgeschlagen: ${error.message}` };
     }
 
+    const extrasError = await syncBookingExtras(id, formData);
+    if (extrasError) return { error: extrasError };
+
     revalidatePath("/admin");
     revalidatePath("/admin/bookings");
     revalidatePath(`/admin/bookings/${id}`);
     revalidatePath(`/admin/print/${id}`);
+    revalidatePath("/admin/rental");
 
     return {
       success: regenerate

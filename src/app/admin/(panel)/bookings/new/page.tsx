@@ -1,5 +1,9 @@
 import { BookingForm } from "@/components/admin/BookingForm";
-import { listVehicles, suggestNextBookingNumber } from "@/lib/admin/data";
+import {
+  listRentalExtrasForBookingForm,
+  listVehicles,
+  suggestNextBookingNumber,
+} from "@/lib/admin/data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -11,15 +15,17 @@ export const metadata: Metadata = {
 export const instant = false;
 
 async function NewBookingContent() {
-  const [vehicles, suggestedBookingNumber] = await Promise.all([
+  const [vehicles, suggestedBookingNumber, extras] = await Promise.all([
     listVehicles(),
     suggestNextBookingNumber(),
+    listRentalExtrasForBookingForm(),
   ]);
 
   return (
     <BookingForm
       vehicles={vehicles}
       suggestedBookingNumber={suggestedBookingNumber}
+      extras={extras}
     />
   );
 }

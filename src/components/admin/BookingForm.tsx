@@ -10,19 +10,34 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { BookingWithVehicle } from "@/lib/admin/data";
 import { mietklasseLabel } from "@/lib/mietklassen";
-import type { Vehicle } from "@/types/database";
-import { formatDateRangeDe } from "@/lib/utils/format";
+import {
+  RENTAL_EXTRA_PRICING_TYPES,
+  type RentalExtra,
+  type Vehicle,
+} from "@/types/database";
+import { formatDateRangeDe, formatEuro } from "@/lib/utils/format";
 import { AlertTriangle, Printer, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState } from "react";
 
 const initialState: BookingActionState = {};
 
+function pricingTypeLabel(value: RentalExtra["pricing_type"]): string {
+  return (
+    RENTAL_EXTRA_PRICING_TYPES.find((entry) => entry.value === value)?.label ??
+    value
+  );
+}
+
 type Props = {
   vehicles: Pick<Vehicle, "id" | "name" | "internal_number" | "license_plate" | "category">[];
   booking?: BookingWithVehicle;
   suggestedBookingNumber?: string;
   showCreatedSuccess?: boolean;
+  /** Aktive Katalog-Extras (+ ggf. bereits gewählte inaktive). */
+  extras?: RentalExtra[];
+  /** Extra-IDs, die an dieser Buchung hängen. */
+  selectedExtraIds?: string[];
 };
 
 export function BookingForm({
@@ -30,6 +45,8 @@ export function BookingForm({
   booking,
   suggestedBookingNumber,
   showCreatedSuccess = false,
+  extras = [],
+  selectedExtraIds = [],
 }: Props) {
   const isEdit = Boolean(booking);
   const boundAction = useMemo(
@@ -42,6 +59,16 @@ export function BookingForm({
   const [confirmOverlap, setConfirmOverlap] = useState(false);
   /** Warnung ausblenden, sobald Fahrzeug/Zeitraum lokal geändert wurde */
   const [scheduleDirty, setScheduleDirty] = useState(false);
+  const [checkedExtraIds, setCheckedExtraIds] = useState<string[]>(
+    () => selectedExtraIds,
+  );
+  const extrasTotal = useMemo(
+    () =>
+      extras
+        .filter((extra) => checkedExtraIds.includes(extra.id))
+        .reduce((sum, extra) => sum + Number(extra.price || 0), 0),
+    [checkedExtraIds, extras],
+  );
   const displayedCode = state.accessCode ?? booking?.access_code;
   const existingEmailMissing =
     isEdit && !String(booking?.customer_email ?? "").trim();
@@ -312,6 +339,90 @@ export function BookingForm({
             </select>
           </label>
         </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-[family-name:var(--font-syne)] text-lg font-semibold">
+              Zusatzleistungen
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Preise werden zum Speichern als Snapshot an die Buchung gehängt.
+              Katalog pflegen unter Vermietung → Extras.
+            </p>
+          </div>
+          {extras.length > 0 ? (
+            <p className="text-sm font-semibold text-slate-900">
+              Extras gesamt: {formatEuro(extrasTotal)}
+            </p>
+          ) : null}
+        </div>
+        {extras.length === 0 ? (
+          <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+            Noch keine aktiven Extras. Lege welche unter{" "}
+            <Link
+              href="/admin/rental/extras"
+              className="font-semibold text-slate-900 underline-offset-2 hover:underline"
+            >
+              Vermietung → Extras
+            </Link>{" "}
+            an.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {extras.map((extra) => {
+              const checked = checkedExtraIds.includes(extra.id);
+              return (
+                <li key={extra.id}>
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
+                      checked
+                        ? "border-amber-300 bg-amber-50"
+                        : "border-slate-200 bg-white"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      name="extra_ids"
+                      value={extra.id}
+                      checked={checked}
+                      disabled={isPending}
+                      onChange={(event) => {
+                        const next = event.target.checked
+                          ? [...checkedExtraIds, extra.id]
+                          : checkedExtraIds.filter((id) => id !== extra.id);
+                        setCheckedExtraIds(next);
+                      }}
+                      className="mt-1 h-4 w-4 rounded border-slate-300"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-semibold text-slate-900">
+                          {extra.name}
+                          {!extra.is_active ? (
+                            <span className="ml-2 text-xs font-medium text-slate-500">
+                              (inaktiv)
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="font-semibold text-slate-900">
+                          {formatEuro(extra.price)}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block text-xs text-slate-500">
+                        {pricingTypeLabel(extra.pricing_type)}
+                        {extra.description
+                          ? ` · ${extra.description}`
+                          : null}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
 
       <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-5">

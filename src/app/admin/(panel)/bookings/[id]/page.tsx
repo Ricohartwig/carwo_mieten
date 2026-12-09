@@ -2,7 +2,9 @@ import { BookingForm } from "@/components/admin/BookingForm";
 import { ReturnHandoverPanel } from "@/components/admin/ReturnHandoverPanel";
 import {
   getBooking,
+  listBookingExtras,
   listDamageReports,
+  listRentalExtrasForBookingForm,
   listVehicles,
 } from "@/lib/admin/data";
 import type { Metadata } from "next";
@@ -23,13 +25,16 @@ async function EditBookingContent({
   id: string;
   created: boolean;
 }) {
-  const [booking, vehicles, allDamages] = await Promise.all([
+  const [booking, vehicles, allDamages, bookingExtras] = await Promise.all([
     getBooking(id),
     listVehicles(),
     listDamageReports(),
+    listBookingExtras(id),
   ]);
   if (!booking) notFound();
 
+  const selectedExtraIds = bookingExtras.map((row) => row.extra_id);
+  const extras = await listRentalExtrasForBookingForm(selectedExtraIds);
   const bookingDamages = allDamages.filter((d) => d.booking_id === id);
 
   return (
@@ -60,6 +65,8 @@ async function EditBookingContent({
         booking={booking}
         vehicles={vehicles}
         showCreatedSuccess={created}
+        extras={extras}
+        selectedExtraIds={selectedExtraIds}
       />
     </div>
   );

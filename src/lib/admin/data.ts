@@ -14,6 +14,7 @@ import type {
   JourneyImpulse,
   LoyaltyOffer,
   Referral,
+  BookingExtra,
   RentalCategoryRate,
   RentalExtra,
   RentalSetting,
@@ -747,6 +748,43 @@ export async function listRentalExtras(): Promise<RentalExtra[]> {
     return [];
   }
   return (data ?? []) as RentalExtra[];
+}
+
+/** Aktive Katalog-Extras; bei Edit auch inaktive, die bereits an der Buchung hängen. */
+export async function listRentalExtrasForBookingForm(
+  selectedExtraIds: string[] = [],
+): Promise<RentalExtra[]> {
+  const all = await listRentalExtras();
+  const selected = new Set(selectedExtraIds);
+  return all.filter((extra) => extra.is_active || selected.has(extra.id));
+}
+
+export type BookingExtraWithCatalog = BookingExtra & {
+  rental_extras: Pick<
+    RentalExtra,
+    "id" | "name" | "pricing_type" | "price" | "is_active"
+  > | null;
+};
+
+export async function listBookingExtras(
+  bookingId: string,
+): Promise<BookingExtraWithCatalog[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("booking_extras")
+    .select(
+      "*, rental_extras(id, name, pricing_type, price, is_active)",
+    )
+    .eq("booking_id", bookingId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("listBookingExtras", error.message);
+    return [];
+  }
+  return (data ?? []) as BookingExtraWithCatalog[];
 }
 
 export async function listRentalCategoryRates(): Promise<RentalCategoryRate[]> {
