@@ -21,12 +21,17 @@ type Props = {
   onSelect?: (customer: CustomerPickerValue | null) => void;
   /** Hidden input name for customer_id */
   name?: string;
+  /** Link zum CMS (default). `null` = kein Link; dann `onCreateClick` nutzen. */
+  createHref?: string | null;
+  onCreateClick?: () => void;
 };
 
 export function CustomerPicker({
   initialCustomer = null,
   onSelect,
   name = "customer_id",
+  createHref = "/admin/customers/new",
+  onCreateClick,
 }: Props) {
   const [selected, setSelected] = useState<CustomerPickerValue | null>(
     initialCustomer,
@@ -75,13 +80,24 @@ export function CustomerPicker({
       <input type="hidden" name={name} value={selected?.id ?? ""} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-slate-800">Mieter aus CMS</p>
-        <Link
-          href="/admin/customers/new"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 underline-offset-2 hover:underline"
-        >
-          <UserRoundPlus className="h-3.5 w-3.5" />
-          Neu anlegen
-        </Link>
+        {onCreateClick ? (
+          <button
+            type="button"
+            onClick={onCreateClick}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 underline-offset-2 hover:underline"
+          >
+            <UserRoundPlus className="h-3.5 w-3.5" />
+            Neu anlegen
+          </button>
+        ) : createHref ? (
+          <Link
+            href={createHref}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 underline-offset-2 hover:underline"
+          >
+            <UserRoundPlus className="h-3.5 w-3.5" />
+            Neu anlegen
+          </Link>
+        ) : null}
       </div>
 
       {selected ? (
