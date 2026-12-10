@@ -10,6 +10,8 @@ import {
   getBookingStatus,
   type BookingStatus,
 } from "@/lib/utils/format";
+import { paymentSettingsFromMap } from "@/lib/admin/booking-payments";
+import { rentalDayCount } from "@/lib/booking/pricing";
 import type {
   Booking,
   DamageReport,
@@ -18,6 +20,9 @@ import type {
   Inquiry,
   LoyaltyOffer,
   Referral,
+  RentalExtra,
+  RentalExtraPricingType,
+  RentalSetting,
   ReviewFeedback,
   Vehicle,
   Video,
@@ -40,6 +45,15 @@ export type RenterVideo = Video & {
 /** Mieter-sichtbare Buchungsfelder – ohne interne Admin-Notizen. */
 export type RenterBooking = Omit<Booking, "admin_notes">;
 
+export type RenterBookingExtra = {
+  id: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  pricingType: RentalExtraPricingType | null;
+};
+
 export type RenterDashboardData = {
   booking: RenterBooking;
   vehicle: Vehicle;
@@ -50,10 +64,13 @@ export type RenterDashboardData = {
   loyaltyOffer: LoyaltyOffer | null;
   damageReports: DamageReportWithMessages[];
   review: ReviewFeedback | null;
+  extras: RenterBookingExtra[];
+  depositEur: number | null;
+  depositPaid: boolean;
 };
 
 const RENTER_BOOKING_COLUMNS =
-  "id, booking_number, customer_name, customer_email, vehicle_id, start_date, end_date, start_time, end_time, access_code, rental_price, source, booking_status, returned_at, created_at" as const;
+  "id, booking_number, customer_name, customer_email, vehicle_id, start_date, end_date, start_time, end_time, access_code, rental_price, source, booking_status, deposit_paid_at, returned_at, created_at" as const;
 
 function originLabel(scope: VideoScopeType, category: string): string {
   switch (scope) {
@@ -126,6 +143,8 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     { data: loyaltyRows, error: loyaltyError },
     { data: dismissalRows, error: dismissalError },
     { data: damageRows, error: damageError },
+    { data: extraRows, error: extrasError },
+    { data: settingsRows, error: settingsError },
   ] = await Promise.all([
     supabase.from("videos").select("*"),
     supabase
@@ -157,6 +176,14 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
       .select("*, damage_report_messages(*)")
       .eq("booking_id", booking.id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("booking_extras")
+      .select(
+        "id, quantity, unit_price, rental_extras(id, name, pricing_type)",
+      )
+      .eq("booking_id", booking.id)
+      .order("created_at", { ascending: true }),
+    supabase.from("rental_settings").select("key, value"),
   ]);
 
   if (videosError) {
@@ -180,6 +207,53 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
   if (damageError) {
     console.error("getRenterDashboardData damage", damageError.message);
   }
+  if (extrasError) {
+    console.error("getRenterDashboardData extras", extrasError.message);
+  }
+  if (settingsError) {
+    console.error("getRenterDashboardData settings", settingsError.message);
+  }
+
+  const days = rentalDayCount(booking.start_date, booking.end_date);
+  const extras: RenterBookingExtra[] = (
+    (extraRows ?? []) as Array<{
+      id: string;
+      quantity: number;
+      unit_price: number;
+      rental_extras:
+        | Pick<RentalExtra, "id" | "name" | "pricing_type">
+        | Pick<RentalExtra, "id" | "name" | "pricing_type">[]
+        | null;
+    }>
+  ).map((row) => {
+    const catalog = Array.isArray(row.rental_extras)
+      ? row.rental_extras[0] ?? null
+      : row.rental_extras;
+    const quantity = Math.max(1, Number(row.quantity) || 1);
+    const unitPrice = Number(row.unit_price) || 0;
+    const pricingType = (catalog?.pricing_type ?? null) as
+      | RentalExtraPricingType
+      | null;
+    const lineTotal =
+      pricingType === "per_day"
+        ? unitPrice * Math.max(days, 1) * quantity
+        : unitPrice * quantity;
+    return {
+      id: row.id,
+      name: catalog?.name?.trim() || "Zusatzleistung",
+      quantity,
+      unitPrice,
+      lineTotal: Math.round(lineTotal * 100) / 100,
+      pricingType,
+    };
+  });
+
+  const settingsMap = Object.fromEntries(
+    ((settingsRows ?? []) as RentalSetting[]).map((row) => [row.key, row.value]),
+  );
+  const paymentSettings = paymentSettingsFromMap(settingsMap);
+  const depositEur =
+    paymentSettings.depositEur > 0 ? paymentSettings.depositEur : null;
 
   const linkedVideoIds = new Set(
     (vehicleLinks ?? []).map((row) => String((row as { video_id: string }).video_id)),
@@ -244,6 +318,9 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
       return { ...report, messages };
     }),
     review: (reviewRow as ReviewFeedback | null) ?? null,
+    extras,
+    depositEur,
+    depositPaid: Boolean(booking.deposit_paid_at),
   };
 }
 

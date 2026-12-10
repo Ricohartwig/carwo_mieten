@@ -1,5 +1,6 @@
 "use client";
 
+import { BookingCostsCard } from "@/components/renter/BookingCostsCard";
 import { FuelTireCard, hasFuelTireData } from "@/components/renter/FuelTireCard";
 import { LoyaltyOfferCard } from "@/components/renter/LoyaltyOfferCard";
 import { PushOptInBanner } from "@/components/renter/PushOptInBanner";
@@ -20,8 +21,17 @@ import {
 import Link from "next/link";
 
 export function StartHome() {
-  const { booking, vehicle, videos, referral, loyaltyOffer, review } =
-    useRenterData();
+  const {
+    booking,
+    vehicle,
+    videos,
+    referral,
+    loyaltyOffer,
+    review,
+    extras,
+    depositEur,
+    depositPaid,
+  } = useRenterData();
   const tripEndedOrReturnDay = todayIsoDate() >= booking.end_date;
   const showReferralHighlight = Boolean(referral) && tripEndedOrReturnDay;
   const showFuel = hasFuelTireData(vehicle);
@@ -36,6 +46,13 @@ export function StartHome() {
       {showReferralHighlight && referral ? (
         <ReferralCard referral={referral} variant="highlight" />
       ) : null}
+
+      <BookingCostsCard
+        extras={extras}
+        depositEur={depositEur}
+        depositPaid={depositPaid}
+        rentalPrice={booking.rental_price}
+      />
 
       <section className="overflow-hidden rounded-2xl border border-carwo-border bg-white">
         <div className="relative aspect-[16/10] bg-carwo-ink">
