@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.0.13";
+export const CURRENT_APP_VERSION = "1.0.14";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -29,13 +29,24 @@ export const CURRENT_APP_VERSION = "1.0.13";
  */
 export const VERSION_HISTORY: VersionRelease[] = [
   {
+    version: "1.0.14",
+    date: "2026-12-10",
+    title: "Admin-Navigation übersichtlicher",
+    items: [
+      {
+        text: "Linke Navigation in Gruppen (Betrieb, Kunden, Angebot, Bindung, System) mit kürzeren Labels",
+        status: "offen",
+      },
+    ],
+  },
+  {
     version: "1.0.13",
     date: "2026-12-10",
     title: "Zugangsblatt mit Logo",
     items: [
       {
         text: "Kunden-Zugangsblatt: CarWo-Logo im Kopf statt Text, kompakt auf eine A4-Seite",
-        status: "offen",
+        status: "live",
       },
     ],
   },

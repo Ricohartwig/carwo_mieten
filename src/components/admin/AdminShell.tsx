@@ -35,27 +35,67 @@ type NavItem = {
   isMatch?: (pathname: string) => boolean;
 };
 
-const NAV_ITEMS: NavItem[] = [
+type NavGroup = {
+  id: string;
+  label: string;
+  items: NavItem[];
+};
+
+const NAV_GROUPS: NavGroup[] = [
   {
-    href: "/admin",
-    label: "Buchungen",
-    icon: LayoutDashboard,
-    isMatch: (pathname) =>
-      pathname === "/admin" || pathname.startsWith("/admin/bookings"),
+    id: "betrieb",
+    label: "Betrieb",
+    items: [
+      {
+        href: "/admin",
+        label: "Buchungen",
+        icon: LayoutDashboard,
+        isMatch: (pathname) =>
+          pathname === "/admin" || pathname.startsWith("/admin/bookings"),
+      },
+      {
+        href: "/admin/belegungsplan",
+        label: "Belegungsplan",
+        icon: CalendarDays,
+      },
+      { href: "/admin/damage-reports", label: "Schäden", icon: Camera },
+      { href: "/admin/exports", label: "Exporte", icon: FileDown },
+    ],
   },
-  { href: "/admin/belegungsplan", label: "Belegungsplan", icon: CalendarDays },
-  { href: "/admin/customers", label: "Mieter", icon: UserRound },
-  { href: "/admin/rental", label: "Katalog", icon: Settings2 },
-  { href: "/admin/vehicles", label: "Fuhrpark (Fahrzeuge)", icon: Caravan },
-  { href: "/admin/videos", label: "YouTube-Videothek", icon: Video },
-  { href: "/admin/inquiries", label: "Kundenanfragen", icon: MessageSquare },
-  { href: "/admin/feedback", label: "Bewertungen", icon: Star },
-  { href: "/admin/referrals", label: "Empfehlungen", icon: Gift },
-  { href: "/admin/damage-reports", label: "Schäden", icon: Camera },
-  { href: "/admin/exports", label: "Exporte / PDF", icon: FileDown },
-  { href: "/admin/loyalty", label: "Treue-Angebote", icon: Heart },
-  { href: "/admin/impulses", label: "Reise-Impulse", icon: Bell },
-  { href: "/admin/versions", label: "Versionsverlauf", icon: History },
+  {
+    id: "kunden",
+    label: "Kunden",
+    items: [
+      { href: "/admin/customers", label: "Mieter", icon: UserRound },
+      { href: "/admin/inquiries", label: "Anfragen", icon: MessageSquare },
+      { href: "/admin/feedback", label: "Bewertungen", icon: Star },
+    ],
+  },
+  {
+    id: "angebot",
+    label: "Angebot",
+    items: [
+      { href: "/admin/rental", label: "Katalog", icon: Settings2 },
+      { href: "/admin/vehicles", label: "Fuhrpark", icon: Caravan },
+      { href: "/admin/videos", label: "Videos", icon: Video },
+    ],
+  },
+  {
+    id: "bindung",
+    label: "Bindung",
+    items: [
+      { href: "/admin/referrals", label: "Empfehlungen", icon: Gift },
+      { href: "/admin/loyalty", label: "Treue", icon: Heart },
+      { href: "/admin/impulses", label: "Impulse", icon: Bell },
+    ],
+  },
+  {
+    id: "system",
+    label: "System",
+    items: [
+      { href: "/admin/versions", label: "Versionen", icon: History },
+    ],
+  },
 ];
 
 function isActive(pathname: string, item: NavItem) {
@@ -78,88 +118,101 @@ export function AdminShell({
   const headerBadgeCount = newInquiryCount + newFeedbackCount;
 
   const nav = (
-    <nav className="flex flex-col gap-1">
-      {NAV_ITEMS.map((item) => {
-        const active = isActive(pathname, item);
-        const Icon = item.icon;
-        const badgeCount =
-          item.href === "/admin/inquiries"
-            ? newInquiryCount
-            : item.href === "/admin/feedback"
-              ? newFeedbackCount
-              : 0;
-        const showBadge = badgeCount > 0;
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={() => setOpen(false)}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
-              active
-                ? "bg-amber-500 text-slate-900"
-                : "text-slate-300 hover:bg-white/10 hover:text-white",
-            )}
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span className="flex-1">{item.label}</span>
-            {showBadge ? (
-              <span
-                className={cn(
-                  "inline-flex min-h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold",
-                  active
-                    ? "bg-slate-900 text-amber-300"
-                    : "bg-amber-500 text-slate-900",
-                )}
-                aria-label={
-                  item.href === "/admin/feedback"
-                    ? `${badgeCount} neues internes Feedback`
-                    : `${badgeCount} neue Anfragen`
-                }
-              >
-                {badgeCount > 99 ? "99+" : badgeCount}
-              </span>
-            ) : null}
-          </Link>
-        );
-      })}
+    <nav className="flex flex-col gap-4">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.id}>
+          <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            {group.label}
+          </p>
+          <div className="flex flex-col gap-0.5">
+            {group.items.map((item) => {
+              const active = isActive(pathname, item);
+              const Icon = item.icon;
+              const badgeCount =
+                item.href === "/admin/inquiries"
+                  ? newInquiryCount
+                  : item.href === "/admin/feedback"
+                    ? newFeedbackCount
+                    : 0;
+              const showBadge = badgeCount > 0;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    "inline-flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
+                    active
+                      ? "bg-amber-500 text-slate-900"
+                      : "text-slate-300 hover:bg-white/10 hover:text-white",
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="flex-1">{item.label}</span>
+                  {showBadge ? (
+                    <span
+                      className={cn(
+                        "inline-flex min-h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold",
+                        active
+                          ? "bg-slate-900 text-amber-300"
+                          : "bg-amber-500 text-slate-900",
+                      )}
+                      aria-label={
+                        item.href === "/admin/feedback"
+                          ? `${badgeCount} neues internes Feedback`
+                          : `${badgeCount} neue Anfragen`
+                      }
+                    >
+                      {badgeCount > 99 ? "99+" : badgeCount}
+                    </span>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
 
-      <div className="my-3 h-px bg-white/10" />
+      <div className="h-px bg-white/10" />
 
-      <Link
-        href="/login"
-        onClick={() => setOpen(false)}
-        className="inline-flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
-      >
-        <ExternalLink className="h-4 w-4 shrink-0" />
-        Zur Mieter-Ansicht
-      </Link>
-
-      <form action={logoutAdminAction}>
-        <button
-          type="submit"
-          className="inline-flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
+      <div className="flex flex-col gap-0.5">
+        <Link
+          href="/login"
+          onClick={() => setOpen(false)}
+          className="inline-flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
         >
-          <LogOut className="h-4 w-4 shrink-0" />
-          Abmelden
-        </button>
-      </form>
+          <ExternalLink className="h-4 w-4 shrink-0" />
+          Mieter-Ansicht
+        </Link>
+
+        <form action={logoutAdminAction}>
+          <button
+            type="submit"
+            className="inline-flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            Abmelden
+          </button>
+        </form>
+      </div>
     </nav>
   );
 
   return (
     <div className="min-h-full bg-carwo-bg">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-slate-900 px-4 py-6 text-white print:hidden lg:flex">
-        <div className="mb-8 px-2">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-slate-900 px-3 py-5 text-white print:hidden lg:flex">
+        <div className="mb-6 px-2">
           <p className="font-[family-name:var(--font-syne)] text-2xl font-extrabold tracking-tight">
             Car<span className="text-amber-400">Wo</span>
           </p>
-          <p className="mt-1 text-xs font-medium text-slate-400">Admin · Dresden</p>
+          <p className="mt-1 text-xs font-medium text-slate-400">
+            Admin · Dresden
+          </p>
         </div>
         {nav}
       </aside>
 
-      <div className="lg:pl-64 print:pl-0">
+      <div className="lg:pl-60 print:pl-0">
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur print:hidden lg:hidden">
           <div className="flex min-h-14 items-center justify-between px-4">
             <div className="flex items-center gap-2">
@@ -182,7 +235,7 @@ export function AdminShell({
             </button>
           </div>
           {open ? (
-            <div className="border-t border-slate-800 bg-slate-900 px-4 py-4 text-white">
+            <div className="max-h-[80vh] overflow-y-auto border-t border-slate-800 bg-slate-900 px-3 py-4 text-white">
               {nav}
             </div>
           ) : null}
