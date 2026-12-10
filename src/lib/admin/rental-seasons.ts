@@ -106,6 +106,14 @@ export type SeasonRateLike = {
   daily_rate: number | null;
 };
 
+export type SeasonalPriceSegment = {
+  seasonKey: RentalSeasonKey;
+  label: string;
+  nights: number;
+  dailyRate: number;
+  subtotal: number;
+};
+
 /**
  * Summiert Tagessätze über Mietnächte (end exclusive).
  * Fehlende Saison oder fehlender Preis → null (kein vollständiger Vorschlag).
@@ -116,7 +124,12 @@ export function computeSeasonalRentalPrice(params: {
   endDate: string;
   windows: SeasonWindowLike[];
   rates: SeasonRateLike[];
-}): { total: number; nights: number; missing: boolean } | null {
+}): {
+  total: number;
+  nights: number;
+  missing: boolean;
+  segments: SeasonalPriceSegment[];
+} | null {
   const { category, startDate, endDate, windows, rates } = params;
   if (!startDate || !endDate || endDate <= startDate) return null;
 
@@ -129,6 +142,7 @@ export function computeSeasonalRentalPrice(params: {
   let total = 0;
   let nights = 0;
   let missing = false;
+  const segmentMap = new Map<RentalSeasonKey, SeasonalPriceSegment>();
   let cursor = startDate;
   while (cursor < endDate) {
     nights += 1;
@@ -143,6 +157,19 @@ export function computeSeasonalRentalPrice(params: {
       missing = true;
     } else {
       total += rate;
+      const existing = segmentMap.get(season);
+      if (existing) {
+        existing.nights += 1;
+        existing.subtotal = Math.round((existing.subtotal + rate) * 100) / 100;
+      } else {
+        segmentMap.set(season, {
+          seasonKey: season,
+          label: RENTAL_SEASON_LABELS[season],
+          nights: 1,
+          dailyRate: rate,
+          subtotal: rate,
+        });
+      }
     }
     cursor = addDaysIso(cursor, 1);
   }
@@ -152,6 +179,7 @@ export function computeSeasonalRentalPrice(params: {
     total: Math.round(total * 100) / 100,
     nights,
     missing,
+    segments: [...segmentMap.values()],
   };
 }
 

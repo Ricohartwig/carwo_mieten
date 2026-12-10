@@ -452,6 +452,13 @@ export async function resolvePublicBasePrice(params: {
   dailyRate: number | null;
   seasonal: boolean;
   missingSeasonRates: boolean;
+  segments: Array<{
+    seasonKey: string;
+    label: string;
+    nights: number;
+    dailyRate: number;
+    subtotal: number;
+  }>;
 }> {
   const season = await listSeasonDataForRange(params.start, params.end);
   const seasonal = computeSeasonalRentalPrice({
@@ -469,6 +476,7 @@ export async function resolvePublicBasePrice(params: {
         Math.round((seasonal.total / seasonal.nights) * 100) / 100,
       seasonal: true,
       missingSeasonRates: false,
+      segments: seasonal.segments,
     };
   }
 
@@ -490,6 +498,7 @@ export async function resolvePublicBasePrice(params: {
     dailyRate: params.flatDailyRate,
     seasonal: false,
     missingSeasonRates: Boolean(seasonal?.missing),
+    segments: [],
   };
 }
 
