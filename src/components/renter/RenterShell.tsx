@@ -23,9 +23,9 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 }
 
 export function RenterShell({ children }: { children: React.ReactNode }) {
-  const { booking, status } = useRenterData();
+  const { booking, status, vehicleRevealed } = useRenterData();
   const pathname = usePathname();
-  const fullscreen = pathname.includes("/ferry-card");
+  const fullscreen = pathname.includes("/ferry-card") && vehicleRevealed;
 
   if (fullscreen) {
     return <div className="min-h-full flex-1 bg-carwo-ink">{children}</div>;

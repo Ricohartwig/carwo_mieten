@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.0.3";
+export const CURRENT_APP_VERSION = "1.0.4";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -28,6 +28,21 @@ export const CURRENT_APP_VERSION = "1.0.3";
  * 1.0.0 = Produkt-Release: Brand-Buchung, Ops-PDF, Flotte & Preise (#43–#48).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "1.0.4",
+    date: "2026-12-10",
+    title: "Kategorie bis Abreise, Druck beim Anlegen",
+    items: [
+      {
+        text: "Mieter-App: bis Abholtag nur Mietklasse (Videos/Kosten); konkretes Fahrzeug inkl. Maße/Kennzeichen ab Abreisetag",
+        status: "live",
+      },
+      {
+        text: "Nach Anlegen der Vermietung direkt Zugangsblatt-Druck (Kategorie-Ansicht für den Kunden)",
+        status: "live",
+      },
+    ],
+  },
   {
     version: "1.0.3",
     date: "2026-12-10",

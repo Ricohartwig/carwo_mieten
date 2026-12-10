@@ -1,5 +1,10 @@
 import type { BookingWithVehicle } from "@/lib/admin/data";
 import { mietklasseLabel } from "@/lib/mietklassen";
+import {
+  categoryDisplayName,
+  categoryHeroImage,
+  isVehicleRevealedToRenter,
+} from "@/lib/renter/vehicle-reveal";
 import { formatCm, formatDateDe, formatDateRangeDe } from "@/lib/utils/format";
 
 type Props = {
@@ -11,6 +16,14 @@ type Props = {
 
 export function PrintSheet({ booking, loginUrl, qrDataUrl, appOrigin }: Props) {
   const vehicle = booking.vehicles;
+  const category = vehicle?.category ?? "";
+  const revealed = isVehicleRevealedToRenter(booking.start_date);
+  const displayName = revealed
+    ? (vehicle?.name ?? "Fahrzeug")
+    : category
+      ? categoryDisplayName(category)
+      : "Deine Mietklasse";
+  const hero = !revealed && category ? categoryHeroImage(category) : null;
 
   return (
     <article className="mx-auto max-w-[210mm] rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
@@ -25,7 +38,9 @@ export function PrintSheet({ booking, loginUrl, qrDataUrl, appOrigin }: Props) {
             </p>
           </div>
           <div className="text-right text-sm text-slate-600">
-            <p className="font-semibold text-slate-900">Zugangsblatt Mieter-App</p>
+            <p className="font-semibold text-slate-900">
+              Zugangsblatt · Mietunterlagen
+            </p>
             <p>{booking.booking_number}</p>
           </div>
         </div>
@@ -37,8 +52,8 @@ export function PrintSheet({ booking, loginUrl, qrDataUrl, appOrigin }: Props) {
         </h1>
         <p className="max-w-2xl text-sm leading-relaxed text-slate-700">
           willkommen bei CarWo Dresden! Mit diesem Blatt loggst du dich in die
-          Mieter-App ein – dort findest du Erklärvideos, Technikdaten und Tipps
-          zu deinem Fahrzeug.
+          Mieter-App ein. Bis zur Abholung siehst du deine Mietklasse, Videos und
+          Kosten – das konkrete Fahrzeug schalten wir am Abholtag frei.
         </p>
         <p className="text-sm text-slate-700">
           Mietzeitraum:{" "}
@@ -49,46 +64,73 @@ export function PrintSheet({ booking, loginUrl, qrDataUrl, appOrigin }: Props) {
 
       <section className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-          Dein Fahrzeug
+          {revealed ? "Dein Fahrzeug" : "Deine Mietklasse"}
         </h2>
-        <p className="mt-1 font-[family-name:var(--font-syne)] text-xl font-semibold text-slate-900">
-          {vehicle?.name ?? "Fahrzeug"}
-        </p>
-        <p className="mt-1 text-sm text-slate-600">
-          {[
-            vehicle?.category ? mietklasseLabel(vehicle.category) : null,
-            vehicle?.internal_number,
-            vehicle?.license_plate,
-          ]
-            .filter(Boolean)
-            .join(" · ") || "–"}
-        </p>
-        <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-          <div>
-            <dt className="text-slate-500">Länge</dt>
-            <dd className="font-semibold text-slate-900">
-              {formatCm(vehicle?.length_cm)}
-            </dd>
+        <div className="mt-2 flex flex-wrap items-start gap-4">
+          {hero ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={hero}
+              alt={displayName}
+              className="h-20 w-28 rounded-lg object-cover"
+            />
+          ) : null}
+          <div className="min-w-0 flex-1">
+            <p className="font-[family-name:var(--font-syne)] text-xl font-semibold text-slate-900">
+              {displayName}
+            </p>
+            <p className="mt-1 text-sm text-slate-600">
+              {revealed
+                ? [
+                    category ? mietklasseLabel(category) : null,
+                    vehicle?.internal_number,
+                    vehicle?.license_plate,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "–"
+                : [
+                    category ? mietklasseLabel(category) : null,
+                    "Konkretes Fahrzeug am Abholtag",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+            </p>
           </div>
-          <div>
-            <dt className="text-slate-500">Breite</dt>
-            <dd className="font-semibold text-slate-900">
-              {formatCm(vehicle?.width_cm)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Höhe</dt>
-            <dd className="font-semibold text-slate-900">
-              {formatCm(vehicle?.height_cm)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-slate-500">Schlafplätze</dt>
-            <dd className="font-semibold text-slate-900">
-              {vehicle?.sleeping_places ?? "–"}
-            </dd>
-          </div>
-        </dl>
+        </div>
+        {revealed ? (
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+            <div>
+              <dt className="text-slate-500">Länge</dt>
+              <dd className="font-semibold text-slate-900">
+                {formatCm(vehicle?.length_cm)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Breite</dt>
+              <dd className="font-semibold text-slate-900">
+                {formatCm(vehicle?.width_cm)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Höhe</dt>
+              <dd className="font-semibold text-slate-900">
+                {formatCm(vehicle?.height_cm)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Schlafplätze</dt>
+              <dd className="font-semibold text-slate-900">
+                {vehicle?.sleeping_places ?? "–"}
+              </dd>
+            </div>
+          </dl>
+        ) : (
+          <p className="mt-3 text-sm text-slate-600">
+            In der App findest du schon jetzt Erklärvideos zur Klasse und deine
+            Kosten (inkl. Kaution &amp; Übergabepauschale). Kennzeichen, Maße und
+            Maßkarte erscheinen am {formatDateDe(booking.start_date)}.
+          </p>
+        )}
       </section>
 
       <section className="mt-6 grid gap-5 sm:grid-cols-[1fr_auto]">
@@ -154,10 +196,15 @@ export function PrintSheet({ booking, loginUrl, qrDataUrl, appOrigin }: Props) {
       <section className="mt-6 rounded-xl border border-slate-200 p-4">
         <h2 className="font-semibold text-slate-900">Das findest du in der App</h2>
         <ul className="mt-2 grid gap-1 text-sm text-slate-700 sm:grid-cols-2">
-          <li>• Erklärvideos zu deinem Fahrzeug</li>
-          <li>• Technikdaten &amp; Ausstattung</li>
-          <li>• Zoombare Grundrisse</li>
-          <li>• Tipps für die Reise</li>
+          <li>• Erklärvideos zur Mietklasse</li>
+          <li>• Kosten, Kaution &amp; Extras</li>
+          <li>• Tipps &amp; Service / Notruf</li>
+          <li>
+            •{" "}
+            {revealed
+              ? "Technikdaten, Grundrisse & Maßkarte"
+              : "Ab Abholtag: Kennzeichen, Maße & Maßkarte"}
+          </li>
         </ul>
         {appOrigin ? (
           <p className="mt-3 text-xs text-slate-500">App-Adresse: {appOrigin}</p>

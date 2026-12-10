@@ -1,13 +1,14 @@
 "use client";
 
+import { CategoryLockedNotice } from "@/components/renter/CategoryLockedNotice";
 import { FloorplanLightbox } from "@/components/renter/FloorplanLightbox";
 import { FuelTireCard } from "@/components/renter/FuelTireCard";
 import { ReferralCard } from "@/components/renter/ReferralCard";
 import { useRenterData } from "@/components/renter/RenterDataContext";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
-import { mietklasseLabel } from "@/lib/mietklassen";
-import { formatCm, formatKg, formatLiters, todayIsoDate } from "@/lib/utils/format";
+import { mietklasseFamilyLabel, mietklasseLabel } from "@/lib/mietklassen";
+import { formatCm, formatDateRangeDe, formatKg, formatLiters, todayIsoDate } from "@/lib/utils/format";
 import {
   AlertTriangle,
   Caravan,
@@ -19,7 +20,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export function VehicleHome() {
-  const { vehicle, booking, referral } = useRenterData();
+  const { vehicle, booking, referral, vehicleRevealed } = useRenterData();
   const [floorplanIndex, setFloorplanIndex] = useState<number | null>(null);
   const floorplans = vehicle.floorplan_urls ?? [];
   const equipment = vehicle.equipment_highlights ?? [];
@@ -29,11 +30,82 @@ export function VehicleHome() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (!vehicleRevealed) return;
     if (window.location.hash === "#tank") {
       const el = document.querySelector(window.location.hash);
       el?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }, []);
+  }, [vehicleRevealed]);
+
+  if (!vehicleRevealed) {
+    return (
+      <div className="space-y-5 pb-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-carwo-ink">
+            {vehicle.name}
+          </h1>
+          <p className="mt-1 text-[15px] text-slate-600">
+            {mietklasseLabel(vehicle.category)}
+          </p>
+        </div>
+
+        <CategoryLockedNotice startDate={booking.start_date} />
+
+        <section className="overflow-hidden rounded-2xl border border-carwo-border bg-white">
+          <div className="relative aspect-[16/10] bg-carwo-ink">
+            {vehicle.main_image_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={vehicle.main_image_url}
+                alt={vehicle.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-slate-400">
+                <Caravan className="h-10 w-10 text-carwo-yellow" />
+              </div>
+            )}
+          </div>
+          <div className="space-y-2 p-4">
+            <Badge tone="accent">{mietklasseLabel(vehicle.category)}</Badge>
+            <p className="text-sm text-slate-600">
+              Bauform: {mietklasseFamilyLabel(vehicle.category)}
+            </p>
+            <p className="text-sm text-slate-600">
+              Mietzeitraum:{" "}
+              <strong className="text-carwo-ink">
+                {formatDateRangeDe(booking.start_date, booking.end_date)}
+              </strong>
+            </p>
+            {vehicle.sleeping_places != null ? (
+              <p className="text-sm text-slate-600">
+                Typische Schlafplätze der Klasse:{" "}
+                <strong className="text-carwo-ink">
+                  {vehicle.sleeping_places}
+                </strong>
+              </p>
+            ) : null}
+            {vehicle.required_license ? (
+              <p className="text-sm text-slate-600">
+                Führerschein:{" "}
+                <strong className="text-carwo-ink">
+                  {vehicle.required_license}
+                </strong>
+              </p>
+            ) : null}
+          </div>
+        </section>
+
+        <Card>
+          <CardTitle>Was du schon nutzen kannst</CardTitle>
+          <CardDescription>
+            Erklärvideos zur Mietklasse, Kostenübersicht, Service-Tipps und
+            Notruf – das konkrete Camper-Profil kommt am Abholtag.
+          </CardDescription>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5 pb-4">

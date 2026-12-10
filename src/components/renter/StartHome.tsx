@@ -1,6 +1,7 @@
 "use client";
 
 import { BookingCostsCard } from "@/components/renter/BookingCostsCard";
+import { CategoryLockedNotice } from "@/components/renter/CategoryLockedNotice";
 import { FuelTireCard, hasFuelTireData } from "@/components/renter/FuelTireCard";
 import { LoyaltyOfferCard } from "@/components/renter/LoyaltyOfferCard";
 import { PushOptInBanner } from "@/components/renter/PushOptInBanner";
@@ -10,7 +11,7 @@ import { useRenterData } from "@/components/renter/RenterDataContext";
 import { Badge } from "@/components/ui/Badge";
 import { mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
-import { formatCm, formatKg, todayIsoDate } from "@/lib/utils/format";
+import { formatCm, formatDateDe, formatKg, todayIsoDate } from "@/lib/utils/format";
 import {
   Caravan,
   Fuel,
@@ -24,6 +25,7 @@ export function StartHome() {
   const {
     booking,
     vehicle,
+    vehicleRevealed,
     videos,
     referral,
     loyaltyOffer,
@@ -34,7 +36,7 @@ export function StartHome() {
   } = useRenterData();
   const tripEndedOrReturnDay = todayIsoDate() >= booking.end_date;
   const showReferralHighlight = Boolean(referral) && tripEndedOrReturnDay;
-  const showFuel = hasFuelTireData(vehicle);
+  const showFuel = vehicleRevealed && hasFuelTireData(vehicle);
 
   return (
     <div className="carwo-rise space-y-5 pb-4">
@@ -54,6 +56,10 @@ export function StartHome() {
         rentalPrice={booking.rental_price}
       />
 
+      {!vehicleRevealed ? (
+        <CategoryLockedNotice startDate={booking.start_date} compact />
+      ) : null}
+
       <section className="overflow-hidden rounded-2xl border border-carwo-border bg-white">
         <div className="relative aspect-[16/10] bg-carwo-ink">
           {vehicle.main_image_url ? (
@@ -66,7 +72,9 @@ export function StartHome() {
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-carwo-ink via-slate-800 to-carwo-ink text-slate-300">
               <Caravan className="h-10 w-10 text-carwo-yellow" />
-              <span className="text-sm">Fahrzeugfoto folgt</span>
+              <span className="text-sm">
+                {vehicleRevealed ? "Fahrzeugfoto folgt" : "Kategoriebild"}
+              </span>
             </div>
           )}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-carwo-ink/90 to-transparent p-4 pt-14">
@@ -74,21 +82,29 @@ export function StartHome() {
             <h1 className="mt-2 text-xl font-semibold leading-snug tracking-tight text-white">
               {vehicle.name}
             </h1>
+            {!vehicleRevealed ? (
+              <p className="mt-1 text-xs text-white/75">
+                Abholung {formatDateDe(booking.start_date)} · konkretes Fahrzeug
+                folgt
+              </p>
+            ) : null}
           </div>
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
-          Maße auf einen Blick
-        </h2>
-        <div className="grid grid-cols-2 gap-2">
-          <MetricTile label="Länge" value={formatCm(vehicle.length_cm)} />
-          <MetricTile label="Breite" value={formatCm(vehicle.width_cm)} />
-          <MetricTile label="Höhe" value={formatCm(vehicle.height_cm)} />
-          <MetricTile label="zGG" value={formatKg(vehicle.max_weight_kg)} />
-        </div>
-      </section>
+      {vehicleRevealed ? (
+        <section>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-[0.14em] text-slate-500">
+            Maße auf einen Blick
+          </h2>
+          <div className="grid grid-cols-2 gap-2">
+            <MetricTile label="Länge" value={formatCm(vehicle.length_cm)} />
+            <MetricTile label="Breite" value={formatCm(vehicle.width_cm)} />
+            <MetricTile label="Höhe" value={formatCm(vehicle.height_cm)} />
+            <MetricTile label="zGG" value={formatKg(vehicle.max_weight_kg)} />
+          </div>
+        </section>
+      ) : null}
 
       {showFuel ? <FuelTireCard vehicle={vehicle} compact /> : null}
 
@@ -101,26 +117,45 @@ export function StartHome() {
             href="/dashboard/videos"
             icon={Video}
             title="Videos"
-            subtitle={`${videos.length} Erklärvideos`}
+            subtitle={
+              vehicleRevealed
+                ? `${videos.length} Erklärvideos`
+                : "Kategorie & Tipps"
+            }
           />
           <QuickLink
             href="/dashboard/vehicle"
             icon={Caravan}
             title="Mein Camper"
-            subtitle="Maße & Technik"
+            subtitle={
+              vehicleRevealed ? "Maße & Technik" : "Mietklasse & Infos"
+            }
           />
-          <QuickLink
-            href="/dashboard/vehicle/ferry-card"
-            icon={Scale}
-            title="Maßkarte"
-            subtitle="Fähre & Maut"
-          />
-          <QuickLink
-            href={showFuel ? "/dashboard/vehicle#tank" : "/dashboard/service"}
-            icon={showFuel ? Fuel : Wrench}
-            title={showFuel ? "Tank & Reifen" : "Service"}
-            subtitle={showFuel ? "Spickzettel Zapfsäule" : "Hilfe & Werkstatt"}
-          />
+          {vehicleRevealed ? (
+            <>
+              <QuickLink
+                href="/dashboard/vehicle/ferry-card"
+                icon={Scale}
+                title="Maßkarte"
+                subtitle="Fähre & Maut"
+              />
+              <QuickLink
+                href={showFuel ? "/dashboard/vehicle#tank" : "/dashboard/service"}
+                icon={showFuel ? Fuel : Wrench}
+                title={showFuel ? "Tank & Reifen" : "Service"}
+                subtitle={
+                  showFuel ? "Spickzettel Zapfsäule" : "Hilfe & Werkstatt"
+                }
+              />
+            </>
+          ) : (
+            <QuickLink
+              href="/dashboard/service"
+              icon={Wrench}
+              title="Service"
+              subtitle="Hilfe & Angebote"
+            />
+          )}
           <QuickLink
             href="/dashboard/service?tab=sos"
             icon={Wrench}
