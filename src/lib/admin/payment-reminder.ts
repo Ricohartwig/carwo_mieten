@@ -143,6 +143,13 @@ export async function sendPaymentReminderEmail(options: {
     if (!response.ok) {
       const text = await response.text().catch(() => "");
       console.error("sendPaymentReminderEmail", response.status, text);
+      if (response.status === 403 && text.includes("verify a domain")) {
+        return {
+          ok: false,
+          error:
+            "Resend: Absender-Domain nicht verifiziert. Domain bei resend.com/domains hinterlegen und RESEND_FROM_EMAIL auf diese Domain setzen.",
+        };
+      }
       return { ok: false, error: `Resend ${response.status}` };
     }
     return { ok: true };
