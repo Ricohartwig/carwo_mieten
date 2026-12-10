@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.0.8";
+export const CURRENT_APP_VERSION = "1.0.9";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -28,6 +28,17 @@ export const CURRENT_APP_VERSION = "1.0.8";
  * 1.0.0 = Produkt-Release: Brand-Buchung, Ops-PDF, Flotte & Preise (#43–#48).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "1.0.9",
+    date: "2026-12-10",
+    title: "Abfahrt-Protokoll kompakt",
+    items: [
+      {
+        text: "Abfahrt-PDF: CarWo-Logo, ohne Zubehör, platzsparend für mehrere Übergaben auf A4; Wunschtag wählbar",
+        status: "live",
+      },
+    ],
+  },
   {
     version: "1.0.8",
     date: "2026-12-10",

@@ -14,123 +14,88 @@ function kindLabel(kind: string) {
 
 export function DeparturesPrintSheet({ date, items }: Props) {
   return (
-    <article className="mx-auto max-w-[210mm] space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
-      <header className="border-b border-slate-200 pb-5">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-3xl font-extrabold tracking-tight text-slate-900">
-              Car<span className="text-amber-500">Wo</span>
-            </p>
-            <p className="mt-1 text-sm font-medium text-slate-600">
-              Dresden · Am Galgenberg 46, 01257 Dresden
-            </p>
-          </div>
-          <div className="text-right text-sm text-slate-600">
-            <p className="font-semibold text-slate-900">Heutige Abfahrten</p>
-            <p>{formatDateDe(date)}</p>
-            <p className="mt-1 text-xs text-slate-500">
-              {items.length} Vermietung{items.length === 1 ? "" : "en"}
-            </p>
-          </div>
-        </div>
+    <article className="mx-auto max-w-[210mm] bg-white print:max-w-none">
+      <header className="mb-2 flex items-center justify-between gap-3 border-b border-slate-900 bg-slate-900 px-3 py-2 print:mb-1.5 print:px-2 print:py-1.5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/carwo-logo-weiss.png"
+          alt="CarWo"
+          className="h-8 w-auto print:h-7"
+        />
+        <p className="text-xs tabular-nums text-white/80">{formatDateDe(date)}</p>
       </header>
 
       {items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">
-          Heute keine Abfahrten.
+        <p className="border border-dashed border-slate-300 px-3 py-6 text-center text-sm text-slate-600">
+          Keine Abfahrten an diesem Tag.
         </p>
       ) : (
-        <ul className="space-y-6">
+        <ul className="space-y-2 print:space-y-1.5">
           {items.map((item, index) => {
-            const { booking, openDamages, extras, equipment } = item;
+            const { booking, openDamages, extras } = item;
             const vehicle = booking.vehicles;
             return (
               <li
                 key={booking.id}
-                className="break-inside-avoid border border-slate-200 p-4 print:border-slate-400"
+                className="break-inside-avoid border border-slate-400 px-2.5 py-2 print:px-2 print:py-1.5"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      Abfahrt {index + 1}
-                      {booking.start_time ? ` · ${booking.start_time} Uhr` : ""}
-                    </p>
-                    <h2 className="mt-1 text-xl font-semibold text-slate-900">
-                      {booking.customer_name}
-                    </h2>
-                    <p className="mt-0.5 text-sm text-slate-600">
-                      {booking.booking_number}
-                      {booking.customer_email
-                        ? ` · ${booking.customer_email}`
-                        : ""}
-                    </p>
-                  </div>
-                  <p className="text-sm text-slate-700">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Abfahrt {index + 1}
+                    {booking.start_time ? ` · ${booking.start_time} Uhr` : ""}
+                  </p>
+                  <p className="text-xs text-slate-700">
                     {formatDateRangeDe(booking.start_date, booking.end_date)}
                   </p>
                 </div>
 
-                <section className="mt-4">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Fahrzeug
-                  </h3>
-                  <p className="mt-1 text-base font-semibold text-slate-900">
-                    {vehicle?.name ?? "–"}
-                  </p>
-                  <p className="text-sm text-slate-600">
-                    {[
-                      vehicle?.internal_number,
-                      vehicle?.license_plate,
-                      vehicle?.category,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "–"}
-                  </p>
-                </section>
+                <p className="mt-0.5 text-sm font-semibold leading-tight text-slate-900">
+                  {booking.customer_name}
+                </p>
+                <p className="text-xs leading-snug text-slate-600">
+                  {booking.booking_number}
+                  {booking.customer_email
+                    ? ` · ${booking.customer_email}`
+                    : ""}
+                </p>
 
-                <section className="mt-4">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Offene Schäden
-                  </h3>
-                  {openDamages.length === 0 ? (
-                    <p className="mt-1 text-sm text-slate-600">Keine offenen Schäden.</p>
-                  ) : (
-                    <ul className="mt-2 space-y-2">
-                      {openDamages.map((report) => (
-                        <li
-                          key={report.id}
-                          className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-slate-800"
-                        >
-                          <p className="font-medium">
-                            {kindLabel(report.kind)} · {report.status}
-                          </p>
-                          <p className="mt-0.5 text-slate-700">{report.note}</p>
-                          <p className="mt-0.5 text-xs text-slate-500">
-                            {report.bookings?.booking_number ?? "–"} ·{" "}
-                            {formatDateDe(report.created_at.slice(0, 10))}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-
-                <section className="mt-4 grid gap-4 sm:grid-cols-2">
+                <div className="mt-1.5 grid gap-2 sm:grid-cols-[1fr_1.1fr] print:grid-cols-[1fr_1.1fr]">
                   <div>
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Fahrzeug
+                    </p>
+                    <p className="text-sm font-semibold leading-tight text-slate-900">
+                      {vehicle?.name ?? "–"}
+                    </p>
+                    <p className="text-xs text-slate-600">
+                      {[
+                        vehicle?.internal_number,
+                        vehicle?.license_plate,
+                        vehicle?.category,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "–"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                       Extras
-                    </h3>
+                    </p>
                     {extras.length === 0 ? (
-                      <p className="mt-1 text-sm text-slate-600">Keine Extras.</p>
+                      <p className="text-xs text-slate-600">Keine</p>
                     ) : (
-                      <ul className="mt-1 space-y-1 text-sm text-slate-800">
+                      <ul className="space-y-0.5 text-xs text-slate-800">
                         {extras.map((extra) => (
-                          <li key={extra.id} className="flex justify-between gap-3">
-                            <span>
+                          <li
+                            key={extra.id}
+                            className="flex justify-between gap-2"
+                          >
+                            <span className="min-w-0 truncate">
                               {extra.quantity > 1 ? `${extra.quantity}× ` : ""}
                               {extra.rental_extras?.name ?? "Extra"}
                             </span>
-                            <span className="tabular-nums text-slate-600">
+                            <span className="shrink-0 tabular-nums text-slate-600">
                               {formatEuroExact(Number(extra.unit_price))}
                             </span>
                           </li>
@@ -138,23 +103,35 @@ export function DeparturesPrintSheet({ date, items }: Props) {
                       </ul>
                     )}
                   </div>
-                  <div>
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      Zubehör / Ausstattung
-                    </h3>
-                    {equipment.length === 0 ? (
-                      <p className="mt-1 text-sm text-slate-600">
-                        Kein Zubehör hinterlegt.
-                      </p>
-                    ) : (
-                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-sm text-slate-800">
-                        {equipment.map((tag) => (
-                          <li key={tag}>{tag}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </section>
+                </div>
+
+                <div className="mt-1.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    Offene Schäden
+                  </p>
+                  {openDamages.length === 0 ? (
+                    <p className="text-xs text-slate-600">Keine</p>
+                  ) : (
+                    <ul className="mt-0.5 space-y-0.5">
+                      {openDamages.map((report) => (
+                        <li
+                          key={report.id}
+                          className="border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-xs leading-snug text-slate-800"
+                        >
+                          <span className="font-medium">
+                            {kindLabel(report.kind)} · {report.status}
+                          </span>
+                          {report.note ? ` — ${report.note}` : ""}
+                          <span className="text-slate-500">
+                            {" "}
+                            · {report.bookings?.booking_number ?? "–"} ·{" "}
+                            {formatDateDe(report.created_at.slice(0, 10))}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </li>
             );
           })}

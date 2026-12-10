@@ -41,8 +41,9 @@ const EXPORTS = [
   },
   {
     href: "/admin/print/abfahrten",
-    title: "Heutige Abfahrten",
-    description: "Tagesliste mit Extras, Zubehör und offenen Schäden.",
+    title: "Abfahrten-Protokoll",
+    description:
+      "Kompakte Übergabeliste (Wunschtag) – Mieter, Fahrzeug, Schäden, Extras.",
     icon: CalendarDays,
   },
 ] as const;
