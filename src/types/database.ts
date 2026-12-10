@@ -157,6 +157,8 @@ export interface Booking {
   customer_id: string | null;
   customer_name: string;
   customer_email: string | null;
+  /** Kontakttelefon; bei öffentlicher Anfrage Pflicht. */
+  customer_phone: string | null;
   vehicle_id: string;
   start_date: string;
   end_date: string;

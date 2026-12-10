@@ -102,6 +102,9 @@ export function BookingForm({
   const [customerEmail, setCustomerEmail] = useState(
     booking?.customer_email ?? initialCustomer?.email ?? "",
   );
+  const [customerPhone, setCustomerPhone] = useState(
+    booking?.customer_phone ?? initialCustomer?.phone ?? "",
+  );
   const extrasTotal = useMemo(
     () =>
       extras
@@ -340,6 +343,7 @@ export function BookingForm({
             if (!customer) return;
             setCustomerName(customer.name);
             setCustomerEmail(customer.email ?? "");
+            setCustomerPhone(customer.phone ?? "");
           }}
         />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -363,6 +367,17 @@ export function BookingForm({
             placeholder="mieter@example.com"
             hint="Für Reise-Impulse / Mails nötig."
             autoComplete="email"
+          />
+          <Input
+            name="customer_phone"
+            type="tel"
+            label="Telefon"
+            value={customerPhone}
+            onChange={(e) => setCustomerPhone(e.target.value)}
+            disabled={isPending}
+            placeholder="+49 351 …"
+            autoComplete="tel"
+            hint="Bei Online-Anfragen Pflichtfeld für den Kunden."
           />
           {existingEmailMissing ? (
             <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950 sm:col-span-2">

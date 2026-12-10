@@ -197,6 +197,8 @@ export function BookingList({ bookings, paymentSettings }: Props) {
       const vehicle = booking.vehicles;
       const haystack = [
         booking.customer_name,
+        booking.customer_phone,
+        booking.customer_email,
         booking.booking_number,
         booking.access_code,
         booking.admin_notes,
@@ -417,6 +419,14 @@ export function BookingList({ bookings, paymentSettings }: Props) {
                     </td>
                     <td className="px-4 py-3">
                       <div>{booking.customer_name}</div>
+                      {booking.customer_phone ? (
+                        <a
+                          href={`tel:${booking.customer_phone}`}
+                          className="mt-0.5 block text-xs font-medium text-slate-600 underline-offset-2 hover:underline"
+                        >
+                          {booking.customer_phone}
+                        </a>
+                      ) : null}
                       {!booking.customer_email ? (
                         <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-800">
                           <MailWarning className="h-3.5 w-3.5" />
@@ -511,6 +521,14 @@ export function BookingList({ bookings, paymentSettings }: Props) {
                     <p className="mt-0.5 text-sm text-slate-600">
                       {booking.customer_name}
                     </p>
+                    {booking.customer_phone ? (
+                      <a
+                        href={`tel:${booking.customer_phone}`}
+                        className="mt-0.5 block text-xs font-medium text-slate-600 underline-offset-2 hover:underline"
+                      >
+                        {booking.customer_phone}
+                      </a>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     <Badge
