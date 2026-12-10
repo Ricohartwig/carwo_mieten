@@ -15,6 +15,7 @@ import {
   CalendarClock,
   History,
   MapPin,
+  Printer,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -221,9 +222,18 @@ export function DashboardOpsSections({
               Vermietungen mit Start heute (Europe/Berlin).
             </p>
           </div>
-          <Badge tone={todaysDepartures.length > 0 ? "accent" : "neutral"}>
-            {todaysDepartures.length}
-          </Badge>
+          <div className="flex flex-col items-end gap-2">
+            <Badge tone={todaysDepartures.length > 0 ? "accent" : "neutral"}>
+              {todaysDepartures.length}
+            </Badge>
+            <Link
+              href="/admin/print/abfahrten"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              PDF
+            </Link>
+          </div>
         </div>
 
         {todaysDepartures.length === 0 ? (

@@ -623,6 +623,123 @@ export async function listTodaysDepartures(): Promise<BookingListItem[]> {
   }));
 }
 
+export type DeparturePrintItem = {
+  booking: BookingListItem;
+  openDamages: DamageReportWithRelations[];
+  extras: BookingExtraWithCatalog[];
+  equipment: string[];
+};
+
+/** Abfahrten heute inkl. offener Schäden, Extras und Fahrzeug-Zubehör für PDF-Druck. */
+export async function listTodaysDeparturesPrintPack(): Promise<{
+  date: string;
+  items: DeparturePrintItem[];
+}> {
+  const supabase = await requireAdmin();
+  const today = berlinTodayIsoDate();
+  if (!supabase) return { date: today, items: [] };
+
+  const departures = await listTodaysDepartures();
+  if (departures.length === 0) return { date: today, items: [] };
+
+  const bookingIds = departures.map((b) => b.id);
+  const vehicleIds = [
+    ...new Set(
+      departures
+        .map((b) => b.vehicle_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+
+  const [extrasResult, damagesResult, vehiclesResult] = await Promise.all([
+    supabase
+      .from("booking_extras")
+      .select(
+        "*, rental_extras(id, name, pricing_type, price, is_active)",
+      )
+      .in("booking_id", bookingIds)
+      .order("created_at", { ascending: true }),
+    vehicleIds.length > 0
+      ? supabase
+          .from("damage_reports")
+          .select(
+            "*, bookings(id, booking_number, customer_name, start_date, end_date), vehicles(id, name, license_plate), damage_report_messages(*)",
+          )
+          .in("vehicle_id", vehicleIds)
+          .neq("status", "geschlossen")
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    vehicleIds.length > 0
+      ? supabase
+          .from("vehicles")
+          .select("id, equipment_highlights")
+          .in("id", vehicleIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (extrasResult.error) {
+    console.error(
+      "listTodaysDeparturesPrintPack:extras",
+      extrasResult.error.message,
+    );
+  }
+  if (damagesResult.error) {
+    console.error(
+      "listTodaysDeparturesPrintPack:damages",
+      damagesResult.error.message,
+    );
+  }
+  if (vehiclesResult.error) {
+    console.error(
+      "listTodaysDeparturesPrintPack:vehicles",
+      vehiclesResult.error.message,
+    );
+  }
+
+  const extrasByBooking = new Map<string, BookingExtraWithCatalog[]>();
+  for (const row of (extrasResult.data ?? []) as BookingExtraWithCatalog[]) {
+    const list = extrasByBooking.get(row.booking_id) ?? [];
+    list.push(row);
+    extrasByBooking.set(row.booking_id, list);
+  }
+
+  const openDamages = mapDamageReportRows(
+    (damagesResult.data ?? []) as Array<
+      DamageReport & {
+        bookings: DamageReportWithRelations["bookings"];
+        vehicles: DamageReportWithRelations["vehicles"];
+        damage_report_messages?: DamageReportMessage[] | null;
+      }
+    >,
+  );
+
+  const equipmentByVehicle = new Map<string, string[]>();
+  for (const row of (vehiclesResult.data ?? []) as Array<{
+    id: string;
+    equipment_highlights: string[] | null;
+  }>) {
+    equipmentByVehicle.set(row.id, row.equipment_highlights ?? []);
+  }
+
+  const items: DeparturePrintItem[] = departures.map((booking) => {
+    const vehicleDamages = openDamages.filter(
+      (report) =>
+        report.vehicle_id === booking.vehicle_id ||
+        report.booking_id === booking.id,
+    );
+    return {
+      booking,
+      openDamages: vehicleDamages,
+      extras: extrasByBooking.get(booking.id) ?? [],
+      equipment: booking.vehicle_id
+        ? (equipmentByVehicle.get(booking.vehicle_id) ?? [])
+        : [],
+    };
+  });
+
+  return { date: today, items };
+}
+
 /** Heutige Rückgaben (Endtag Europe/Berlin), ohne Stornos. */
 export async function listTodaysReturns(): Promise<BookingListItem[]> {
   const supabase = await requireAdmin();
