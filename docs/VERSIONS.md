@@ -7,6 +7,7 @@ Die Admin-Anzeige speist sich aus `src/lib/admin/version-history.ts`.
 ## 1.0.3 – Kategorie-Heldenbilder
 
 - Heldenbilder je Mietklasse (Challenger V217/C194/C387/S194/260/317/Vollintegriert, Caravelair Alba 400/486/496) im öffentlichen Buchungsflow.
+- C2: Heldenbild Alba 486 (472/450 online nicht gefunden).
 
 ## 1.0.2 – Buchung nur nach Mietklasse
 

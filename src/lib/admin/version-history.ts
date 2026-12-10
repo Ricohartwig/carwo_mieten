@@ -37,6 +37,10 @@ export const VERSION_HISTORY: VersionRelease[] = [
         text: "Passende Challenger-/Caravelair-Heldenbilder je Mietklasse V1–C3 im Buchungsflow",
         status: "live",
       },
+      {
+        text: "C2: Heldenbild Caravelair Alba 486 (472/450 online nicht gefunden)",
+        status: "live",
+      },
     ],
   },
   {
