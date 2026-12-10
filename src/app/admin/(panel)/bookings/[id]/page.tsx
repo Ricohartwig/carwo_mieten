@@ -1,6 +1,7 @@
 import { BookingForm } from "@/components/admin/BookingForm";
 import type { CustomerPickerValue } from "@/components/admin/CustomerPicker";
 import { ReturnHandoverPanel } from "@/components/admin/ReturnHandoverPanel";
+import { BookingStatusTimeline } from "@/components/booking/BookingStatusTimeline";
 import {
   getBooking,
   getCustomer,
@@ -14,6 +15,7 @@ import {
 import { paymentSettingsFromMap } from "@/lib/admin/booking-payments";
 import { rentalRulesFromMap } from "@/lib/admin/rental-rules";
 import { rentalTimeSettingsFromMap } from "@/lib/admin/rental-times";
+import { getProtocolByBookingId } from "@/lib/handover/data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -34,13 +36,14 @@ async function EditBookingContent({
   created: boolean;
   forcedInquiry: boolean;
 }) {
-  const [booking, vehicles, allDamages, bookingExtras, settingsRows] =
+  const [booking, vehicles, allDamages, bookingExtras, settingsRows, protocol] =
     await Promise.all([
       getBooking(id),
       listVehicles(),
       listDamageReports(),
       listBookingExtras(id),
       listRentalSettings(),
+      getProtocolByBookingId(id),
     ]);
   if (!booking) notFound();
 
@@ -86,6 +89,21 @@ async function EditBookingContent({
           </p>
         ) : null}
       </div>
+      <BookingStatusTimeline
+        variant="admin"
+        input={{
+          bookingStatus: booking.booking_status,
+          createdAt: booking.created_at,
+          signedAt: booking.signed_at,
+          downPaymentPaidAt: booking.down_payment_paid_at,
+          balancePaidAt: booking.balance_paid_at,
+          depositPaidAt: booking.deposit_paid_at,
+          startDate: booking.start_date,
+          endDate: booking.end_date,
+          returnedAt: booking.returned_at,
+          handoverSignedAt: protocol?.protocol.handover_signed_at ?? null,
+        }}
+      />
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <p className="font-semibold text-slate-900">
           Übergabe-/Rücknahmeprotokoll

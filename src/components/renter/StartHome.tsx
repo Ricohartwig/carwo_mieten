@@ -1,5 +1,6 @@
 "use client";
 
+import { BookingStatusTimeline } from "@/components/booking/BookingStatusTimeline";
 import { BookingCostsCard } from "@/components/renter/BookingCostsCard";
 import { CategoryLockedNotice } from "@/components/renter/CategoryLockedNotice";
 import { FuelTireCard, hasFuelTireData } from "@/components/renter/FuelTireCard";
@@ -33,6 +34,7 @@ export function StartHome() {
     extras,
     depositEur,
     depositPaid,
+    handoverSignedAt,
   } = useRenterData();
   const tripEnded = isTripEndedForAbschluss({
     endDate: booking.end_date,
@@ -45,6 +47,22 @@ export function StartHome() {
       {loyaltyOffer ? <LoyaltyOfferCard offer={loyaltyOffer} /> : null}
       <PushOptInBanner />
       {tripEnded ? <TripAbschlussScreen /> : null}
+
+      <BookingStatusTimeline
+        variant="renter"
+        input={{
+          bookingStatus: booking.booking_status,
+          createdAt: booking.created_at,
+          signedAt: booking.signed_at,
+          downPaymentPaidAt: booking.down_payment_paid_at,
+          balancePaidAt: booking.balance_paid_at,
+          depositPaidAt: booking.deposit_paid_at,
+          startDate: booking.start_date,
+          endDate: booking.end_date,
+          returnedAt: booking.returned_at,
+          handoverSignedAt,
+        }}
+      />
 
       <BookingCostsCard
         extras={extras}
