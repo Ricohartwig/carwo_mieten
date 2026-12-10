@@ -592,24 +592,27 @@ export async function listOpenDamageReports(): Promise<DamageReportWithRelations
   return reports.filter((report) => report.status !== "geschlossen");
 }
 
-/** Heutige Abfahrten (Starttag Europe/Berlin). */
-export async function listTodaysDepartures(): Promise<BookingListItem[]> {
+/** Abfahrten an einem Starttag (YYYY-MM-DD). Ohne date → heute (Europe/Berlin). */
+export async function listDeparturesOnDate(
+  date?: string,
+): Promise<BookingListItem[]> {
   const supabase = await requireAdmin();
   if (!supabase) return [];
 
   const today = berlinTodayIsoDate();
+  const startDate = date ?? today;
   const { data, error } = await supabase
     .from("bookings")
     .select(
       "*, vehicles(id, name, internal_number, license_plate, category, length_cm, width_cm, height_cm, sleeping_places, main_image_url)",
     )
-    .eq("start_date", today)
+    .eq("start_date", startDate)
     .neq("booking_status", "storniert")
     .order("start_time", { ascending: true, nullsFirst: false })
     .order("booking_number", { ascending: true });
 
   if (error) {
-    console.error("listTodaysDepartures", error.message);
+    console.error("listDeparturesOnDate", error.message);
     return [];
   }
 
@@ -624,24 +627,28 @@ export async function listTodaysDepartures(): Promise<BookingListItem[]> {
   }));
 }
 
+/** Heutige Abfahrten (Starttag Europe/Berlin). */
+export async function listTodaysDepartures(): Promise<BookingListItem[]> {
+  return listDeparturesOnDate();
+}
+
 export type DeparturePrintItem = {
   booking: BookingListItem;
   openDamages: DamageReportWithRelations[];
   extras: BookingExtraWithCatalog[];
-  equipment: string[];
 };
 
-/** Abfahrten heute inkl. offener Schäden, Extras und Fahrzeug-Zubehör für PDF-Druck. */
-export async function listTodaysDeparturesPrintPack(): Promise<{
+/** Abfahrten an einem Tag inkl. offener Schäden und Extras für PDF-Druck. */
+export async function listDeparturesPrintPack(date?: string): Promise<{
   date: string;
   items: DeparturePrintItem[];
 }> {
   const supabase = await requireAdmin();
-  const today = berlinTodayIsoDate();
-  if (!supabase) return { date: today, items: [] };
+  const resolvedDate = date ?? berlinTodayIsoDate();
+  if (!supabase) return { date: resolvedDate, items: [] };
 
-  const departures = await listTodaysDepartures();
-  if (departures.length === 0) return { date: today, items: [] };
+  const departures = await listDeparturesOnDate(resolvedDate);
+  if (departures.length === 0) return { date: resolvedDate, items: [] };
 
   const bookingIds = departures.map((b) => b.id);
   const vehicleIds = [
@@ -652,7 +659,7 @@ export async function listTodaysDeparturesPrintPack(): Promise<{
     ),
   ];
 
-  const [extrasResult, damagesResult, vehiclesResult] = await Promise.all([
+  const [extrasResult, damagesResult] = await Promise.all([
     supabase
       .from("booking_extras")
       .select(
@@ -670,30 +677,18 @@ export async function listTodaysDeparturesPrintPack(): Promise<{
           .neq("status", "geschlossen")
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
-    vehicleIds.length > 0
-      ? supabase
-          .from("vehicles")
-          .select("id, equipment_highlights")
-          .in("id", vehicleIds)
-      : Promise.resolve({ data: [], error: null }),
   ]);
 
   if (extrasResult.error) {
     console.error(
-      "listTodaysDeparturesPrintPack:extras",
+      "listDeparturesPrintPack:extras",
       extrasResult.error.message,
     );
   }
   if (damagesResult.error) {
     console.error(
-      "listTodaysDeparturesPrintPack:damages",
+      "listDeparturesPrintPack:damages",
       damagesResult.error.message,
-    );
-  }
-  if (vehiclesResult.error) {
-    console.error(
-      "listTodaysDeparturesPrintPack:vehicles",
-      vehiclesResult.error.message,
     );
   }
 
@@ -714,14 +709,6 @@ export async function listTodaysDeparturesPrintPack(): Promise<{
     >,
   );
 
-  const equipmentByVehicle = new Map<string, string[]>();
-  for (const row of (vehiclesResult.data ?? []) as Array<{
-    id: string;
-    equipment_highlights: string[] | null;
-  }>) {
-    equipmentByVehicle.set(row.id, row.equipment_highlights ?? []);
-  }
-
   const items: DeparturePrintItem[] = departures.map((booking) => {
     const vehicleDamages = openDamages.filter(
       (report) =>
@@ -732,13 +719,18 @@ export async function listTodaysDeparturesPrintPack(): Promise<{
       booking,
       openDamages: vehicleDamages,
       extras: extrasByBooking.get(booking.id) ?? [],
-      equipment: booking.vehicle_id
-        ? (equipmentByVehicle.get(booking.vehicle_id) ?? [])
-        : [],
     };
   });
 
-  return { date: today, items };
+  return { date: resolvedDate, items };
+}
+
+/** @deprecated Alias – nutze listDeparturesPrintPack. */
+export async function listTodaysDeparturesPrintPack(): Promise<{
+  date: string;
+  items: DeparturePrintItem[];
+}> {
+  return listDeparturesPrintPack();
 }
 
 /** Heutige Rückgaben (Endtag Europe/Berlin), ohne Stornos. */
