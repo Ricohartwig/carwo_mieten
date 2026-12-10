@@ -1,6 +1,7 @@
 "use client";
 
 import { rentalDayCount } from "@/lib/booking/pricing";
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
@@ -18,6 +19,9 @@ type PeriodFormProps = {
   earliestStartDate: string;
   embed?: boolean;
 };
+
+const fieldClass =
+  "w-full min-w-0 border border-white/15 bg-[#0c1220]/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-carwo-yellow/70 focus:ring-1 focus:ring-carwo-yellow/40";
 
 export function PeriodForm({
   category,
@@ -78,22 +82,23 @@ export function PeriodForm({
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="carwo-rise space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/5"
-    >
+    <form onSubmit={onSubmit} className="carwo-rise space-y-6">
       <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-          Gewählt
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
+          {stationName}
         </p>
-        <h2 className="mt-1 text-xl font-semibold tracking-tight text-carwo-ink">
-          {categoryLabel}
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">{stationName}</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          Wann geht’s los?
+        </h1>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-300">
+          Zeitraum für{" "}
+          <span className="font-medium text-white">{categoryLabel}</span>{" "}
+          festlegen – dann zeigen wir freie Camper.
+        </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-xs font-medium text-slate-500">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-xs font-medium text-slate-400">
           Mietbeginn
           <div className="mt-1.5 flex gap-2">
             <input
@@ -106,18 +111,18 @@ export function PeriodForm({
                 setFrom(next);
                 if (to < next) setTo(next);
               }}
-              className="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+              className={fieldClass}
             />
             <input
               type="time"
               required
               value={fromTime}
               onChange={(e) => setFromTime(e.target.value)}
-              className="w-[7rem] shrink-0 rounded-xl border border-slate-200 px-2 py-2.5 text-sm"
+              className={`${fieldClass} w-[7rem] shrink-0`}
             />
           </div>
         </label>
-        <label className="block text-xs font-medium text-slate-500">
+        <label className="block text-xs font-medium text-slate-400">
           Mietende
           <div className="mt-1.5 flex gap-2">
             <input
@@ -126,26 +131,32 @@ export function PeriodForm({
               value={to}
               min={from}
               onChange={(e) => setTo(e.target.value)}
-              className="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+              className={fieldClass}
             />
             <input
               type="time"
               required
               value={toTime}
               onChange={(e) => setToTime(e.target.value)}
-              className="w-[7rem] shrink-0 rounded-xl border border-slate-200 px-2 py-2.5 text-sm"
+              className={`${fieldClass} w-[7rem] shrink-0`}
             />
           </div>
         </label>
       </div>
 
-      <p className="text-sm text-slate-600">
-        {days > 0 ? `${days} Miettage` : "Zeitraum prüfen"} · Mindestmietdauer{" "}
-        {minRentalDays} Tage
+      <p className="text-sm text-slate-300">
+        {days > 0 ? (
+          <>
+            <span className="font-semibold text-carwo-yellow">{days}</span>{" "}
+            Miettage · Mindestmietdauer {minRentalDays} Tage
+          </>
+        ) : (
+          <>Zeitraum prüfen · Mindestmietdauer {minRentalDays} Tage</>
+        )}
       </p>
 
       {warnings.length > 0 ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
           <ul className="list-disc space-y-1 pl-4">
             {warnings.map((warning) => (
               <li key={warning}>{warning}</li>
@@ -157,9 +168,10 @@ export function PeriodForm({
       <button
         type="submit"
         disabled={pending || days <= 0}
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-carwo-ink px-5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 bg-carwo-yellow px-5 text-base font-semibold text-carwo-ink transition hover:brightness-105 disabled:opacity-60 sm:w-auto"
       >
-        {pending ? "Weiter…" : "Fahrzeuge anzeigen »"}
+        {pending ? "Weiter…" : "Freie Camper zeigen"}
+        <ArrowRight className="h-4 w-4" />
       </button>
     </form>
   );

@@ -75,7 +75,7 @@ export default async function CheckoutPage({
       embed={query.embed}
       backHref={`/buchen/extras?${backQs}`}
     >
-      <div className="mx-auto grid max-w-4xl gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="mx-auto grid max-w-4xl gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
         <CheckoutForm
           category={category}
           vehicleId={vehicle.id}
@@ -99,16 +99,18 @@ export default async function CheckoutPage({
           }))}
           baseTotal={price.baseTotal}
         />
-        <div className="space-y-4">
-          <aside className="rounded-2xl border border-slate-200/80 bg-white p-5 text-sm text-slate-600 shadow-sm shadow-slate-900/5">
-            <p className="font-semibold text-carwo-ink">Zeitraum</p>
-            <p className="mt-2">
+        <div className="space-y-8">
+          <aside className="carwo-rise-delay text-sm text-slate-300">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
+              Zeitraum
+            </p>
+            <p className="mt-3 leading-relaxed">
               {formatDateDe(query.start)} {query.startTime}
               <br />
               bis {formatDateDe(query.end)} {query.endTime}
             </p>
             {resolved.seasonal ? (
-              <p className="mt-2 text-xs text-slate-500">Saisonpreis berechnet</p>
+              <p className="mt-3 text-xs text-slate-500">Saisonpreis berechnet</p>
             ) : null}
           </aside>
           <ContactCard

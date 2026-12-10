@@ -1,7 +1,7 @@
 import type { CategoryOffer } from "@/lib/booking/data";
 import { buildBookingQuery } from "@/lib/booking/params";
 import { formatEuroExact } from "@/lib/booking/pricing";
-import { MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -18,8 +18,8 @@ export function CategoryPicker({
 }: CategoryPickerProps) {
   if (offers.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-5 py-10 text-center">
-        <p className="text-sm font-medium text-slate-700">
+      <div className="border border-dashed border-white/20 bg-white/5 px-5 py-12 text-center">
+        <p className="text-sm font-medium text-slate-200">
           Derzeit keine Mietklassen verfügbar.
         </p>
       </div>
@@ -27,7 +27,7 @@ export function CategoryPicker({
   }
 
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid gap-4 sm:grid-cols-2">
       {offers.map((offer, index) => {
         const qs = buildBookingQuery({
           category: offer.category,
@@ -38,52 +38,53 @@ export function CategoryPicker({
         return (
           <li
             key={offer.category}
-            className="carwo-rise overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/5"
-            style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
+            className="carwo-rise group relative overflow-hidden"
+            style={{ animationDelay: `${Math.min(index, 6) * 55}ms` }}
           >
-            <Link href={href} className="flex h-full flex-col">
-              <div className="relative aspect-[16/10] bg-slate-100">
+            <Link
+              href={href}
+              className="relative flex min-h-[17rem] flex-col justify-end outline-none focus-visible:ring-2 focus-visible:ring-carwo-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c1220]"
+            >
+              <div className="absolute inset-0 bg-slate-800">
                 {offer.sampleImageUrl ? (
                   <Image
                     src={offer.sampleImageUrl}
                     alt={offer.sampleName ?? offer.category}
                     fill
-                    className="object-cover"
+                    className="object-cover transition duration-700 group-hover:scale-[1.04]"
                     sizes="(max-width: 640px) 100vw, 50vw"
                     unoptimized
                   />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-sm font-medium text-slate-400">
-                    {offer.category}
-                  </div>
-                )}
-                <span className="absolute bottom-3 left-3 rounded-lg bg-carwo-ink px-2.5 py-1 text-sm font-semibold text-carwo-yellow">
-                  {offer.category}
-                </span>
+                ) : null}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0c1220] via-[#0c1220]/55 to-transparent" />
               </div>
-              <div className="flex flex-1 flex-col gap-2 p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-semibold tracking-tight text-carwo-ink">
-                    {offer.familyLabel}
-                  </h3>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                    <MapPin className="h-3 w-3 text-carwo-yellow" />
-                    {stationName}
+
+              <div className="relative z-10 space-y-2 p-5">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-carwo-yellow">
+                  <MapPin className="h-3 w-3" />
+                  {stationName} · {offer.category}
+                </p>
+                <h3 className="text-2xl font-semibold tracking-tight text-white">
+                  {offer.familyLabel}
+                </h3>
+                <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
+                  <div>
+                    <p className="text-sm text-slate-300">
+                      {offer.vehicleCount === 0
+                        ? "Aktuell kein Fahrzeug"
+                        : `${offer.vehicleCount} Camper bereit`}
+                    </p>
+                    <p className="mt-0.5 text-base font-semibold text-white">
+                      {offer.dailyRate == null
+                        ? "Preis auf Anfrage"
+                        : `ab ${formatEuroExact(offer.dailyRate)} / Tag`}
+                    </p>
+                  </div>
+                  <span className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-carwo-yellow transition group-hover:gap-2.5">
+                    Auswählen
+                    <ArrowRight className="h-4 w-4" />
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">
-                  {offer.vehicleCount === 0
-                    ? "Derzeit kein Fahrzeug in dieser Gruppe"
-                    : `${offer.vehicleCount} Fahrzeug${offer.vehicleCount === 1 ? "" : "e"}`}
-                </p>
-                <p className="mt-auto pt-2 text-sm font-semibold text-slate-700">
-                  {offer.dailyRate == null
-                    ? "Preis auf Anfrage"
-                    : `ab ${formatEuroExact(offer.dailyRate)} / Tag`}
-                </p>
-                <span className="inline-flex min-h-10 items-center justify-center rounded-xl bg-carwo-ink px-4 text-sm font-semibold text-white">
-                  Auswählen »
-                </span>
               </div>
             </Link>
           </li>

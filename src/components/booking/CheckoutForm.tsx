@@ -27,6 +27,9 @@ type CheckoutFormProps = {
 
 const initialState: PublicBookingState = {};
 
+const fieldClass =
+  "mt-1.5 w-full border border-white/15 bg-[#0c1220]/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-carwo-yellow/70 focus:ring-1 focus:ring-carwo-yellow/40";
+
 export function CheckoutForm(props: CheckoutFormProps) {
   const [state, formAction, pending] = useActionState(
     submitPublicBookingAction,
@@ -34,7 +37,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
   );
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} className="carwo-rise space-y-8">
       <input type="hidden" name="category" value={props.category} />
       <input type="hidden" name="vehicle" value={props.vehicleId} />
       <input type="hidden" name="start" value={props.start} />
@@ -44,22 +47,31 @@ export function CheckoutForm(props: CheckoutFormProps) {
       <input type="hidden" name="extras" value={props.extrasCsv} />
       {props.embed ? <input type="hidden" name="embed" value="1" /> : null}
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/5">
-        <h2 className="text-lg font-semibold tracking-tight text-carwo-ink">
-          Ihre Vermietung
-        </h2>
-        <div className="mt-4 flex items-start justify-between gap-3">
+      <div>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
+          Fast geschafft
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          Deine Anfrage
+        </h1>
+        <p className="mt-2 text-sm text-slate-300">
+          Kurz prüfen und absenden – wir melden uns zur Bestätigung.
+        </p>
+      </div>
+
+      <div className="border-y border-white/10 py-5">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-base font-semibold text-carwo-ink">
+            <p className="text-base font-semibold text-white">
               {props.vehicleLabel}
             </p>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-slate-300">
               {props.startLabel} {props.startTime} → {props.endLabel}{" "}
               {props.endTime}
             </p>
             <p className="mt-1 text-xs text-slate-500">{props.stationName}</p>
           </div>
-          <p className="text-sm font-semibold tabular-nums text-slate-700">
+          <p className="text-sm font-semibold tabular-nums text-slate-200">
             {props.baseTotal == null
               ? "auf Anfrage"
               : formatEuroExact(props.baseTotal)}
@@ -67,14 +79,14 @@ export function CheckoutForm(props: CheckoutFormProps) {
         </div>
 
         {props.extraLines.length > 0 ? (
-          <ul className="mt-4 space-y-2 border-t border-slate-100 pt-4">
+          <ul className="mt-4 space-y-2 border-t border-white/10 pt-4">
             {props.extraLines.map((line) => (
               <li
                 key={line.name}
                 className="flex items-center justify-between gap-3 text-sm"
               >
-                <span className="text-slate-600">1 × {line.name}</span>
-                <span className="font-medium tabular-nums text-slate-800">
+                <span className="text-slate-300">1 × {line.name}</span>
+                <span className="font-medium tabular-nums text-slate-100">
                   {formatEuroExact(line.lineTotal)}
                 </span>
               </li>
@@ -83,16 +95,16 @@ export function CheckoutForm(props: CheckoutFormProps) {
         ) : null}
       </div>
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/5">
-        <p className="text-xs text-slate-500">{props.paymentNote}</p>
+      <div>
+        <p className="text-xs text-slate-400">{props.paymentNote}</p>
         <div className="mt-4 flex items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
               Gesamt
             </p>
-            <p className="text-sm text-slate-500">{props.days} Nächte</p>
+            <p className="mt-1 text-sm text-slate-400">{props.days} Nächte</p>
           </div>
-          <p className="text-3xl font-semibold tracking-tight text-carwo-ink tabular-nums">
+          <p className="text-3xl font-semibold tracking-tight text-white tabular-nums">
             {props.grandTotal == null
               ? "auf Anfrage"
               : formatEuroExact(props.grandTotal)}
@@ -104,38 +116,38 @@ export function CheckoutForm(props: CheckoutFormProps) {
           </p>
         ) : null}
 
-        <div className="mt-6 space-y-3">
-          <h3 className="text-sm font-semibold text-carwo-ink">Kundendaten</h3>
-          <label className="block text-xs font-medium text-slate-500">
+        <div className="mt-8 space-y-3">
+          <h2 className="text-sm font-semibold text-white">Deine Kontaktdaten</h2>
+          <label className="block text-xs font-medium text-slate-400">
             Name
             <input
               name="customer_name"
               required
               autoComplete="name"
-              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-carwo-ink"
+              className={fieldClass}
               placeholder="Vor- und Nachname"
             />
           </label>
-          <label className="block text-xs font-medium text-slate-500">
+          <label className="block text-xs font-medium text-slate-400">
             E-Mail
             <input
               name="customer_email"
               type="email"
               required
               autoComplete="email"
-              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-carwo-ink"
+              className={fieldClass}
               placeholder="name@beispiel.de"
             />
           </label>
           <p className="text-xs text-slate-500">
-            Wir melden uns zur Bestätigung Ihrer Anfrage.
+            Wir melden uns zur Bestätigung deiner Anfrage.
           </p>
         </div>
 
         {state.error ? (
           <p
             role="alert"
-            className="mt-4 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700"
+            className="mt-4 border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-100"
           >
             {state.error}
           </p>
@@ -144,7 +156,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
         <button
           type="submit"
           disabled={pending}
-          className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-carwo-yellow px-4 text-base font-semibold text-carwo-ink transition hover:brightness-105 disabled:opacity-60"
+          className="mt-6 inline-flex min-h-12 w-full items-center justify-center bg-carwo-yellow px-4 text-base font-semibold text-carwo-ink transition hover:brightness-105 disabled:opacity-60"
         >
           {pending ? "Sende Anfrage…" : "Anfrage absenden"}
         </button>

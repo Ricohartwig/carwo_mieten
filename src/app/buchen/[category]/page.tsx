@@ -58,21 +58,22 @@ export default async function CategoryBookingPage({
       embed={query.embed}
       backHref={`/buchen/zeitraum?${backQs}`}
     >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-        <div className="space-y-6">
-          <section className="carwo-rise rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/5">
-            <p className="text-sm font-medium text-slate-500">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+        <div className="space-y-8">
+          <header className="carwo-rise">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
               {detail.familyLabel}
             </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-carwo-ink">
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
               {mietklasseLabel(detail.category)}
             </h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Wähle ein verfügbares Fahrzeug für deinen Zeitraum.
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300">
+              Wähle den Camper, der zu deiner Tour passt – nur freie Fahrzeuge
+              für deinen Zeitraum.
             </p>
-          </section>
+          </header>
 
-          <section className="carwo-rise-delay rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/5">
+          <section className="carwo-rise-delay">
             <BookingAvailability
               start={query.start}
               end={query.end}
@@ -81,7 +82,7 @@ export default async function CategoryBookingPage({
           </section>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-8">
           <VehiclePicker
             category={detail.category}
             start={query.start}

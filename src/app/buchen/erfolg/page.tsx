@@ -19,17 +19,17 @@ export default async function BookingSuccessPage({
 
   return (
     <BookingShell step="daten" embed={embed}>
-      <div className="mx-auto max-w-lg carwo-rise rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm shadow-slate-900/5">
-        <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight text-carwo-ink">
-          Anfrage gesendet
+      <div className="carwo-rise mx-auto max-w-lg text-center">
+        <CheckCircle2 className="mx-auto h-12 w-12 text-carwo-yellow" />
+        <h1 className="mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          Anfrage ist raus.
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-slate-600">
-          Vielen Dank. Wir prüfen Verfügbarkeit und Preise und melden uns unter
-          Ihrer E-Mail.
+        <p className="mt-4 text-sm leading-relaxed text-slate-300">
+          Danke. Wir prüfen Verfügbarkeit und Preise und melden uns unter deiner
+          E-Mail.
         </p>
         {nr ? (
-          <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm font-medium text-carwo-ink">
+          <p className="mt-6 border border-white/15 bg-white/5 px-4 py-3 text-sm font-medium text-white">
             Vorgangsnummer: <span className="tabular-nums">{nr}</span>
           </p>
         ) : null}
@@ -38,12 +38,12 @@ export default async function BookingSuccessPage({
         </p>
         <Link
           href={embed ? "/buchen?embed=1" : "/buchen"}
-          className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-carwo-ink px-5 text-sm font-semibold text-white transition hover:bg-slate-800"
+          className="mt-8 inline-flex min-h-12 items-center justify-center bg-carwo-yellow px-6 text-sm font-semibold text-carwo-ink transition hover:brightness-105"
         >
-          Weitere Suche
+          Weitere Tour planen
         </Link>
       </div>
-      <div className="mx-auto mt-6 max-w-lg">
+      <div className="mx-auto mt-10 max-w-lg">
         <ContactCard
           name={settings.contact_name}
           email={settings.contact_email}

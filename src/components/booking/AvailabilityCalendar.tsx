@@ -52,11 +52,11 @@ function AvailabilityCalendar({
   const offset = days[0] ? mondayOffset(days[0]) : 0;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
-      <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-500">
+    <div className="border border-white/10 bg-white/[0.03] p-3">
+      <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wide text-slate-400">
         {monthLabel(monthIso)}
       </p>
-      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-slate-400">
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-medium text-slate-500">
         {WEEKDAYS.map((d) => (
           <span key={d}>{d}</span>
         ))}
@@ -73,12 +73,12 @@ function AvailabilityCalendar({
               key={day}
               title={day}
               className={[
-                "flex h-7 items-center justify-center rounded-md text-[11px] font-medium tabular-nums",
+                "flex h-7 items-center justify-center text-[11px] font-medium tabular-nums",
                 inRange
-                  ? "bg-carwo-ink text-carwo-yellow"
+                  ? "bg-carwo-yellow text-carwo-ink"
                   : busy
-                    ? "bg-rose-100 text-rose-700"
-                    : "bg-emerald-100 text-emerald-800",
+                    ? "bg-rose-500/25 text-rose-100"
+                    : "bg-emerald-500/20 text-emerald-100",
               ].join(" ")}
             >
               {Number(day.slice(-2))}
@@ -109,7 +109,7 @@ export function BookingAvailability({
 
   return (
     <div>
-      <h2 className="text-sm font-semibold text-carwo-ink">Verfügbarkeit</h2>
+      <h2 className="text-sm font-semibold text-white">Verfügbarkeit</h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <AvailabilityCalendar
           monthIso={first}
@@ -124,17 +124,17 @@ export function BookingAvailability({
           rangeEnd={end}
         />
       </div>
-      <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
+      <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-400">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded bg-emerald-100 ring-1 ring-emerald-200" />
+          <span className="h-3 w-3 bg-emerald-500/30 ring-1 ring-emerald-400/40" />
           Verfügbar
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded bg-rose-100 ring-1 ring-rose-200" />
+          <span className="h-3 w-3 bg-rose-500/30 ring-1 ring-rose-400/40" />
           Belegt
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded bg-carwo-ink" />
+          <span className="h-3 w-3 bg-carwo-yellow" />
           Auswahl
         </span>
       </div>

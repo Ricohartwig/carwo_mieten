@@ -91,7 +91,7 @@ export default async function ExtrasPage({
       embed={query.embed}
       backHref={`/buchen/${category}?${backQs}`}
     >
-      <div className="mx-auto grid max-w-4xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="mx-auto grid max-w-4xl gap-10 lg:grid-cols-[minmax(0,1fr)_260px]">
         <ExtrasPanel
           category={category}
           vehicleId={vehicle.id}
@@ -108,13 +108,18 @@ export default async function ExtrasPage({
           paymentNote={settings.payment_note}
           embed={query.embed}
         />
-        <div className="space-y-4">
-          <aside className="rounded-2xl border border-slate-200/80 bg-white p-5 text-sm text-slate-600 shadow-sm shadow-slate-900/5">
-            <p className="font-semibold text-carwo-ink">{vehicle.name}</p>
+        <div className="space-y-8">
+          <aside className="carwo-rise-delay text-sm text-slate-300">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
+              Deine Auswahl
+            </p>
+            <p className="mt-3 text-base font-semibold text-white">
+              {vehicle.name}
+            </p>
             <p className="mt-1 text-xs text-slate-500">
               {mietklasseLabel(category)}
             </p>
-            <p className="mt-3">
+            <p className="mt-4 leading-relaxed">
               {formatDateDe(query.start)} {query.startTime}
               <br />
               bis {formatDateDe(query.end)} {query.endTime}

@@ -41,7 +41,7 @@ export default async function ZeitraumPage({
       embed={query.embed}
       backHref={`/buchen${query.embed ? "?embed=1" : ""}`}
     >
-      <div className="mx-auto grid max-w-3xl gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+      <div className="mx-auto grid max-w-3xl gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
         <PeriodForm
           category={category}
           categoryLabel={mietklasseLabel(category)}
@@ -56,18 +56,20 @@ export default async function ZeitraumPage({
           earliestStartDate={evaluation.earliestStartDate}
           embed={query.embed}
         />
-        <div className="space-y-4">
-          <aside className="rounded-2xl border border-slate-200/80 bg-white p-5 text-sm text-slate-600 shadow-sm shadow-slate-900/5">
-            <p className="font-semibold text-carwo-ink">Hinweis</p>
-            <p className="mt-2">
+        <div className="space-y-8">
+          <aside className="carwo-rise-delay text-sm text-slate-300">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
+              Hinweise
+            </p>
+            <p className="mt-3 leading-relaxed">
               Abholung standardmäßig ab {settings.default_pickup_time}, Rückgabe
               bis {settings.default_return_time}.
             </p>
-            <p className="mt-2">
+            <p className="mt-3 leading-relaxed">
               Unter {settings.min_rental_days} Miettage ist die Buchung nur als
               Anfrage möglich (
               <a
-                className="underline underline-offset-2"
+                className="text-carwo-yellow underline underline-offset-2"
                 href={`mailto:${settings.short_rental_contact_email}`}
               >
                 {settings.short_rental_contact_email}
