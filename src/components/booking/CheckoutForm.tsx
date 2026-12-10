@@ -166,6 +166,37 @@ export function CheckoutForm(props: CheckoutFormProps) {
             Wir melden uns per Telefon oder E-Mail zur Bestätigung deiner
             Anfrage.
           </p>
+
+          <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm text-slate-300">
+            <input
+              type="checkbox"
+              name="accept_legal"
+              value="1"
+              required
+              className="mt-1 size-4 shrink-0 accent-carwo-yellow"
+            />
+            <span>
+              Ich habe die{" "}
+              <a
+                href="https://carwo.de/agb"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-carwo-yellow underline-offset-2 hover:underline"
+              >
+                AGB
+              </a>{" "}
+              und die{" "}
+              <a
+                href="https://carwo.de/datenschutz"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-carwo-yellow underline-offset-2 hover:underline"
+              >
+                Datenschutzerklärung
+              </a>{" "}
+              gelesen und stimme zu.
+            </span>
+          </label>
         </div>
 
         {state.error ? (

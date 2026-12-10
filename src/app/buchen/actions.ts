@@ -51,6 +51,13 @@ export async function submitPublicBookingAction(
   if (!customerPhone || !phoneNormalized || phoneNormalized.length < 6) {
     return { error: "Bitte gültige Telefonnummer angeben." };
   }
+  const acceptLegal = String(formData.get("accept_legal") ?? "").trim();
+  if (acceptLegal !== "1" && acceptLegal.toLowerCase() !== "on") {
+    return {
+      error:
+        "Bitte AGB und Datenschutzerklärung bestätigen, bevor du absendest.",
+    };
+  }
   if (!isMietklasseCode(category)) {
     return { error: "Ungültige Mietklasse." };
   }
