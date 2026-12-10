@@ -12,6 +12,10 @@ import {
 } from "@/lib/utils/format";
 import { paymentSettingsFromMap } from "@/lib/admin/booking-payments";
 import { rentalDayCount } from "@/lib/booking/pricing";
+import {
+  isVehicleRevealedToRenter,
+  toCategoryFacingVehicle,
+} from "@/lib/renter/vehicle-reveal";
 import type {
   Booking,
   DamageReport,
@@ -57,6 +61,8 @@ export type RenterBookingExtra = {
 export type RenterDashboardData = {
   booking: RenterBooking;
   vehicle: Vehicle;
+  /** true ab Abholtag (Europe/Berlin): konkretes Fahrzeug freigeschaltet. */
+  vehicleRevealed: boolean;
   status: BookingStatus;
   videos: RenterVideo[];
   inquiries: Inquiry[];
@@ -132,7 +138,11 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
   }
   if (!vehicleRow) return null;
 
-  const vehicle = vehicleRow as Vehicle;
+  const assignedVehicle = vehicleRow as Vehicle;
+  const vehicleRevealed = isVehicleRevealedToRenter(booking.start_date);
+  const vehicle = vehicleRevealed
+    ? assignedVehicle
+    : toCategoryFacingVehicle(assignedVehicle);
 
   const [
     { data: allVideos, error: videosError },
@@ -150,7 +160,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     supabase
       .from("video_vehicles")
       .select("video_id")
-      .eq("vehicle_id", vehicle.id),
+      .eq("vehicle_id", assignedVehicle.id),
     supabase
       .from("inquiries")
       .select("*")
@@ -269,12 +279,17 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     if (
       video.scope_type === "category" &&
       Array.isArray(video.target_categories) &&
-      video.target_categories.includes(vehicle.category)
+      video.target_categories.includes(assignedVehicle.category)
     ) {
       byId.set(video.id, video);
       continue;
     }
-    if (video.scope_type === "vehicle" && linkedVideoIds.has(video.id)) {
+    // Fahrzeug-Videos erst nach Freischaltung am Abholtag.
+    if (
+      vehicleRevealed &&
+      video.scope_type === "vehicle" &&
+      linkedVideoIds.has(video.id)
+    ) {
       byId.set(video.id, video);
     }
   }
@@ -283,7 +298,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     .sort(sortVideos)
     .map((video) => ({
       ...video,
-      originLabel: originLabel(video.scope_type, vehicle.category),
+      originLabel: originLabel(video.scope_type, assignedVehicle.category),
     }));
 
   const dismissed = new Set(
@@ -298,6 +313,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
   return {
     booking,
     vehicle,
+    vehicleRevealed,
     status: getBookingStatus(
       booking.start_date,
       booking.end_date,
@@ -308,15 +324,17 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     inquiries: (inquiryRows ?? []) as Inquiry[],
     referral,
     loyaltyOffer,
-    damageReports: ((damageRows ?? []) as Array<
-      DamageReport & { damage_report_messages?: DamageReportMessage[] | null }
-    >).map((row) => {
-      const messages = [...(row.damage_report_messages ?? [])].sort((a, b) =>
-        a.created_at.localeCompare(b.created_at),
-      );
-      const { damage_report_messages: _ignored, ...report } = row;
-      return { ...report, messages };
-    }),
+    damageReports: vehicleRevealed
+      ? ((damageRows ?? []) as Array<
+          DamageReport & { damage_report_messages?: DamageReportMessage[] | null }
+        >).map((row) => {
+          const messages = [...(row.damage_report_messages ?? [])].sort((a, b) =>
+            a.created_at.localeCompare(b.created_at),
+          );
+          const { damage_report_messages: _ignored, ...report } = row;
+          return { ...report, messages };
+        })
+      : [],
     review: (reviewRow as ReviewFeedback | null) ?? null,
     extras,
     depositEur,

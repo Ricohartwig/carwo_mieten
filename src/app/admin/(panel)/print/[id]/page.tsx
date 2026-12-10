@@ -1,6 +1,7 @@
 import { PrintSheet } from "@/components/admin/PrintSheet";
 import { PrintToolbar } from "@/components/admin/PrintToolbar";
-import { getBooking } from "@/lib/admin/data";
+import { getBooking, listRentalSettings, rentalSettingsMap } from "@/lib/admin/data";
+import { rentalRulesFromMap } from "@/lib/admin/rental-rules";
 import { buildLoginUrl, resolveAppOrigin } from "@/lib/utils/app-url";
 import { toQrDataUrl } from "@/lib/utils/qr";
 import type { Metadata } from "next";
@@ -14,10 +15,22 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
-async function PrintContent({ id }: { id: string }) {
-  const booking = await getBooking(id);
+async function PrintContent({
+  id,
+  justCreated,
+  forcedInquiry,
+}: {
+  id: string;
+  justCreated: boolean;
+  forcedInquiry: boolean;
+}) {
+  const [booking, settingsRows] = await Promise.all([
+    getBooking(id),
+    listRentalSettings(),
+  ]);
   if (!booking) notFound();
 
+  const rules = rentalRulesFromMap(rentalSettingsMap(settingsRows));
   const headerStore = await headers();
   const proto = headerStore.get("x-forwarded-proto") ?? "https";
   const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
@@ -28,7 +41,12 @@ async function PrintContent({ id }: { id: string }) {
 
   return (
     <div className="space-y-0">
-      <PrintToolbar bookingId={booking.id} />
+      <PrintToolbar
+        bookingId={booking.id}
+        justCreated={justCreated}
+        forcedInquiry={forcedInquiry}
+        shortRentalContactEmail={rules.shortRentalContactEmail}
+      />
       <PrintSheet
         booking={booking}
         loginUrl={loginUrl}
@@ -41,17 +59,24 @@ async function PrintContent({ id }: { id: string }) {
 
 export default async function PrintBookingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ created?: string; forced_inquiry?: string }>;
 }) {
   const { id } = await params;
+  const { created, forced_inquiry } = await searchParams;
   return (
     <Suspense
       fallback={
         <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />
       }
     >
-      <PrintContent id={id} />
+      <PrintContent
+        id={id}
+        justCreated={created === "1"}
+        forcedInquiry={forced_inquiry === "1"}
+      />
     </Suspense>
   );
 }

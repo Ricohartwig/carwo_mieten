@@ -126,7 +126,8 @@ export function ServiceTab({
   initialTab,
   review,
 }: Props) {
-  const { vehicle, booking, inquiries, damageReports } = useRenterData();
+  const { vehicle, booking, inquiries, damageReports, vehicleRevealed } =
+    useRenterData();
   const [area, setArea] = useState<AreaId>(() => resolveArea(initialTab));
   const [hilfeSegment, setHilfeSegment] = useState<HilfeSegmentId>(() =>
     resolveHilfeSegment(initialTab),
@@ -250,11 +251,20 @@ export function ServiceTab({
                 Schaden &amp; Werkstatt
               </h2>
               <p className="mt-0.5 text-sm text-slate-600">
-                Vorschaden bei Abfahrt oder Schaden unterwegs – mit Foto starten.
+                {vehicleRevealed
+                  ? "Vorschaden bei Abfahrt oder Schaden unterwegs – mit Foto starten."
+                  : "Schadenmeldung und Werkstatt-Chat öffnen am Abholtag mit dem freigeschalteten Fahrzeug."}
               </p>
             </div>
           </div>
-          <DamageReportPanel reports={damageReports} />
+          {vehicleRevealed ? (
+            <DamageReportPanel reports={damageReports} />
+          ) : (
+            <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+              Noch kein konkretes Fahrzeug zugewiesen in der App – melde Schäden
+              bitte erst ab Abholung bzw. rufe CarWo an.
+            </p>
+          )}
         </section>
       ) : null}
 

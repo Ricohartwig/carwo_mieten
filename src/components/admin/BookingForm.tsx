@@ -148,8 +148,9 @@ export function BookingForm({
             Vermietung angelegt
           </h2>
           <p className="mt-1 text-sm text-emerald-900/80">
-            Freischaltcode und Zugangsblatt sind bereit. Gib den Code nur an den
-            Mieter weiter – er bleibt im Admin im Klartext sichtbar.
+            Freischaltcode und Zugangsblatt sind bereit – zum Ausdrucken mit dem
+            Mietvertrag. In der App sieht der Mieter bis zum Abholtag nur die
+            Mietklasse; das konkrete Fahrzeug wird dann freigeschaltet.
           </p>
           {showForcedInquiryNotice ? (
             <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
@@ -188,7 +189,7 @@ export function BookingForm({
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-900 hover:bg-amber-400"
           >
             <Printer className="h-4 w-4" />
-            Jetzt Zugangsblatt drucken
+            Zugangsblatt jetzt drucken
           </Link>
           <Link
             href={`/admin/bookings/${booking.id}`}

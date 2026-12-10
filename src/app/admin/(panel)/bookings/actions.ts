@@ -463,8 +463,10 @@ export async function createBookingAction(
     revalidatePath("/admin");
     revalidatePath("/admin/bookings");
     revalidatePath("/admin/rental");
+    revalidatePath(`/admin/print/${data.id}`);
     const inquiryQuery = ruled.forcedInquiry ? "&forced_inquiry=1" : "";
-    redirect(`/admin/bookings/${data.id}?created=1${inquiryQuery}`);
+    // Direkt zum Zugangsblatt – mit Mietvertrag dem Kunden mitgeben.
+    redirect(`/admin/print/${data.id}?created=1${inquiryQuery}`);
   } catch (err) {
     if (err && typeof err === "object" && "digest" in err) throw err;
     const message = err instanceof Error ? err.message : "Unbekannter Fehler";
