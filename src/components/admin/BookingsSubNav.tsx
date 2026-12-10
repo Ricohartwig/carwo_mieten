@@ -6,6 +6,11 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   {
+    href: "/admin/heute",
+    label: "Heute",
+    match: (pathname: string) => pathname === "/admin/heute",
+  },
+  {
     href: "/admin",
     label: "Cockpit",
     match: (pathname: string) => pathname === "/admin",
