@@ -658,3 +658,5 @@ on conflict (trigger_key) do nothing;
 -- ---------------------------------------------------------------------------
 -- alter table public.damage_reports add column if not exists closed_by_email text;
 -- (angewandt via migration_schaden_audit_log.sql)
+-- invoice_confirmed_at / invoice_confirmed_by_email:
+-- (angewandt via migration_damage_invoice_confirmed.sql)

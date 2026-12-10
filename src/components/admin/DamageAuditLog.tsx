@@ -22,8 +22,8 @@ export function DamageAuditLog({
           Behoben-Protokoll
         </h2>
         <p className="mt-1 text-sm text-slate-600">
-          Wer Schaden auf „behoben“ gesetzt hat – Admin-E-Mail und Zeitpunkt
-          (Europe/Berlin).
+          Wer Schaden auf „behoben“ gesetzt hat – inkl. Bestätigung der
+          Schadenrechnung (Europe/Berlin).
         </p>
       </div>
 
@@ -39,6 +39,7 @@ export function DamageAuditLog({
                 <tr>
                   <th className="px-4 py-3 font-semibold">Behoben am</th>
                   <th className="px-4 py-3 font-semibold">Admin</th>
+                  <th className="px-4 py-3 font-semibold">Rechnung</th>
                   <th className="px-4 py-3 font-semibold">Vorgang</th>
                   <th className="px-4 py-3 font-semibold">Fahrzeug</th>
                 </tr>
@@ -54,6 +55,23 @@ export function DamageAuditLog({
                     </td>
                     <td className="px-4 py-3 font-medium text-slate-900">
                       {report.closed_by_email ?? "–"}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">
+                      {report.invoice_confirmed_at ? (
+                        <>
+                          <p className="font-medium text-emerald-800">
+                            Bestätigt
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {formatBerlin(report.invoice_confirmed_at)}
+                            {report.invoice_confirmed_by_email
+                              ? ` · ${report.invoice_confirmed_by_email}`
+                              : ""}
+                          </p>
+                        </>
+                      ) : (
+                        "–"
+                      )}
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       <p className="font-medium text-slate-900">

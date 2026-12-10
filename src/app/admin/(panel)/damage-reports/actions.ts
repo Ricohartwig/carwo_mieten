@@ -41,7 +41,10 @@ export async function updateDamageReportStatusAction(
   }
 
   if (status === "geschlossen") {
-    return closeDamageReportAction(id);
+    return {
+      error:
+        "Abschluss nur über „Behoben“ mit Bestätigung der Schadenrechnung.",
+    };
   }
 
   try {
@@ -53,6 +56,8 @@ export async function updateDamageReportStatusAction(
         closed_at: null,
         closed_by_email: null,
         closed_summary: null,
+        invoice_confirmed_at: null,
+        invoice_confirmed_by_email: null,
       })
       .eq("id", id)
       .neq("status", "geschlossen");
@@ -142,6 +147,7 @@ export async function replyAsStaffToDamageReportAction(
 
 export async function closeDamageReportAction(
   id: string,
+  options?: { invoiceConfirmed?: boolean },
 ): Promise<DamageAdminState> {
   let actorEmail: string;
   try {
@@ -149,6 +155,13 @@ export async function closeDamageReportAction(
     actorEmail = actor.email;
   } catch {
     return { error: "Nicht autorisiert." };
+  }
+
+  if (!options?.invoiceConfirmed) {
+    return {
+      error:
+        "Schaden kann erst abgeschlossen werden, wenn bestätigt ist, dass dem Kunden eine Schadenrechnung ausgestellt wurde.",
+    };
   }
 
   const supabase = createAdminClient();
@@ -202,6 +215,8 @@ export async function closeDamageReportAction(
     closed_at: closedAt,
     closed_by_email: actorEmail,
     closed_summary: null,
+    invoice_confirmed_at: closedAt,
+    invoice_confirmed_by_email: actorEmail,
     created_at: report.created_at,
   };
 
@@ -221,6 +236,8 @@ export async function closeDamageReportAction(
       closed_at: closedAt,
       closed_by_email: actorEmail,
       closed_summary: summary,
+      invoice_confirmed_at: closedAt,
+      invoice_confirmed_by_email: actorEmail,
     })
     .eq("id", id);
 
