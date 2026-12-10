@@ -26,8 +26,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-const NAV_ITEMS = [
-  { href: "/admin", label: "Buchungen", icon: LayoutDashboard, exact: true },
+type NavItem = {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  exact?: boolean;
+  /** Wenn gesetzt: aktive Markierung über eigenen Match statt href/exact. */
+  isMatch?: (pathname: string) => boolean;
+};
+
+const NAV_ITEMS: NavItem[] = [
+  {
+    href: "/admin",
+    label: "Buchungen",
+    icon: LayoutDashboard,
+    isMatch: (pathname) =>
+      pathname === "/admin" || pathname.startsWith("/admin/bookings"),
+  },
   { href: "/admin/belegungsplan", label: "Belegungsplan", icon: CalendarDays },
   { href: "/admin/customers", label: "Mieter", icon: UserRound },
   { href: "/admin/rental", label: "Katalog", icon: Settings2 },
@@ -41,11 +56,12 @@ const NAV_ITEMS = [
   { href: "/admin/loyalty", label: "Treue-Angebote", icon: Heart },
   { href: "/admin/impulses", label: "Reise-Impulse", icon: Bell },
   { href: "/admin/versions", label: "Versionsverlauf", icon: History },
-] as const;
+];
 
-function isActive(pathname: string, href: string, exact?: boolean) {
-  if (exact) return pathname === href;
-  return pathname === href || pathname.startsWith(`${href}/`);
+function isActive(pathname: string, item: NavItem) {
+  if (item.isMatch) return item.isMatch(pathname);
+  if (item.exact) return pathname === item.href;
+  return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
 export function AdminShell({
@@ -64,7 +80,7 @@ export function AdminShell({
   const nav = (
     <nav className="flex flex-col gap-1">
       {NAV_ITEMS.map((item) => {
-        const active = isActive(pathname, item.href, "exact" in item ? item.exact : false);
+        const active = isActive(pathname, item);
         const Icon = item.icon;
         const badgeCount =
           item.href === "/admin/inquiries"

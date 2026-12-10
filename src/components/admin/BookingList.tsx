@@ -28,7 +28,9 @@ import {
   type BookingStatus,
 } from "@/lib/utils/format";
 import type { BookingLifecycleStatus } from "@/types/database";
+import { mietklasseLabel } from "@/lib/mietklassen";
 import {
+  ArrowDownUp,
   ClipboardCheck,
   MailWarning,
   Pencil,
@@ -42,6 +44,15 @@ import { useMemo, useState, useTransition } from "react";
 
 type TripTab = "Alle" | BookingStatus;
 type LifecycleTab = "Alle" | BookingLifecycleStatus | "offen" | "ueberfaellig";
+type ReturnFilter = "Alle" | "offen" | "erledigt";
+type SortKey =
+  | "start_date"
+  | "end_date"
+  | "booking_number"
+  | "customer_name"
+  | "vehicle"
+  | "created_at";
+type SortDir = "asc" | "desc";
 
 const TRIP_TABS: TripTab[] = ["Alle", "Aktiv", "Geplant", "Beendet"];
 const LIFECYCLE_TABS: Array<{ id: LifecycleTab; label: string }> = [
@@ -52,6 +63,19 @@ const LIFECYCLE_TABS: Array<{ id: LifecycleTab; label: string }> = [
   { id: "offen", label: "Offene Posten" },
   { id: "ueberfaellig", label: "Überfällig" },
 ];
+
+const SORT_OPTIONS: Array<{ id: SortKey; label: string }> = [
+  { id: "start_date", label: "Abfahrt" },
+  { id: "end_date", label: "Rückgabe" },
+  { id: "booking_number", label: "Buchungsnr." },
+  { id: "customer_name", label: "Mieter" },
+  { id: "vehicle", label: "Fahrzeug" },
+  { id: "created_at", label: "Angelegt" },
+];
+
+function compareText(a: string, b: string) {
+  return a.localeCompare(b, "de", { sensitivity: "base", numeric: true });
+}
 
 function hasAdminNotes(notes: string | null | undefined): boolean {
   return Boolean(notes?.trim());
@@ -132,6 +156,14 @@ export function BookingList({ bookings, paymentSettings }: Props) {
   const [query, setQuery] = useState("");
   const [tripStatus, setTripStatus] = useState<TripTab>("Alle");
   const [lifecycle, setLifecycle] = useState<LifecycleTab>("Alle");
+  const [returnFilter, setReturnFilter] = useState<ReturnFilter>("Alle");
+  const [vehicleId, setVehicleId] = useState("Alle");
+  const [category, setCategory] = useState("Alle");
+  const [year, setYear] = useState("Alle");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("start_date");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [pendingDelete, setPendingDelete] = useState<BookingListItem | null>(
     null,
   );
@@ -154,6 +186,42 @@ export function BookingList({ bookings, paymentSettings }: Props) {
       }),
     [bookings, paymentSettings],
   );
+
+  const vehicleOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const booking of bookings) {
+      if (!booking.vehicle_id || !booking.vehicles) continue;
+      map.set(
+        booking.vehicle_id,
+        [
+          booking.vehicles.name,
+          booking.vehicles.license_plate,
+          booking.vehicles.internal_number,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      );
+    }
+    return [...map.entries()]
+      .map(([id, label]) => ({ id, label }))
+      .sort((a, b) => compareText(a.label, b.label));
+  }, [bookings]);
+
+  const categoryOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const booking of bookings) {
+      if (booking.vehicles?.category) set.add(booking.vehicles.category);
+    }
+    return [...set].sort(compareText);
+  }, [bookings]);
+
+  const yearOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const booking of bookings) {
+      if (booking.start_date?.length >= 4) set.add(booking.start_date.slice(0, 4));
+    }
+    return [...set].sort((a, b) => b.localeCompare(a));
+  }, [bookings]);
 
   const tripCounts = useMemo(() => {
     const base = { Alle: bookings.length, Aktiv: 0, Geplant: 0, Beendet: 0 };
@@ -184,7 +252,7 @@ export function BookingList({ bookings, paymentSettings }: Props) {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return enriched.filter(({ booking, hasOpen, hasOverdue }) => {
+    const rows = enriched.filter(({ booking, hasOpen, hasOverdue }) => {
       if (tripStatus !== "Alle" && booking.status !== tripStatus) return false;
       if (lifecycle === "offen") {
         if (!hasOpen || booking.booking_status === "storniert") return false;
@@ -193,6 +261,18 @@ export function BookingList({ bookings, paymentSettings }: Props) {
       } else if (lifecycle !== "Alle" && booking.booking_status !== lifecycle) {
         return false;
       }
+      if (returnFilter === "offen" && booking.returned_at) return false;
+      if (returnFilter === "erledigt" && !booking.returned_at) return false;
+      if (vehicleId !== "Alle" && booking.vehicle_id !== vehicleId) return false;
+      if (
+        category !== "Alle" &&
+        (booking.vehicles?.category ?? "") !== category
+      ) {
+        return false;
+      }
+      if (year !== "Alle" && !booking.start_date.startsWith(year)) return false;
+      if (dateFrom && booking.start_date < dateFrom) return false;
+      if (dateTo && booking.start_date > dateTo) return false;
       if (!q) return true;
       const vehicle = booking.vehicles;
       const haystack = [
@@ -205,6 +285,7 @@ export function BookingList({ bookings, paymentSettings }: Props) {
         vehicle?.name,
         vehicle?.internal_number,
         vehicle?.license_plate,
+        vehicle?.category,
         BOOKING_LIFECYCLE_LABELS[booking.booking_status],
       ]
         .filter(Boolean)
@@ -212,7 +293,76 @@ export function BookingList({ bookings, paymentSettings }: Props) {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [enriched, lifecycle, query, tripStatus]);
+
+    const dir = sortDir === "asc" ? 1 : -1;
+    rows.sort((left, right) => {
+      const a = left.booking;
+      const b = right.booking;
+      let cmp = 0;
+      switch (sortKey) {
+        case "end_date":
+          cmp = compareText(a.end_date, b.end_date);
+          break;
+        case "booking_number":
+          cmp = compareText(a.booking_number, b.booking_number);
+          break;
+        case "customer_name":
+          cmp = compareText(a.customer_name, b.customer_name);
+          break;
+        case "vehicle":
+          cmp = compareText(
+            a.vehicles?.name ?? "",
+            b.vehicles?.name ?? "",
+          );
+          break;
+        case "created_at":
+          cmp = compareText(a.created_at, b.created_at);
+          break;
+        case "start_date":
+        default:
+          cmp = compareText(a.start_date, b.start_date);
+          break;
+      }
+      if (cmp !== 0) return cmp * dir;
+      return compareText(a.booking_number, b.booking_number) * dir;
+    });
+
+    return rows;
+  }, [
+    category,
+    dateFrom,
+    dateTo,
+    enriched,
+    lifecycle,
+    query,
+    returnFilter,
+    sortDir,
+    sortKey,
+    tripStatus,
+    vehicleId,
+    year,
+  ]);
+
+  const hasExtraFilters =
+    returnFilter !== "Alle" ||
+    vehicleId !== "Alle" ||
+    category !== "Alle" ||
+    year !== "Alle" ||
+    Boolean(dateFrom) ||
+    Boolean(dateTo) ||
+    sortKey !== "start_date" ||
+    sortDir !== "desc";
+
+  function resetExtraFilters() {
+    setReturnFilter("Alle");
+    setVehicleId("Alle");
+    setCategory("Alle");
+    setYear("Alle");
+    setDateFrom("");
+    setDateTo("");
+    setSortKey("start_date");
+    setSortDir("desc");
+  }
 
   function confirmDelete() {
     if (!pendingDelete) return;
@@ -322,6 +472,147 @@ export function BookingList({ bookings, paymentSettings }: Props) {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <ArrowDownUp className="h-4 w-4 text-slate-500" />
+            Sortierung &amp; Filter
+          </p>
+          {hasExtraFilters ? (
+            <button
+              type="button"
+              onClick={resetExtraFilters}
+              className="text-sm font-semibold text-amber-700 hover:text-amber-800"
+            >
+              Zurücksetzen
+            </button>
+          ) : null}
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <label className="space-y-1 text-sm text-slate-700">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Sortieren nach
+            </span>
+            <select
+              value={sortKey}
+              onChange={(e) => setSortKey(e.target.value as SortKey)}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900"
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1 text-sm text-slate-700">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Richtung
+            </span>
+            <select
+              value={sortDir}
+              onChange={(e) => setSortDir(e.target.value as SortDir)}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900"
+            >
+              <option value="desc">Absteigend</option>
+              <option value="asc">Aufsteigend</option>
+            </select>
+          </label>
+          <label className="space-y-1 text-sm text-slate-700">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Fahrzeug
+            </span>
+            <select
+              value={vehicleId}
+              onChange={(e) => setVehicleId(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900"
+            >
+              <option value="Alle">Alle Fahrzeuge</option>
+              {vehicleOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1 text-sm text-slate-700">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Mietklasse
+            </span>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900"
+            >
+              <option value="Alle">Alle Klassen</option>
+              {categoryOptions.map((code) => (
+                <option key={code} value={code}>
+                  {mietklasseLabel(code) || code}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1 text-sm text-slate-700">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Jahr (Abfahrt)
+            </span>
+            <select
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900"
+            >
+              <option value="Alle">Alle Jahre</option>
+              {yearOptions.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1 text-sm text-slate-700">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Rücknahme
+            </span>
+            <select
+              value={returnFilter}
+              onChange={(e) =>
+                setReturnFilter(e.target.value as ReturnFilter)
+              }
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900"
+            >
+              <option value="Alle">Alle</option>
+              <option value="offen">Noch offen</option>
+              <option value="erledigt">Erledigt</option>
+            </select>
+          </label>
+          <label className="space-y-1 text-sm text-slate-700">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Abfahrt von
+            </span>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900"
+            />
+          </label>
+          <label className="space-y-1 text-sm text-slate-700">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Abfahrt bis
+            </span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900"
+            />
+          </label>
+        </div>
+        <p className="mt-3 text-xs text-slate-500">
+          {filtered.length} von {bookings.length} Buchungen
+        </p>
       </div>
 
       {error ? (
