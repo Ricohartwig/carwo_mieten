@@ -130,9 +130,28 @@ export type BookingSource = "admin" | "public" | "embed";
 
 export type BookingLifecycleStatus = "confirmed" | "anfrage" | "storniert";
 
+export interface Customer {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  street: string | null;
+  house_number: string | null;
+  postal_code: string | null;
+  city: string | null;
+  country: string;
+  company: string | null;
+  date_of_birth: string | null;
+  drivers_license_number: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Booking {
   id: string;
   booking_number: string;
+  customer_id: string | null;
   customer_name: string;
   customer_email: string | null;
   vehicle_id: string;

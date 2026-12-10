@@ -69,11 +69,33 @@ create table if not exists public.video_vehicles (
 );
 
 -- ---------------------------------------------------------------------------
+-- customers (Mieter-CMS)
+-- ---------------------------------------------------------------------------
+create table if not exists public.customers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text,
+  phone text,
+  street text,
+  house_number text,
+  postal_code text,
+  city text,
+  country text not null default 'DE',
+  company text,
+  date_of_birth date,
+  drivers_license_number text,
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
 -- bookings
 -- ---------------------------------------------------------------------------
 create table if not exists public.bookings (
   id uuid primary key default gen_random_uuid(),
   booking_number text not null unique,
+  customer_id uuid references public.customers (id) on delete set null,
   customer_name text not null,
   customer_email text,
   vehicle_id uuid not null references public.vehicles (id) on delete restrict,

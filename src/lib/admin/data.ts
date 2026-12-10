@@ -7,6 +7,7 @@ import {
 } from "@/lib/utils/format";
 import type {
   Booking,
+  Customer,
   DamageReport,
   DamageReportMessage,
   ImpulseLog,
@@ -953,8 +954,173 @@ export function rentalSettingsMap(
   return Object.fromEntries(rows.map((row) => [row.key, row.value]));
 }
 
+export type CustomerWithBookingCount = Customer & {
+  booking_count: number;
+};
+
+export type CustomerDetail = Customer & {
+  bookings: Array<
+    Pick<
+      Booking,
+      | "id"
+      | "booking_number"
+      | "start_date"
+      | "end_date"
+      | "booking_status"
+      | "rental_price"
+      | "vehicle_id"
+      | "source"
+    > & {
+      vehicles: Pick<Vehicle, "id" | "name" | "license_plate"> | null;
+    }
+  >;
+};
+
+export async function listCustomers(): Promise<CustomerWithBookingCount[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const [{ data, error }, { data: bookingRows, error: bookingError }] =
+    await Promise.all([
+      supabase
+        .from("customers")
+        .select("*")
+        .order("name", { ascending: true }),
+      supabase.from("bookings").select("customer_id"),
+    ]);
+
+  if (error) {
+    console.error("listCustomers", error.message);
+    return [];
+  }
+  if (bookingError) {
+    console.error("listCustomers:bookings", bookingError.message);
+  }
+
+  const counts = new Map<string, number>();
+  for (const row of bookingRows ?? []) {
+    const id = (row as { customer_id?: string | null }).customer_id;
+    if (!id) continue;
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+
+  return ((data ?? []) as Customer[]).map((customer) => ({
+    ...customer,
+    booking_count: counts.get(customer.id) ?? 0,
+  }));
+}
+
+export async function searchCustomers(
+  query: string,
+  limit = 20,
+): Promise<Customer[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+  const q = query.trim();
+  if (!q) {
+    const { data, error } = await supabase
+      .from("customers")
+      .select("*")
+      .order("name", { ascending: true })
+      .limit(limit);
+    if (error) {
+      console.error("searchCustomers", error.message);
+      return [];
+    }
+    return (data ?? []) as Customer[];
+  }
+
+  const safe = q.replace(/[%_,]/g, " ").trim();
+  const pattern = `%${safe || q}%`;
+  const { data, error } = await supabase
+    .from("customers")
+    .select("*")
+    .or(
+      [
+        `name.ilike.${JSON.stringify(pattern)}`,
+        `email.ilike.${JSON.stringify(pattern)}`,
+        `phone.ilike.${JSON.stringify(pattern)}`,
+        `city.ilike.${JSON.stringify(pattern)}`,
+        `postal_code.ilike.${JSON.stringify(pattern)}`,
+        `company.ilike.${JSON.stringify(pattern)}`,
+      ].join(","),
+    )
+    .order("name", { ascending: true })
+    .limit(limit);
+
+  if (error) {
+    console.error("searchCustomers", error.message);
+    return [];
+  }
+  return (data ?? []) as Customer[];
+}
+
+export async function getCustomer(id: string): Promise<CustomerDetail | null> {
+  const supabase = await requireAdmin();
+  if (!supabase) return null;
+
+  const [{ data, error }, { data: bookings, error: bookingsError }] =
+    await Promise.all([
+      supabase.from("customers").select("*").eq("id", id).maybeSingle(),
+      supabase
+        .from("bookings")
+        .select(
+          "id, booking_number, start_date, end_date, booking_status, rental_price, vehicle_id, source, vehicles(id, name, license_plate)",
+        )
+        .eq("customer_id", id)
+        .order("start_date", { ascending: false }),
+    ]);
+
+  if (error) {
+    console.error("getCustomer", error.message);
+    return null;
+  }
+  if (!data) return null;
+  if (bookingsError) {
+    console.error("getCustomer:bookings", bookingsError.message);
+  }
+
+  const normalizedBookings: CustomerDetail["bookings"] = (
+    (bookings ?? []) as Array<{
+      id: string;
+      booking_number: string;
+      start_date: string;
+      end_date: string;
+      booking_status: Booking["booking_status"];
+      rental_price: number | null;
+      vehicle_id: string;
+      source: Booking["source"];
+      vehicles:
+        | Pick<Vehicle, "id" | "name" | "license_plate">
+        | Pick<Vehicle, "id" | "name" | "license_plate">[]
+        | null;
+    }>
+  ).map((row) => {
+    const vehicle = Array.isArray(row.vehicles)
+      ? row.vehicles[0] ?? null
+      : row.vehicles;
+    return {
+      id: row.id,
+      booking_number: row.booking_number,
+      start_date: row.start_date,
+      end_date: row.end_date,
+      booking_status: row.booking_status,
+      rental_price: row.rental_price,
+      vehicle_id: row.vehicle_id,
+      source: row.source,
+      vehicles: vehicle,
+    };
+  });
+
+  return {
+    ...(data as Customer),
+    bookings: normalizedBookings,
+  };
+}
+
 export type {
   Booking,
+  Customer,
   DamageReport,
   ImpulseLog,
   Inquiry,

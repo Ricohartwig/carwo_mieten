@@ -17,6 +17,7 @@ import {
   MessageSquare,
   Settings2,
   Star,
+  UserRound,
   Video,
   X,
 } from "lucide-react";
@@ -27,6 +28,7 @@ import { useState } from "react";
 const NAV_ITEMS = [
   { href: "/admin", label: "Buchungen", icon: LayoutDashboard, exact: true },
   { href: "/admin/belegungsplan", label: "Belegungsplan", icon: CalendarDays },
+  { href: "/admin/customers", label: "Mieter", icon: UserRound },
   { href: "/admin/rental", label: "Katalog", icon: Settings2 },
   { href: "/admin/vehicles", label: "Fuhrpark (Fahrzeuge)", icon: Caravan },
   { href: "/admin/videos", label: "YouTube-Videothek", icon: Video },
