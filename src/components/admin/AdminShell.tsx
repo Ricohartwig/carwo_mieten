@@ -25,9 +25,9 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 const NAV_ITEMS = [
-  { href: "/admin", label: "Vermietungen", icon: LayoutDashboard, exact: true },
+  { href: "/admin", label: "Buchungen", icon: LayoutDashboard, exact: true },
   { href: "/admin/belegungsplan", label: "Belegungsplan", icon: CalendarDays },
-  { href: "/admin/rental", label: "Vermietung", icon: Settings2 },
+  { href: "/admin/rental", label: "Katalog", icon: Settings2 },
   { href: "/admin/vehicles", label: "Fuhrpark (Fahrzeuge)", icon: Caravan },
   { href: "/admin/videos", label: "YouTube-Videothek", icon: Video },
   { href: "/admin/inquiries", label: "Kundenanfragen", icon: MessageSquare },

@@ -52,7 +52,7 @@ export default function NewBookingPage() {
           href="/admin"
           className="text-sm font-medium text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline"
         >
-          ← Zurück zu Vermietungen
+          ← Zurück zu Buchungen
         </Link>
         <h1 className="mt-3 font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
           Neue Vermietung anlegen

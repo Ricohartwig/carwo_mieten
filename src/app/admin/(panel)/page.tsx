@@ -23,7 +23,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "Vermietungen",
+  title: "Buchungen",
 };
 
 export const instant = false;
@@ -173,7 +173,7 @@ export default function AdminDashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
-          Vermietungen
+          Buchungen
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Cockpit: offene Schäden, heutige Abfahrten und Rückgaben,

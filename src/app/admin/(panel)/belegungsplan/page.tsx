@@ -10,6 +10,7 @@ import {
 } from "@/lib/admin/occupancy-range";
 import { berlinTodayIsoDate } from "@/lib/utils/format";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
@@ -51,12 +52,16 @@ function resolveAnchor(params: {
 }
 
 async function BoardSection({
-  view,
-  anchorDate,
+  searchParams,
 }: {
-  view: OccupancyView;
-  anchorDate: string;
+  searchParams: {
+    view?: string | string[];
+    date?: string | string[];
+    month?: string | string[];
+  };
 }) {
+  await connection();
+  const { view, anchorDate } = resolveAnchor(searchParams);
   const { start: rangeStart, end: rangeEnd } = occupancyRange(view, anchorDate);
   const year = Number.parseInt(rangeStart.slice(0, 4), 10);
 
@@ -88,7 +93,6 @@ export default async function AdminBelegungsplanPage({
   }>;
 }) {
   const params = await searchParams;
-  const { view, anchorDate } = resolveAnchor(params);
 
   return (
     <div className="space-y-6">
@@ -106,7 +110,7 @@ export default async function AdminBelegungsplanPage({
           <div className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white" />
         }
       >
-        <BoardSection view={view} anchorDate={anchorDate} />
+        <BoardSection searchParams={params} />
       </Suspense>
     </div>
   );

@@ -51,7 +51,7 @@ type Props = {
   extras?: RentalExtra[];
   /** Extra-IDs, die an dieser Buchung hängen. */
   selectedExtraIds?: string[];
-  /** Defaults und Fenster aus Vermietung → Einstellungen. */
+  /** Defaults und Fenster aus Katalog → Einstellungen. */
   timeSettings: RentalTimeSettings;
   paymentSettings: PaymentScheduleSettings;
   rentalRules: RentalBookingRules;
@@ -422,7 +422,7 @@ export function BookingForm({
             hint={`Üblich ${formatTimeWindow(
               timeSettings.pickupWindowStart,
               timeSettings.pickupWindowEnd,
-            )} · änderbar unter Vermietung → Einstellungen`}
+            )} · änderbar unter Katalog → Einstellungen`}
           />
           <Input
             name="end_time"
@@ -438,7 +438,7 @@ export function BookingForm({
             hint={`Üblich ${formatTimeWindow(
               timeSettings.returnWindowStart,
               timeSettings.returnWindowEnd,
-            )} · änderbar unter Vermietung → Einstellungen`}
+            )} · änderbar unter Katalog → Einstellungen`}
           />
           <Input
             name="rental_price"
@@ -493,7 +493,7 @@ export function BookingForm({
             {paymentSettings.downPaymentDueDaysAfterSignature} Tage nach
             Unterschrift) · Rest {paymentSettings.balanceDueDaysBeforeStart}{" "}
             Tage vor Start · Kaution {formatEuro(paymentSettings.depositEur)} am
-            Abholtag. Beträge unter Vermietung → Einstellungen.
+            Abholtag. Beträge unter Katalog → Einstellungen.
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -559,7 +559,7 @@ export function BookingForm({
             </h2>
             <p className="mt-1 text-sm text-slate-600">
               Preise werden zum Speichern als Snapshot an die Buchung gehängt.
-              Katalog pflegen unter Vermietung → Extras.
+              Extras pflegen unter Katalog → Extras.
             </p>
           </div>
           {extras.length > 0 ? (
@@ -575,7 +575,7 @@ export function BookingForm({
               href="/admin/rental/extras"
               className="font-semibold text-slate-900 underline-offset-2 hover:underline"
             >
-              Vermietung → Extras
+              Katalog → Extras
             </Link>{" "}
             an.
           </p>
