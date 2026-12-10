@@ -35,7 +35,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Timeline Anfrage → bestätigt → bezahlt → übergeben → unterwegs → zurück (Mieter-Start + Admin-Buchung)",
-        status: "offen",
+        status: "live",
       },
     ],
   },
