@@ -1,15 +1,11 @@
-import { BookingList } from "@/components/admin/BookingList";
+import { BookingsSubNav } from "@/components/admin/BookingsSubNav";
 import { DashboardOpsSections } from "@/components/admin/DashboardOpsSections";
 import { Card } from "@/components/ui/Card";
-import { paymentSettingsFromMap } from "@/lib/admin/booking-payments";
 import {
   getAdminKpis,
-  listBookings,
   listOpenDamageReports,
-  listRentalSettings,
   listTodaysDepartures,
   listTodaysReturns,
-  rentalSettingsMap,
 } from "@/lib/admin/data";
 import {
   Caravan,
@@ -48,13 +44,13 @@ async function KpiGrid() {
     {
       label: "Aktive heute",
       value: kpis.activeBookings,
-      href: "/admin",
+      href: "/admin/bookings",
       icon: ClipboardList,
     },
     {
       label: "Übergaben heute",
       value: kpis.handoversToday,
-      href: "/admin",
+      href: "/admin/bookings",
       icon: CalendarClock,
       highlight: kpis.handoversToday > 0,
       hint:
@@ -65,7 +61,7 @@ async function KpiGrid() {
     {
       label: "Übergaben geplant",
       value: kpis.handoversUpcoming,
-      href: "/admin",
+      href: "/admin/bookings",
       icon: CalendarClock,
       hint:
         kpis.handoversToday > 0
@@ -155,19 +151,6 @@ async function OpsSection() {
   );
 }
 
-async function BookingsSection() {
-  const [bookings, settingsRows] = await Promise.all([
-    listBookings(),
-    listRentalSettings(),
-  ]);
-  const paymentSettings = paymentSettingsFromMap(
-    rentalSettingsMap(settingsRows),
-  );
-  return (
-    <BookingList bookings={bookings} paymentSettings={paymentSettings} />
-  );
-}
-
 export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
@@ -176,10 +159,11 @@ export default function AdminDashboardPage() {
           Buchungen
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Cockpit: offene Schäden, heutige Abfahrten und Rückgaben,
-          Zahlungsstatus, Freischaltcodes und Zugangsblätter.
+          Cockpit: offene Schäden, heutige Abfahrten und Rückgaben.
         </p>
       </div>
+
+      <BookingsSubNav />
 
       <Suspense fallback={<KpiSkeleton />}>
         <KpiGrid />
@@ -193,13 +177,18 @@ export default function AdminDashboardPage() {
         <OpsSection />
       </Suspense>
 
-      <Suspense
-        fallback={
-          <div className="h-40 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-        }
-      >
-        <BookingsSection />
-      </Suspense>
+      <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-6 text-center">
+        <p className="text-sm text-slate-600">
+          Alle Vermietungen mit Sortierung und Filtern findest du in der
+          Übersicht.
+        </p>
+        <Link
+          href="/admin/bookings"
+          className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl bg-amber-500 px-4 text-sm font-semibold text-slate-900 hover:bg-amber-400"
+        >
+          Zur Buchungsübersicht
+        </Link>
+      </div>
     </div>
   );
 }
