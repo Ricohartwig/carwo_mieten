@@ -254,6 +254,8 @@ function buildPayload(
 ) {
   const customerName = String(formData.get("customer_name") ?? "").trim();
   const customerEmail = parseOptionalEmail(formData.get("customer_email"));
+  const customerPhone =
+    String(formData.get("customer_phone") ?? "").trim() || null;
   const customerIdRaw = String(formData.get("customer_id") ?? "").trim();
   const customerId = customerIdRaw || null;
   const bookingNumber = String(formData.get("booking_number") ?? "")
@@ -325,6 +327,7 @@ function buildPayload(
       customer_id: customerId,
       customer_name: customerName,
       customer_email: customerEmail,
+      customer_phone: customerPhone,
       booking_number: bookingNumber,
       vehicle_id: vehicleId,
       start_date: startDate,

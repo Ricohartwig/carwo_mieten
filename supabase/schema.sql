@@ -98,6 +98,7 @@ create table if not exists public.bookings (
   customer_id uuid references public.customers (id) on delete set null,
   customer_name text not null,
   customer_email text,
+  customer_phone text,
   vehicle_id uuid not null references public.vehicles (id) on delete restrict,
   start_date date not null,
   end_date date not null,

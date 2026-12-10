@@ -14,6 +14,7 @@ import { isIsoDate, isTimeHm } from "@/lib/booking/params";
 import { computeBookingPrice, parseEuroSetting } from "@/lib/booking/pricing";
 import { isMietklasseCode } from "@/lib/mietklassen";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizePhone } from "@/lib/admin/customer-duplicates";
 import { generateAccessCode } from "@/lib/utils/code-generator";
 import { redirect } from "next/navigation";
 
@@ -29,6 +30,7 @@ export async function submitPublicBookingAction(
 ): Promise<PublicBookingState> {
   const customerName = String(formData.get("customer_name") ?? "").trim();
   const customerEmail = String(formData.get("customer_email") ?? "").trim();
+  const customerPhone = String(formData.get("customer_phone") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim().toUpperCase();
   const startDate = String(formData.get("start") ?? "").trim();
   const endDate = String(formData.get("end") ?? "").trim();
@@ -43,6 +45,10 @@ export async function submitPublicBookingAction(
   if (!customerName) return { error: "Bitte Namen angeben." };
   if (!customerEmail || !EMAIL_PATTERN.test(customerEmail)) {
     return { error: "Bitte gültige E-Mail angeben." };
+  }
+  const phoneNormalized = normalizePhone(customerPhone);
+  if (!customerPhone || !phoneNormalized || phoneNormalized.length < 6) {
+    return { error: "Bitte gültige Telefonnummer angeben." };
   }
   if (!isMietklasseCode(category)) {
     return { error: "Ungültige Mietklasse." };
@@ -117,6 +123,7 @@ export async function submitPublicBookingAction(
       .insert({
         customer_name: customerName,
         customer_email: customerEmail,
+        customer_phone: customerPhone,
         booking_number: bookingNumber,
         vehicle_id: vehicleId,
         start_date: startDate,

@@ -150,8 +150,21 @@ export function CheckoutForm(props: CheckoutFormProps) {
               placeholder="name@beispiel.de"
             />
           </label>
+          <label className="block text-xs font-medium text-slate-400">
+            Telefon
+            <input
+              name="customer_phone"
+              type="tel"
+              required
+              autoComplete="tel"
+              inputMode="tel"
+              className={fieldClass}
+              placeholder="+49 351 … oder 0170 …"
+            />
+          </label>
           <p className="text-xs text-slate-500">
-            Wir melden uns zur Bestätigung deiner Anfrage.
+            Wir melden uns per Telefon oder E-Mail zur Bestätigung deiner
+            Anfrage.
           </p>
         </div>
 
