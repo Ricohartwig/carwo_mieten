@@ -91,9 +91,12 @@ export const DAMAGE_REPORT_KINDS: Array<{
   { value: "ruecknahme", label: "Rücknahme-Schaden" },
 ];
 
-/** Arten, die Mieter selbst melden können (ohne Admin-Rücknahme). */
+/**
+ * Arten, die Mieter selbst melden können.
+ * Nur „unterwegs“ – Vorschäden dokumentiert CarWo bei der Übergabe.
+ */
 export const RENTER_DAMAGE_REPORT_KINDS = DAMAGE_REPORT_KINDS.filter(
-  (item) => item.value === "vorschaden" || item.value === "unterwegs",
+  (item) => item.value === "unterwegs",
 );
 
 export const DAMAGE_REPORT_STATUSES: Array<{

@@ -18,6 +18,19 @@ export function isVehicleRevealedToRenter(
   return Boolean(startDate) && today >= startDate;
 }
 
+/**
+ * Schaden-Chat nur unterwegs: ab Abholtag und solange Rücknahme nicht abgeschlossen.
+ * Vorschäden bei Abfahrt dokumentiert CarWo mit den Übergabedokumenten.
+ */
+export function canRenterReportTripDamage(params: {
+  startDate: string;
+  returnedAt?: string | null;
+  today?: string;
+}): boolean {
+  if (params.returnedAt) return false;
+  return isVehicleRevealedToRenter(params.startDate, params.today);
+}
+
 /** Anzeigename der gebuchten Kategorie (ohne konkretes Unit). */
 export function categoryDisplayName(category: string): string {
   if (isMietklasseCode(category)) {

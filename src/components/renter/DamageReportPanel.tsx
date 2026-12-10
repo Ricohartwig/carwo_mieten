@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils/cn";
 import {
   DAMAGE_REPORT_KINDS,
   DAMAGE_REPORT_STATUSES,
-  RENTER_DAMAGE_REPORT_KINDS,
   type DamageReportKind,
   type DamageReportMessage,
   type DamageReportWithMessages,
@@ -41,11 +40,13 @@ function formatBerlin(iso: string): string {
 
 export function DamageReportPanel({
   reports,
+  canCreate = true,
 }: {
   reports: DamageReportWithMessages[];
+  /** false vor Abfahrt / nach Rücknahme – dann nur bestehende Chats. */
+  canCreate?: boolean;
 }) {
   const router = useRouter();
-  const [kind, setKind] = useState<DamageReportKind>("vorschaden");
   const [preview, setPreview] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(reports[0]?.id ?? null);
   const [state, formAction, isPending] = useActionState(
@@ -62,39 +63,24 @@ export function DamageReportPanel({
 
   return (
     <div className="space-y-4">
+      {canCreate ? (
       <Card className="space-y-4">
         <div className="flex items-start gap-3">
           <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-carwo-ink text-carwo-yellow">
             <Camera className="h-5 w-5" />
           </span>
           <div>
-            <CardTitle>Schaden-Chat</CardTitle>
+            <CardTitle>Schaden unterwegs</CardTitle>
             <CardDescription>
-              Vorschaden bei Abfahrt oder Schaden unterwegs – mit Foto starten,
-              danach per Chat mit CarWo nachreichen.
+              Nur während der Reise: Foto und kurze Beschreibung – danach Chat
+              mit CarWo. Vorschaeden bei Abfahrt dokumentiert CarWo bei der
+              Übergabe.
             </CardDescription>
           </div>
         </div>
 
         <form action={formAction} className="space-y-3">
-          <div className="grid grid-cols-2 gap-2">
-            {RENTER_DAMAGE_REPORT_KINDS.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => setKind(item.value)}
-                className={cn(
-                  "min-h-12 rounded-2xl border px-3 text-left text-sm font-semibold",
-                  kind === item.value
-                    ? "border-carwo-ink bg-carwo-ink text-white"
-                    : "border-carwo-border bg-white text-carwo-ink",
-                )}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          <input type="hidden" name="kind" value={kind} />
+          <input type="hidden" name="kind" value="unterwegs" />
 
           <label className="flex w-full flex-col gap-1.5 text-[15px] text-slate-700">
             <span className="font-medium text-carwo-ink">Kurzbeschreibung</span>
@@ -157,6 +143,7 @@ export function DamageReportPanel({
           </Button>
         </form>
       </Card>
+      ) : null}
 
       {reports.length > 0 ? (
         <section className="space-y-2">
