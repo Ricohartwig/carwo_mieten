@@ -10,6 +10,7 @@ import {
   CustomerPicker,
   type CustomerPickerValue,
 } from "@/components/admin/CustomerPicker";
+import { PaymentReminderButtons } from "@/components/admin/PaymentReminderButtons";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { BookingWithVehicle } from "@/lib/admin/data";
@@ -588,6 +589,12 @@ export function BookingForm({
             </label>
           ))}
         </div>
+        {booking ? (
+          <PaymentReminderButtons
+            booking={booking}
+            paymentSettings={paymentSettings}
+          />
+        ) : null}
       </section>
 
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">

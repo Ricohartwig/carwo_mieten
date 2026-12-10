@@ -5,9 +5,17 @@ import {
   type OverlappingBooking,
 } from "@/lib/admin/booking-overlap";
 import {
+  buildBookingPaymentSchedule,
   paymentKindColumn,
+  paymentSettingsFromMap,
   type BookingPaymentKind,
 } from "@/lib/admin/booking-payments";
+import {
+  applyPaymentReminderTemplate,
+  buildPaymentReminderVars,
+  paymentReminderSettingsFromMap,
+  sendPaymentReminderEmail,
+} from "@/lib/admin/payment-reminder";
 import {
   evaluateRentalRules,
   rentalRulesFromMap,
@@ -634,6 +642,81 @@ export async function setBookingPaymentPaidAction(
     revalidatePath(`/admin/bookings/${bookingId}`);
     return {
       success: paid ? "Als bezahlt markiert." : "Zahlung zurückgesetzt.",
+      bookingId,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unbekannter Fehler";
+    return { error: message };
+  }
+}
+
+export async function sendPaymentReminderAction(
+  bookingId: string,
+  kind: BookingPaymentKind,
+): Promise<BookingActionState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  if (!bookingId) return { error: "Buchung fehlt." };
+  if (!PAYMENT_KINDS.has(kind)) return { error: "Unbekannte Zahlungsart." };
+
+  try {
+    const supabase = createAdminClient();
+    const [{ data: booking, error }, { data: settingRows }] = await Promise.all([
+      supabase
+        .from("bookings")
+        .select(
+          "id, customer_email, customer_name, booking_number, start_date, rental_price, signed_at, created_at, down_payment_paid_at, balance_paid_at, deposit_paid_at, booking_status",
+        )
+        .eq("id", bookingId)
+        .maybeSingle(),
+      supabase.from("rental_settings").select("key, value"),
+    ]);
+
+    if (error || !booking) {
+      return { error: error?.message ?? "Buchung nicht gefunden." };
+    }
+    if (booking.booking_status === "storniert") {
+      return { error: "Stornierte Buchung: keine Erinnerung." };
+    }
+    const email = String(booking.customer_email ?? "").trim();
+    if (!email) return { error: "Kunden-E-Mail fehlt." };
+
+    const settingsMap = Object.fromEntries(
+      (settingRows ?? []).map((row) => [String(row.key), String(row.value ?? "")]),
+    );
+    const paymentSettings = paymentSettingsFromMap(settingsMap);
+    const schedule = buildBookingPaymentSchedule(booking, paymentSettings);
+    const installment = schedule.find((item) => item.kind === kind);
+    if (!installment) return { error: "Zahlungsart nicht gefunden." };
+    if (installment.isPaid) {
+      return { error: `${installment.label} ist bereits bezahlt.` };
+    }
+
+    const template = paymentReminderSettingsFromMap(settingsMap);
+    const vars = buildPaymentReminderVars({
+      customerName: String(booking.customer_name ?? ""),
+      bookingNumber: String(booking.booking_number ?? ""),
+      kind,
+      amount: installment.amount,
+      dueDate: installment.dueDate,
+    });
+    const subject = applyPaymentReminderTemplate(template.subject, vars);
+    const body = applyPaymentReminderTemplate(template.body, vars);
+
+    const sent = await sendPaymentReminderEmail({
+      to: email,
+      subject,
+      body,
+    });
+    if (!sent.ok) return { error: sent.error };
+
+    revalidatePath(`/admin/bookings/${bookingId}`);
+    return {
+      success: `Erinnerung für ${installment.label} an ${email} gesendet.`,
       bookingId,
     };
   } catch (err) {

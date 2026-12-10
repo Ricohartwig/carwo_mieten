@@ -6,6 +6,10 @@ import {
 } from "@/app/admin/(panel)/rental/actions";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import {
+  DEFAULT_PAYMENT_REMINDER_BODY,
+  DEFAULT_PAYMENT_REMINDER_SUBJECT,
+} from "@/lib/admin/payment-reminder";
 import { useActionState } from "react";
 
 const empty: RentalAdminState = {};
@@ -241,6 +245,44 @@ export function RentalSettingsForm({
           className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
         />
       </label>
+
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+        <div>
+          <h2 className="font-[family-name:var(--font-syne)] text-base font-semibold text-slate-900">
+            Zahlungserinnerung (E-Mail)
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Einzeiler an Mieter aus der Buchung. Platzhalter:{" "}
+            <code className="text-xs">{"{name}"}</code>,{" "}
+            <code className="text-xs">{"{kind}"}</code>,{" "}
+            <code className="text-xs">{"{amount}"}</code>,{" "}
+            <code className="text-xs">{"{due_date}"}</code>,{" "}
+            <code className="text-xs">{"{booking_number}"}</code>.
+          </p>
+        </div>
+        <Input
+          name="payment_reminder_subject"
+          label="Betreff"
+          defaultValue={
+            settings.payment_reminder_subject ||
+            DEFAULT_PAYMENT_REMINDER_SUBJECT
+          }
+          disabled={isPending}
+        />
+        <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
+          <span className="font-medium text-slate-800">Text</span>
+          <textarea
+            name="payment_reminder_body"
+            rows={3}
+            defaultValue={
+              settings.payment_reminder_body || DEFAULT_PAYMENT_REMINDER_BODY
+            }
+            disabled={isPending}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+          />
+        </label>
+      </section>
+
       <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
         <span className="font-medium text-slate-800">
           Embed-Allowlist (Origins)

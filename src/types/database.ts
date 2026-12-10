@@ -285,6 +285,8 @@ export const RENTAL_SETTING_KEYS = [
   "contact_name",
   "contact_email",
   "payment_note",
+  "payment_reminder_subject",
+  "payment_reminder_body",
   "embed_allowed_origins",
 ] as const;
 
