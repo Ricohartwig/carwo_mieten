@@ -330,10 +330,10 @@ create index if not exists rental_extras_sort_idx
 create index if not exists booking_extras_booking_idx
   on public.booking_extras (booking_id);
 
-insert into public.rental_category_rates (category)
+insert into public.rental_category_rates (category, daily_rate)
 values
-  ('V1'), ('A1'), ('A2'), ('T1'), ('T2'), ('T3'),
-  ('I1'), ('C1'), ('C2'), ('C3'), ('offen')
+  ('V1', 109), ('A1', 129), ('A2', 149), ('T1', 119), ('T2', 139), ('T3', 159),
+  ('I1', 179), ('C1', 69), ('C2', 79), ('C3', 89), ('offen', null)
 on conflict (category) do nothing;
 
 insert into public.rental_season_windows
@@ -349,22 +349,23 @@ on conflict (year, season_key) do nothing;
 insert into public.rental_season_rates (year, category, season_key, daily_rate)
 select
   2026 as year,
-  c.category,
-  s.season_key,
-  null::numeric as daily_rate
+  r.category,
+  r.season_key,
+  r.daily_rate
 from (
   values
-    ('V1'), ('A1'), ('A2'), ('T1'), ('T2'), ('T3'),
-    ('I1'), ('C1'), ('C2'), ('C3'), ('offen')
-) as c(category)
-cross join (
-  values
-    ('sparsaison_1'),
-    ('vorsaison'),
-    ('hauptsaison'),
-    ('nachsaison'),
-    ('sparsaison_2')
-) as s(season_key)
+    ('V1', 'sparsaison_1', 89::numeric), ('V1', 'vorsaison', 109), ('V1', 'hauptsaison', 139), ('V1', 'nachsaison', 119), ('V1', 'sparsaison_2', 89),
+    ('A1', 'sparsaison_1', 99), ('A1', 'vorsaison', 129), ('A1', 'hauptsaison', 159), ('A1', 'nachsaison', 139), ('A1', 'sparsaison_2', 99),
+    ('A2', 'sparsaison_1', 119), ('A2', 'vorsaison', 149), ('A2', 'hauptsaison', 179), ('A2', 'nachsaison', 159), ('A2', 'sparsaison_2', 119),
+    ('T1', 'sparsaison_1', 99), ('T1', 'vorsaison', 119), ('T1', 'hauptsaison', 149), ('T1', 'nachsaison', 129), ('T1', 'sparsaison_2', 99),
+    ('T2', 'sparsaison_1', 119), ('T2', 'vorsaison', 139), ('T2', 'hauptsaison', 169), ('T2', 'nachsaison', 149), ('T2', 'sparsaison_2', 119),
+    ('T3', 'sparsaison_1', 139), ('T3', 'vorsaison', 159), ('T3', 'hauptsaison', 189), ('T3', 'nachsaison', 169), ('T3', 'sparsaison_2', 139),
+    ('I1', 'sparsaison_1', 149), ('I1', 'vorsaison', 179), ('I1', 'hauptsaison', 219), ('I1', 'nachsaison', 189), ('I1', 'sparsaison_2', 149),
+    ('C1', 'sparsaison_1', 49), ('C1', 'vorsaison', 69), ('C1', 'hauptsaison', 89), ('C1', 'nachsaison', 79), ('C1', 'sparsaison_2', 49),
+    ('C2', 'sparsaison_1', 59), ('C2', 'vorsaison', 79), ('C2', 'hauptsaison', 99), ('C2', 'nachsaison', 89), ('C2', 'sparsaison_2', 59),
+    ('C3', 'sparsaison_1', 69), ('C3', 'vorsaison', 89), ('C3', 'hauptsaison', 109), ('C3', 'nachsaison', 99), ('C3', 'sparsaison_2', 69),
+    ('offen', 'sparsaison_1', null), ('offen', 'vorsaison', null), ('offen', 'hauptsaison', null), ('offen', 'nachsaison', null), ('offen', 'sparsaison_2', null)
+) as r(category, season_key, daily_rate)
 on conflict (year, category, season_key) do nothing;
 
 insert into public.rental_settings (key, value)
