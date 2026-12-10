@@ -27,6 +27,11 @@ import {
 } from "@/lib/handover/inspectors";
 import { compressImageFile, dataUrlToFile } from "@/lib/handover/image";
 import { extraKm, formatIban } from "@/lib/handover/iban";
+import {
+  computeKmFreeUntil,
+  FREE_KM_PER_BOOKING_DAY,
+  parseOdometerInput,
+} from "@/lib/handover/km";
 import { countNights, formatDateDe, formatDateRangeDe } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import type { BookingWithVehicle } from "@/lib/admin/data";
@@ -55,6 +60,35 @@ function initialInspector(
   const value = (stored ?? "").trim();
   if (value) return value;
   return inspectorNameForEmail(actorEmail) ?? "";
+}
+
+function initialKmFreeUntil(params: {
+  phase: ChecklistPhase;
+  protocol: HandoverProtocol;
+  bookingDays: number;
+  odometerValue: string;
+}): string {
+  const stored =
+    params.phase === "handover"
+      ? params.protocol.handover_km_free_until
+      : params.protocol.return_km_free_until;
+  if (stored != null) return String(stored);
+
+  // Rücknahme: Limit von der Übergabe übernehmen
+  if (
+    params.phase === "return" &&
+    params.protocol.handover_km_free_until != null
+  ) {
+    return String(params.protocol.handover_km_free_until);
+  }
+
+  const startOdo =
+    parseOdometerInput(params.odometerValue) ??
+    (params.phase === "return"
+      ? params.protocol.handover_odometer
+      : null);
+  if (startOdo == null) return "";
+  return String(computeKmFreeUntil(startOdo, params.bookingDays));
 }
 
 function OkDefToggle({
@@ -119,6 +153,7 @@ export function ProtocolWorkbench({
       actorEmail,
     ),
   );
+  const bookingDays = countNights(booking.start_date, booking.end_date);
   const [odometer, setOdometer] = useState(
     String(
       (phase === "handover"
@@ -126,12 +161,17 @@ export function ProtocolWorkbench({
         : protocol.return_odometer) ?? "",
     ),
   );
-  const [kmFreeUntil, setKmFreeUntil] = useState(
-    String(
-      (phase === "handover"
-        ? protocol.handover_km_free_until
-        : protocol.return_km_free_until) ?? "",
-    ),
+  const [kmFreeUntil, setKmFreeUntil] = useState(() =>
+    initialKmFreeUntil({
+      phase,
+      protocol,
+      bookingDays,
+      odometerValue: String(
+        (phase === "handover"
+          ? protocol.handover_odometer
+          : protocol.return_odometer) ?? "",
+      ),
+    }),
   );
   const [fuel, setFuel] = useState(
     (phase === "handover" ? protocol.handover_fuel : protocol.return_fuel) ?? "",
@@ -183,7 +223,8 @@ export function ProtocolWorkbench({
   const [markerFiles, setMarkerFiles] = useState<FileList | null>(null);
 
   const vehicle = booking.vehicles;
-  const nights = countNights(booking.start_date, booking.end_date);
+  const nights = bookingDays;
+  const freeKmAllowance = FREE_KM_PER_BOOKING_DAY * Math.max(1, nights);
   const phaseMarkers = useMemo(
     () => markers.filter((m) => m.phase === phase),
     [markers, phase],
@@ -207,19 +248,19 @@ export function ProtocolWorkbench({
         actorEmail,
       ),
     );
-    setOdometer(
-      String(
-        (next === "handover"
-          ? protocol.handover_odometer
-          : protocol.return_odometer) ?? "",
-      ),
+    const nextOdo = String(
+      (next === "handover"
+        ? protocol.handover_odometer
+        : protocol.return_odometer) ?? "",
     );
+    setOdometer(nextOdo);
     setKmFreeUntil(
-      String(
-        (next === "handover"
-          ? protocol.handover_km_free_until
-          : protocol.return_km_free_until) ?? "",
-      ),
+      initialKmFreeUntil({
+        phase: next,
+        protocol,
+        bookingDays,
+        odometerValue: nextOdo,
+      }),
     );
     setFuel(
       (next === "handover" ? protocol.handover_fuel : protocol.return_fuel) ??
@@ -499,7 +540,36 @@ export function ProtocolWorkbench({
               inputMode="numeric"
               value={odometer}
               disabled={readonlyLocked || pending}
-              onChange={(e) => setOdometer(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setOdometer(next);
+                if (readonlyLocked) return;
+                // Übergabe: Limit aus Stand + 250 km × Buchungstage
+                if (phase === "handover") {
+                  const parsed = parseOdometerInput(next);
+                  if (parsed != null) {
+                    setKmFreeUntil(
+                      String(computeKmFreeUntil(parsed, bookingDays)),
+                    );
+                  }
+                  return;
+                }
+                // Rücknahme: wenn noch leer, Limit von Übergabe/Start ableiten
+                if (!kmFreeUntil.trim()) {
+                  if (protocol.handover_km_free_until != null) {
+                    setKmFreeUntil(String(protocol.handover_km_free_until));
+                  } else {
+                    const start =
+                      protocol.handover_odometer ??
+                      parseOdometerInput(next);
+                    if (start != null) {
+                      setKmFreeUntil(
+                        String(computeKmFreeUntil(start, bookingDays)),
+                      );
+                    }
+                  }
+                }
+              }}
               className="mt-1 min-h-12 w-full rounded-xl border border-slate-200 px-3"
             />
           </label>
@@ -513,6 +583,13 @@ export function ProtocolWorkbench({
               onChange={(e) => setKmFreeUntil(e.target.value)}
               className="mt-1 min-h-12 w-full rounded-xl border border-slate-200 px-3"
             />
+            <span className="mt-1 block text-xs text-slate-500">
+              {FREE_KM_PER_BOOKING_DAY} km × {Math.max(1, nights)} Buchungstage
+              = {freeKmAllowance} Freikilometer
+              {phase === "handover"
+                ? " (Stand + Kontingent)"
+                : " (meist von der Übergabe)"}
+            </span>
           </label>
         </div>
         {phase === "return" && mehrKm != null ? (

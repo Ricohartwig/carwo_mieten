@@ -37,6 +37,10 @@ export const VERSION_HISTORY: VersionRelease[] = [
         text: "Kopfdaten: Prüfer als Checkbox (Frank, Steffen, Andreas, Rico); Login für verwaltung/werkstatt/miet/werkstatt2@carwo.de",
         status: "offen",
       },
+      {
+        text: "Kilometer frei bis vorausgefüllt: Startstand + 250 Freikilometer je Buchungstag",
+        status: "offen",
+      },
     ],
   },
   {
