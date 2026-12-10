@@ -28,7 +28,7 @@ type CheckoutFormProps = {
 const initialState: PublicBookingState = {};
 
 const fieldClass =
-  "mt-1.5 w-full border border-white/15 bg-[#0c1220]/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-carwo-yellow/70 focus:ring-1 focus:ring-carwo-yellow/40";
+  "carwo-datetime-field mt-1.5 w-full border px-3 py-2.5 text-sm outline-none transition placeholder:text-slate-400";
 
 export function CheckoutForm(props: CheckoutFormProps) {
   const [state, formAction, pending] = useActionState(

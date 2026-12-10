@@ -103,6 +103,28 @@ h3 {
   animation: carwo-drift 12s ease-in-out infinite alternate;
 }
 
+/**
+ * Native date/time auf dunklem /buchen-UI: Browser zeichnet den Wert sonst
+ * oft schwarz → unsichtbar. Helle Felder + color-scheme light.
+ */
+.carwo-datetime-field {
+  color-scheme: light;
+  color: var(--carwo-ink);
+  background: #ffffff;
+  border-color: rgb(226 232 240);
+}
+
+.carwo-datetime-field::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.carwo-datetime-field:focus {
+  border-color: color-mix(in srgb, var(--carwo-yellow) 70%, #94a3b8);
+  outline: none;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--carwo-yellow) 45%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .carwo-rise,
   .carwo-rise-delay,

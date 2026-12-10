@@ -1,6 +1,7 @@
 "use client";
 
 import { rentalDayCount } from "@/lib/booking/pricing";
+import { formatDateDe } from "@/lib/utils/format";
 import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -21,7 +22,7 @@ type PeriodFormProps = {
 };
 
 const fieldClass =
-  "w-full min-w-0 border border-white/15 bg-[#0c1220]/60 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-carwo-yellow/70 focus:ring-1 focus:ring-carwo-yellow/40";
+  "carwo-datetime-field w-full min-w-0 rounded-none border px-3 py-2.5 text-sm outline-none transition";
 
 export function PeriodForm({
   category,
@@ -145,6 +146,16 @@ export function PeriodForm({
       </div>
 
       <p className="text-sm text-slate-300">
+        {from && to ? (
+          <>
+            <span className="font-medium text-white">
+              {formatDateDe(from)}
+            </span>
+            {" → "}
+            <span className="font-medium text-white">{formatDateDe(to)}</span>
+            {" · "}
+          </>
+        ) : null}
         {days > 0 ? (
           <>
             <span className="font-semibold text-carwo-yellow">{days}</span>{" "}
