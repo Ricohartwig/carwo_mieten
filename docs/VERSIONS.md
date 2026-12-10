@@ -1,8 +1,16 @@
 # CarWo Mieter-App – Versionsverlauf
 
-Kurze nummerierte Admin-/Produkt-Doku. Aktuell: **0.10.0**.
+Kurze nummerierte Admin-/Produkt-Doku. Aktuell: **1.0.0**.
 
 Die Admin-Anzeige speist sich aus `src/lib/admin/version-history.ts`.
+
+## 1.0.0 – CarWo Mieten 1.0 – Buchung, Flotte & Ops live
+
+- **/buchen Brand-UI (#44)** und lesbare Datumsfelder (#47).
+- Sticky Preisrechner, Live-Kalender, Mieter-Merge & PDF-Exporte (#46).
+- Admin PDF-Druck heutige Abfahrten (#45).
+- Flotte Mietklassen V1–C3, Challenger-Bilder, Preise 2026 (#48).
+- Direktkontakt `service@carwo.de`; Versionsstand 1.0.0.
 
 ## 0.10.0 – Vermietung live: Buchung, Belegung, Mieter-CMS
 
