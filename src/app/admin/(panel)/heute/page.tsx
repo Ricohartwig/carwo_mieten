@@ -2,6 +2,7 @@ import { HeuteCockpit } from "@/components/admin/HeuteCockpit";
 import { loadHeuteCockpitData } from "@/lib/admin/heute-cockpit";
 import { formatDateDe } from "@/lib/utils/format";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Heute",
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
-export default async function HeutePage() {
+async function HeuteContent() {
   const data = await loadHeuteCockpitData();
 
   return (
@@ -29,5 +30,20 @@ export default async function HeutePage() {
 
       <HeuteCockpit data={data} />
     </div>
+  );
+}
+
+export default function HeutePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-2xl space-y-5">
+          <div className="h-20 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+          <div className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+        </div>
+      }
+    >
+      <HeuteContent />
+    </Suspense>
   );
 }
