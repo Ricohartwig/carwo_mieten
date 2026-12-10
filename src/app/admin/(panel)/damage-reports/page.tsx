@@ -25,12 +25,12 @@ async function AuditSection() {
 
 export default function AdminDamageReportsPage() {
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Schadenmeldungen</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Schaden-Chats mit Foto-Thread lesen und beantworten. Nach „Behoben“
-          geht der Verlauf inkl. Audit (Admin + Zeitpunkt) an die Werkstatt.
+          Kompakte Übersicht aller Schäden – Tippen öffnet Chat, Status und
+          Abschluss. Nach „Behoben“ geht der Verlauf an die Werkstatt.
         </p>
       </div>
       <Suspense
