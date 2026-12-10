@@ -1,10 +1,21 @@
 # CarWo Mieter-App – Versionsverlauf
 
-Kurze nummerierte Admin-/Produkt-Doku. Stand vor diesem Eintrag: **0.8.2**.
+Kurze nummerierte Admin-/Produkt-Doku. Aktuell: **0.10.0**.
 
-## 0.9.0 – Schaden-Audit-Log
+Die Admin-Anzeige speist sich aus `src/lib/admin/version-history.ts`.
 
-- Beim Markieren als **behoben** (`status=geschlossen`) speichert die App zusätzlich `closed_by_email` (Admin-Login-E-Mail) neben dem bestehenden `closed_at`.
-- Admin unter **Schäden**: Audit-Block je Vorgang + zentrales **Behoben-Protokoll**.
-- Werkstatt-Mail und Abschluss-Zusammenfassung enthalten „Behoben von“.
-- Admin-Session speichert die Login-E-Mail für nachvollziehbare Audit-Einträge.
+## 0.10.0 – Vermietung live: Buchung, Belegung, Mieter-CMS
+
+- **Vermietung (#33/#36):** Schema, Extras, Saisonpreise, Mindesttage, Übergabezeiten, Status, Zahlungen/Offene Posten, `returned_at`.
+- **Belegungsplan (#34/#36):** Anlegen per Klick/Ziehen, Verschieben/Verlängern, Wochen-/Tagesansicht, belegte Tage live blocken; Ops „heutige Rückgaben“ und KPI-Übergaben.
+- **Öffentlich /buchen (#35/#39):** Kategorie → Zeitraum → Fahrzeug → Extras; Embed für carwo.de (#37).
+- **Mieter-App (#41):** Zusatzleistungen und Kaution in den Kosten.
+- **Mieter-CMS (#42):** Stammdaten, Adresse, Buchungsverknüpfung; Belegungsplan-Dialog mit Datumsänderung und Mieter-Suche/Neuanlage.
+
+## 0.9.0 – Admin-Pflege & Schaden-Audit
+
+- Admin-Versionsverlauf (#31).
+- Mieter-Header, kurze Camper-Namen, Mein Camper / Service (#24–#26).
+- Admin-Fahrzeugpflege, offene Schäden, Abfahrten, Rücknahme, Historie (#27/#28).
+- Interne Buchungsnotizen, Doppelbuchungs-Warnung (#29/#30).
+- Schaden-Audit-Log: `closed_by_email` beim Markieren als behoben (#32).

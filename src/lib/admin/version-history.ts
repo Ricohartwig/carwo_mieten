@@ -20,13 +20,52 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "0.9.0";
+export const CURRENT_APP_VERSION = "0.10.0";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
- * 0.9.0 = Go-Live #24–#32 (alles live).
+ * 0.9.0 = Go-Live #24–#32; 0.10.0 = Vermietung & Buchung #33–#42 (alles live).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "0.10.0",
+    date: "2026-12-10",
+    title: "Vermietung live: Buchung, Belegung, Mieter-CMS",
+    items: [
+      {
+        text: "Vermietung: Schema, Extras, Preise und Einstellungen (#33)",
+        status: "live",
+      },
+      {
+        text: "Belegungsplan: Anlegen per Klick/Ziehen, Verschieben/Verlängern, Wochen-/Tagesansicht (#34/#36)",
+        status: "live",
+      },
+      {
+        text: "Saisonpreise, Mindesttage, belegte Tage live blocken; Ops Rückgaben & KPI-Übergaben (#36)",
+        status: "live",
+      },
+      {
+        text: "Extras, Übergabezeiten, Status, Zahlungen/Offene Posten, returned_at (#36)",
+        status: "live",
+      },
+      {
+        text: "Öffentlich /buchen: Kategorie → Zeitraum → Fahrzeug → Extras (#35/#39)",
+        status: "live",
+      },
+      {
+        text: "Embed JS/iframe für carwo.de mit CSP-Allowlist (#37)",
+        status: "live",
+      },
+      {
+        text: "Mieter-App: Zusatzleistungen und Kaution in den Kosten (#41)",
+        status: "live",
+      },
+      {
+        text: "Mieter-CMS: Stammdaten, Adresse, Buchungsverknüpfung; Dialog mit Datum & Mieter-Suche (#42)",
+        status: "live",
+      },
+    ],
+  },
   {
     version: "0.9.0",
     date: "2026-12-10",
