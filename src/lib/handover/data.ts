@@ -147,11 +147,23 @@ export async function getOrCreateProtocolForBooking(
       .select("*")
       .single();
 
-    if (createError || !created) {
+    if (createError?.code === "23505") {
+      const { data: raced } = await supabase
+        .from("handover_protocols")
+        .select("*")
+        .eq("booking_id", bookingId)
+        .maybeSingle();
+      if (!raced) {
+        console.error("create protocol race", createError.message);
+        return null;
+      }
+      protocolRow = raced;
+    } else if (createError || !created) {
       console.error("create protocol", createError?.message);
       return null;
+    } else {
+      protocolRow = created;
     }
-    protocolRow = created;
   }
 
   const protocol = mapProtocol(protocolRow as Record<string, unknown>);

@@ -73,7 +73,7 @@ export function berlinTodayIsoDate(now = new Date()): string {
 export function getBookingStatus(
   startDate: string,
   endDate: string,
-  today = todayIsoDate(),
+  today = berlinTodayIsoDate(),
   returnedAt?: string | null,
 ): BookingStatus {
   if (returnedAt) return "Beendet";

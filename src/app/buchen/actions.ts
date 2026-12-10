@@ -1,5 +1,6 @@
 "use server";
 
+import { findOverlappingBookings } from "@/lib/admin/booking-overlap";
 import { evaluateRentalRules } from "@/lib/admin/rental-rules";
 import {
   findAvailableVehicleId,
@@ -117,6 +118,24 @@ export async function submitPublicBookingAction(
   ].filter(Boolean);
 
   try {
+    // Race-Schutz: zwischen Verfügbarkeit und Insert nochmals prüfen
+    const overlap = await findOverlappingBookings({
+      vehicleId,
+      startDate,
+      endDate,
+      startTime,
+      endTime,
+    });
+    if (overlap.error) {
+      return { error: overlap.error };
+    }
+    if (overlap.overlaps.length > 0) {
+      return {
+        error:
+          "Für diesen Zeitraum ist kein Fahrzeug der gewählten Gruppe verfügbar.",
+      };
+    }
+
     const supabase = createAdminClient();
     const { data, error } = await supabase
       .from("bookings")

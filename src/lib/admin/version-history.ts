@@ -34,7 +34,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     title: "Admin schneller + klarere Mail-Fehler",
     items: [
       {
-        text: "Admin-Layout streamt ohne Badge-Wartezeit; schlankere Buchungs-/Schaden-Queries; Resend-Domain-Fehler verständlicher",
+        text: "Admin schneller; Berlin-Zeitzone für Status/Buchungsdefaults; Protokoll-Race und öffentliche Overlap-Nachprüfung; Resend-Fehler klarer",
         status: "offen",
       },
     ],

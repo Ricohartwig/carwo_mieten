@@ -3,6 +3,7 @@ import {
   type MietklasseCode,
   type MietklasseFamily,
 } from "@/lib/mietklassen";
+import { berlinTodayIsoDate } from "@/lib/utils/format";
 
 export type BookingSearchParams = {
   start: string;
@@ -32,7 +33,7 @@ export function isTimeHm(value: string): boolean {
 }
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return berlinTodayIsoDate();
 }
 
 function defaultEndIso(start: string, minDays = 5): string {
