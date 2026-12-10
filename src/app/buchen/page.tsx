@@ -39,8 +39,8 @@ export default async function BuchenPage({
             <span className="mt-1 block text-carwo-yellow">Deine Route.</span>
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300">
-            Wähle die Mietklasse – danach Zeitraum, Camper und optionale Extras.
-            Kein Katalog-Tool, sondern direkt von CarWo.
+            Wähle die Mietklasse – danach Zeitraum und optionale Extras. Den
+            konkreten Camper weisen wir automatisch zu.
           </p>
         </header>
 

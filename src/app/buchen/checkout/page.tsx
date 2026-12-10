@@ -4,7 +4,6 @@ import { ContactCard } from "@/components/booking/ContactCard";
 import {
   getCategoryDetail,
   getPublicRentalSettings,
-  getPublicVehicleById,
   listActiveRentalExtras,
   resolvePublicBasePrice,
 } from "@/lib/booking/data";
@@ -28,22 +27,31 @@ export default async function CheckoutPage({
   });
 
   const category = query.category;
-  if (!category || !isMietklasseCode(category) || !query.vehicleId) {
+  if (!category || !isMietklasseCode(category)) {
     redirect(`/buchen${query.embed ? "?embed=1" : ""}`);
   }
 
-  const [detail, extras, vehicle] = await Promise.all([
+  const [detail, extras] = await Promise.all([
     getCategoryDetail({
       category,
       start: query.start,
       end: query.end,
     }),
     listActiveRentalExtras(),
-    getPublicVehicleById(query.vehicleId),
   ]);
 
-  if (!detail || !vehicle) {
-    redirect(`/buchen?${buildBookingQuery({ embed: query.embed })}`);
+  if (!detail || detail.availableVehicles.length === 0) {
+    redirect(
+      `/buchen/extras?${buildBookingQuery({
+        category,
+        start: query.start,
+        end: query.end,
+        startTime: query.startTime,
+        endTime: query.endTime,
+        extras: query.extras,
+        embed: query.embed,
+      })}`,
+    );
   }
 
   const resolved = await resolvePublicBasePrice({
@@ -65,10 +73,13 @@ export default async function CheckoutPage({
   });
 
   const backQs = buildBookingQuery({
-    ...query,
     category,
-    vehicleId: vehicle.id,
+    start: query.start,
+    end: query.end,
+    startTime: query.startTime,
+    endTime: query.endTime,
     extras: query.extras,
+    embed: query.embed,
   });
 
   return (
@@ -80,7 +91,6 @@ export default async function CheckoutPage({
       <div className="mx-auto grid max-w-4xl gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
         <CheckoutForm
           category={category}
-          vehicleId={vehicle.id}
           start={query.start}
           end={query.end}
           startTime={query.startTime}
@@ -92,7 +102,7 @@ export default async function CheckoutPage({
           handoverFee={price.handoverFee}
           grandTotal={price.grandTotal}
           days={price.days}
-          vehicleLabel={`${vehicle.name} · ${mietklasseLabel(category)}`}
+          categoryLabel={mietklasseLabel(category)}
           stationName={settings.station_name}
           startLabel={formatDateDe(query.start)}
           endLabel={formatDateDe(query.end)}
@@ -112,8 +122,11 @@ export default async function CheckoutPage({
               <br />
               bis {formatDateDe(query.end)} {query.endTime}
             </p>
+            <p className="mt-3 text-xs text-slate-500">
+              Fahrzeug: nächstes freies aus {category}
+            </p>
             {resolved.seasonal ? (
-              <p className="mt-3 text-xs text-slate-500">Saisonpreis berechnet</p>
+              <p className="mt-1 text-xs text-slate-500">Saisonpreis berechnet</p>
             ) : null}
           </aside>
           <ContactCard

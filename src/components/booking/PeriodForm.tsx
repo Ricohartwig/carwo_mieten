@@ -115,8 +115,9 @@ export function PeriodForm({
     qs.set("startTime", fromTime);
     qs.set("endTime", toTime);
     if (embed) qs.set("embed", "1");
+    qs.set("category", category);
     startTransition(() => {
-      router.push(`/buchen/${category}?${qs.toString()}`);
+      router.push(`/buchen/extras?${qs.toString()}`);
     });
   }
 

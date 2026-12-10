@@ -30,7 +30,6 @@ export async function submitPublicBookingAction(
   const customerName = String(formData.get("customer_name") ?? "").trim();
   const customerEmail = String(formData.get("customer_email") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim().toUpperCase();
-  const vehiclePref = String(formData.get("vehicle") ?? "").trim();
   const startDate = String(formData.get("start") ?? "").trim();
   const endDate = String(formData.get("end") ?? "").trim();
   const startTime = String(formData.get("startTime") ?? "").trim();
@@ -69,11 +68,11 @@ export async function submitPublicBookingAction(
     rules: publicRulesFromSettings(settings),
   });
 
+  // Öffentlich nur Kategorie: nächstes freies Fahrzeug der Klasse zuweisen
   const vehicleId = await findAvailableVehicleId({
     category,
     start: startDate,
     end: endDate,
-    vehicleId: vehiclePref || null,
   });
   if (!vehicleId) {
     return {

@@ -17,7 +17,6 @@ import { useMemo, useState, useTransition } from "react";
 
 type ExtrasPanelProps = {
   category: string;
-  vehicleId: string;
   start: string;
   end: string;
   startTime: string;
@@ -39,7 +38,6 @@ type ExtrasPanelProps = {
 
 export function ExtrasPanel({
   category,
-  vehicleId,
   start,
   end,
   startTime,
@@ -94,7 +92,6 @@ export function ExtrasPanel({
       end,
       startTime,
       endTime,
-      vehicleId,
       extras: selected,
       embed,
     });

@@ -6,7 +6,6 @@ import { useActionState } from "react";
 
 type CheckoutFormProps = {
   category: string;
-  vehicleId: string;
   start: string;
   end: string;
   startTime: string;
@@ -18,7 +17,7 @@ type CheckoutFormProps = {
   handoverFee?: number;
   grandTotal: number | null;
   days: number;
-  vehicleLabel: string;
+  categoryLabel: string;
   stationName: string;
   startLabel: string;
   endLabel: string;
@@ -40,7 +39,6 @@ export function CheckoutForm(props: CheckoutFormProps) {
   return (
     <form action={formAction} className="carwo-rise space-y-8">
       <input type="hidden" name="category" value={props.category} />
-      <input type="hidden" name="vehicle" value={props.vehicleId} />
       <input type="hidden" name="start" value={props.start} />
       <input type="hidden" name="end" value={props.end} />
       <input type="hidden" name="startTime" value={props.startTime} />
@@ -56,7 +54,8 @@ export function CheckoutForm(props: CheckoutFormProps) {
           Deine Anfrage
         </h1>
         <p className="mt-2 text-sm text-slate-300">
-          Kurz prüfen und absenden – wir melden uns zur Bestätigung.
+          Kurz prüfen und absenden – wir weisen automatisch den nächsten freien
+          Camper der Klasse zu.
         </p>
       </div>
 
@@ -64,7 +63,10 @@ export function CheckoutForm(props: CheckoutFormProps) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-base font-semibold text-white">
-              {props.vehicleLabel}
+              {props.categoryLabel}
+              <span className="ml-2 text-sm font-normal text-slate-400">
+                {props.category}
+              </span>
             </p>
             <p className="mt-1 text-sm text-slate-300">
               {props.startLabel} {props.startTime} → {props.endLabel}{" "}
