@@ -203,6 +203,17 @@ export function InquiryList({ inquiries }: Props) {
                           </dd>
                         </div>
                       ) : null}
+                      {inquiry.inquiry_type === "extension" &&
+                      inquiry.calculated_cashback != null ? (
+                        <div>
+                          <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                            Sofortpreis (Anfrage)
+                          </dt>
+                          <dd className="font-semibold text-emerald-700">
+                            {formatEuro(inquiry.calculated_cashback)}
+                          </dd>
+                        </div>
+                      ) : null}
                       {inquiry.inquiry_type === "purchase" &&
                       inquiry.callback_preferred_time ? (
                         <div>

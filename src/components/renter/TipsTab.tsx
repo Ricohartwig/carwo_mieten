@@ -1,10 +1,10 @@
 "use client";
 
 import {
-  submitExtensionInquiryAction,
   submitPurchaseInquiryAction,
   type InquiryActionState,
 } from "@/app/dashboard/actions";
+import { ExtensionInquiryForm } from "@/components/renter/ExtensionInquiryForm";
 import { ReferralCard } from "@/components/renter/ReferralCard";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -183,15 +183,16 @@ export function TipsTab({ data }: Props) {
             <div className="min-w-0">
               <CardTitle>Länger bleiben?</CardTitle>
               <CardDescription>
-                Aktuelles Mietende: {formatDateDe(booking.end_date)}. Wir prüfen
-                Verfügbarkeit und melden uns zurück.
+                Aktuelles Mietende: {formatDateDe(booking.end_date)}. Wenn der
+                Zeitraum frei ist, siehst du einen Sofortpreis – die Verlängerung
+                bleibt trotzdem eine Anfrage zur Bestätigung.
               </CardDescription>
             </div>
           </div>
           {extensionInquiry ? (
             <InquiryStatusCard inquiry={extensionInquiry} />
           ) : (
-            <ExtensionForm minDate={nextDayIso(booking.end_date)} />
+            <ExtensionInquiryForm minDate={nextDayIso(booking.end_date)} />
           )}
         </Card>
       </section>
@@ -374,7 +375,9 @@ function InquiryStatusCard({ inquiry }: { inquiry: Inquiry }) {
           ? ` · Rückruf: ${inquiry.callback_preferred_time}`
           : ""}
         {inquiry.calculated_cashback != null
-          ? ` · Cashback ${formatEuro(inquiry.calculated_cashback)}`
+          ? inquiry.inquiry_type === "extension"
+            ? ` · Sofortpreis ${formatEuro(inquiry.calculated_cashback)}`
+            : ` · Cashback ${formatEuro(inquiry.calculated_cashback)}`
           : ""}
         . CarWo meldet sich bei dir.
       </p>
@@ -481,43 +484,6 @@ function PurchaseCallbackForm({
       ) : null}
       <Button type="submit" size="lg" className="w-full" disabled={isPending}>
         {isPending ? "Senden…" : "Rückruf unverbindlich anfordern"}
-      </Button>
-    </form>
-  );
-}
-
-function ExtensionForm({ minDate }: { minDate: string }) {
-  const [state, formAction, isPending] = useActionState(
-    submitExtensionInquiryAction,
-    emptyInquiryState,
-  );
-
-  return (
-    <form action={formAction} className="space-y-3">
-      <Input
-        name="desired_end_date"
-        type="date"
-        label="Gewünschtes neues Enddatum"
-        required
-        min={minDate}
-        disabled={isPending}
-      />
-      <ContactFields disabled={isPending} />
-      {state.error ? (
-        <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.success ? (
-        <p
-          className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
-          role="status"
-        >
-          {state.success}
-        </p>
-      ) : null}
-      <Button type="submit" size="lg" className="w-full" disabled={isPending}>
-        {isPending ? "Senden…" : "Verlängerung anfragen"}
       </Button>
     </form>
   );

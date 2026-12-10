@@ -1,8 +1,15 @@
 "use server";
 
+import { findOverlappingBookings } from "@/lib/admin/booking-overlap";
 import { requireRenterSession } from "@/lib/auth/require-renter";
+import { listPublicCategoryRates, resolvePublicBasePrice } from "@/lib/booking/data";
 import { canRenterReportTripDamage } from "@/lib/renter/vehicle-reveal";
+import {
+  mergeExtensionMessage,
+  type ExtensionQuoteResult,
+} from "@/lib/renter/extension-quote";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { countNights } from "@/lib/utils/format";
 import {
   CALLBACK_PREFERRED_TIMES,
   type CallbackPreferredTime,
@@ -55,7 +62,7 @@ async function loadBookingForSession(bookingId: string) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("bookings")
-    .select("id, vehicle_id, start_date, end_date, returned_at")
+    .select("id, vehicle_id, start_date, end_date, end_time, returned_at")
     .eq("id", bookingId)
     .maybeSingle();
 
@@ -68,8 +75,75 @@ async function loadBookingForSession(bookingId: string) {
     vehicle_id: string;
     start_date: string;
     end_date: string;
+    end_time: string | null;
     returned_at: string | null;
   } | null;
+}
+
+async function buildExtensionQuote(params: {
+  booking: {
+    id: string;
+    vehicle_id: string;
+    end_date: string;
+    end_time: string | null;
+  };
+  desiredEndDate: string;
+}): Promise<{ quote?: ExtensionQuoteResult; error?: string }> {
+  const nights = countNights(params.booking.end_date, params.desiredEndDate);
+  if (nights <= 0) {
+    return { error: "Das Wunsch-Enddatum muss nach dem aktuellen Mietende liegen." };
+  }
+
+  const supabase = createAdminClient();
+  const { data: vehicle, error: vehicleError } = await supabase
+    .from("vehicles")
+    .select("id, category")
+    .eq("id", params.booking.vehicle_id)
+    .maybeSingle();
+
+  if (vehicleError || !vehicle) {
+    return { error: "Fahrzeug zur Buchung nicht gefunden." };
+  }
+
+  const { overlaps, error: overlapError } = await findOverlappingBookings({
+    vehicleId: params.booking.vehicle_id,
+    startDate: params.booking.end_date,
+    endDate: params.desiredEndDate,
+    startTime: params.booking.end_time,
+    endTime: params.booking.end_time,
+    excludeId: params.booking.id,
+  });
+
+  if (overlapError) {
+    console.error("buildExtensionQuote:overlap", overlapError);
+    return { error: "Verfügbarkeit konnte nicht geprüft werden. Bitte erneut versuchen." };
+  }
+
+  const available = overlaps.length === 0;
+  const category = String(vehicle.category ?? "");
+  const rates = await listPublicCategoryRates();
+  const flatDailyRate =
+    rates.find((row) => row.category === category)?.daily_rate ?? null;
+  const price = await resolvePublicBasePrice({
+    category,
+    start: params.booking.end_date,
+    end: params.desiredEndDate,
+    flatDailyRate:
+      flatDailyRate == null || Number.isNaN(Number(flatDailyRate))
+        ? null
+        : Number(flatDailyRate),
+  });
+
+  return {
+    quote: {
+      desiredEndDate: params.desiredEndDate,
+      nights,
+      available,
+      priceTotal: available ? price.baseTotal : null,
+      dailyAverage: available ? price.dailyRate : null,
+      seasonal: Boolean(price.seasonal),
+    },
+  };
 }
 
 async function hasExistingInquiry(
@@ -179,6 +253,47 @@ export async function submitPurchaseInquiryAction(
   };
 }
 
+export type ExtensionQuoteActionState = {
+  error?: string;
+  quote?: ExtensionQuoteResult;
+};
+
+export async function quoteExtensionInquiryAction(
+  desiredEndDateRaw: string,
+): Promise<ExtensionQuoteActionState> {
+  let session;
+  try {
+    session = await requireRenterSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { error: "Datenbank ist nicht konfiguriert. Bitte später erneut versuchen." };
+  }
+
+  const booking = await loadBookingForSession(session.bookingId);
+  if (!booking) {
+    return { error: "Buchung nicht gefunden. Bitte erneut anmelden." };
+  }
+
+  const desiredEndDate = parseIsoDate(desiredEndDateRaw);
+  if (!desiredEndDate) {
+    return { error: "Bitte ein gültiges Wunsch-Enddatum wählen." };
+  }
+  if (desiredEndDate <= booking.end_date) {
+    return {
+      error: "Das Wunsch-Enddatum muss nach dem aktuellen Mietende liegen.",
+    };
+  }
+
+  const built = await buildExtensionQuote({ booking, desiredEndDate });
+  if (built.error || !built.quote) {
+    return { error: built.error ?? "Preis konnte nicht ermittelt werden." };
+  }
+  return { quote: built.quote };
+}
+
 export async function submitExtensionInquiryAction(
   _prev: InquiryActionState,
   formData: FormData,
@@ -218,6 +333,11 @@ export async function submitExtensionInquiryAction(
     return { error: "Bitte Telefonnummer oder E-Mail angeben, damit wir dich erreichen." };
   }
 
+  const built = await buildExtensionQuote({ booking, desiredEndDate });
+  if (built.error || !built.quote) {
+    return { error: built.error ?? "Verfügbarkeit konnte nicht geprüft werden." };
+  }
+
   const insertError = await insertInquiry({
     booking_id: booking.id,
     vehicle_id: booking.vehicle_id,
@@ -225,7 +345,12 @@ export async function submitExtensionInquiryAction(
     desired_end_date: desiredEndDate,
     customer_phone: customerPhone,
     customer_email: customerEmail,
-    message,
+    message: mergeExtensionMessage(message, built.quote),
+    // Sofortpreis der Verlängerung (Feld wird bei Kauf für Cashback genutzt)
+    calculated_cashback:
+      built.quote.available && built.quote.priceTotal != null
+        ? built.quote.priceTotal
+        : null,
   });
 
   if (insertError) {
@@ -236,7 +361,10 @@ export async function submitExtensionInquiryAction(
   revalidatePath("/dashboard/service");
   revalidatePath("/admin");
   revalidatePath("/admin/inquiries");
-  return { success: "Danke! Deine Verlängerungsanfrage ist bei CarWo eingegangen." };
+  return {
+    success:
+      "Danke! Deine Verlängerungsanfrage ist bei CarWo eingegangen – wir bestätigen dir den Zeitraum.",
+  };
 }
 
 export type DamageReportActionState = {

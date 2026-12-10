@@ -1,17 +1,13 @@
 "use client";
 
-import {
-  submitExtensionInquiryAction,
-  type InquiryActionState,
-} from "@/app/dashboard/actions";
 import { CashbackSection } from "@/components/renter/CashbackSection";
 import { DamageReportPanel } from "@/components/renter/DamageReportPanel";
+import { ExtensionInquiryForm } from "@/components/renter/ExtensionInquiryForm";
 import { ReviewRouterCard } from "@/components/renter/ReviewRouterCard";
 import { useRenterData } from "@/components/renter/RenterDataContext";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import {
   CHECKLISTS,
   checklistStorageKey,
@@ -46,6 +42,7 @@ import { RENTAL_TIPS } from "@/lib/renter/tips";
 import { cn } from "@/lib/utils/cn";
 import {
   formatDateDe,
+  formatEuro,
   inquiryStatusLabel,
   inquiryStatusTone,
   inquiryTypeLabel,
@@ -70,7 +67,7 @@ import {
   Trash2,
   Wrench,
 } from "lucide-react";
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type AreaId = "hilfe" | "werkstatt" | "angebote";
 type HilfeSegmentId = "checklists" | "sos" | "return";
@@ -298,15 +295,16 @@ export function ServiceTab({
                 <div className="min-w-0">
                   <CardTitle>Länger bleiben?</CardTitle>
                   <CardDescription>
-                    Aktuelles Mietende: {formatDateDe(booking.end_date)}. Wir
-                    prüfen Verfügbarkeit und melden uns zurück.
+                    Aktuelles Mietende: {formatDateDe(booking.end_date)}. Wenn
+                    der Zeitraum frei ist, siehst du einen Sofortpreis – die
+                    Verlängerung bleibt trotzdem eine Anfrage zur Bestätigung.
                   </CardDescription>
                 </div>
               </div>
               {extensionInquiry ? (
                 <InquiryStatusCard inquiry={extensionInquiry} />
               ) : (
-                <ExtensionForm minDate={nextDayIso(booking.end_date)} />
+                <ExtensionInquiryForm minDate={nextDayIso(booking.end_date)} />
               )}
             </Card>
           </div>
@@ -389,73 +387,13 @@ function InquiryStatusCard({ inquiry }: { inquiry: Inquiry }) {
         {inquiry.desired_end_date
           ? ` · Wunschende ${formatDateDe(inquiry.desired_end_date)}`
           : ""}
+        {inquiry.inquiry_type === "extension" &&
+        inquiry.calculated_cashback != null
+          ? ` · Sofortpreis ${formatEuro(inquiry.calculated_cashback)}`
+          : ""}
         . CarWo meldet sich bei dir.
       </p>
     </div>
-  );
-}
-
-function ExtensionForm({ minDate }: { minDate: string }) {
-  const empty: InquiryActionState = {};
-  const [state, formAction, isPending] = useActionState(
-    submitExtensionInquiryAction,
-    empty,
-  );
-
-  return (
-    <form action={formAction} className="space-y-3">
-      <Input
-        name="desired_end_date"
-        type="date"
-        label="Gewünschtes neues Enddatum"
-        required
-        min={minDate}
-        disabled={isPending}
-      />
-      <Input
-        name="customer_phone"
-        type="tel"
-        label="Telefon"
-        placeholder="+49 …"
-        autoComplete="tel"
-        disabled={isPending}
-      />
-      <Input
-        name="customer_email"
-        type="email"
-        label="E-Mail"
-        placeholder="name@beispiel.de"
-        autoComplete="email"
-        disabled={isPending}
-      />
-      <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
-        <span className="font-medium text-carwo-ink">Nachricht (optional)</span>
-        <textarea
-          name="message"
-          rows={3}
-          disabled={isPending}
-          placeholder="Kurz dein Anliegen…"
-          className="min-h-24 w-full rounded-2xl border border-carwo-border bg-white px-3.5 py-2.5 text-base text-carwo-ink placeholder:text-slate-400 focus:border-carwo-yellow focus:outline-none focus:ring-2 focus:ring-carwo-yellow/35 disabled:opacity-50"
-        />
-      </label>
-      <p className="text-xs text-slate-500">Mindestens Telefon oder E-Mail angeben.</p>
-      {state.error ? (
-        <p className="rounded-2xl bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.success ? (
-        <p
-          className="rounded-2xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800"
-          role="status"
-        >
-          {state.success}
-        </p>
-      ) : null}
-      <Button type="submit" size="lg" className="w-full" disabled={isPending}>
-        {isPending ? "Senden…" : "Verlängerung anfragen"}
-      </Button>
-    </form>
   );
 }
 
