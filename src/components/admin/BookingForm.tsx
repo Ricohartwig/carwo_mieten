@@ -6,6 +6,10 @@ import {
   type BookingActionState,
 } from "@/app/admin/(panel)/bookings/actions";
 import { CopyCodeButton } from "@/components/admin/CopyCodeButton";
+import {
+  CustomerPicker,
+  type CustomerPickerValue,
+} from "@/components/admin/CustomerPicker";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { BookingWithVehicle } from "@/lib/admin/data";
@@ -57,6 +61,8 @@ type Props = {
   rentalRules: RentalBookingRules;
   /** Nach Anlegen wegen Mietregeln nur Anfrage */
   showForcedInquiryNotice?: boolean;
+  /** Vorausgewählter / verknüpfter Mieter aus dem CMS */
+  initialCustomer?: CustomerPickerValue | null;
 };
 
 export function BookingForm({
@@ -70,6 +76,7 @@ export function BookingForm({
   paymentSettings,
   rentalRules,
   showForcedInquiryNotice = false,
+  initialCustomer = null,
 }: Props) {
   const isEdit = Boolean(booking);
   const boundAction = useMemo(
@@ -89,6 +96,12 @@ export function BookingForm({
     booking?.start_date ?? "",
   );
   const [endDateValue, setEndDateValue] = useState(booking?.end_date ?? "");
+  const [customerName, setCustomerName] = useState(
+    booking?.customer_name ?? initialCustomer?.name ?? "",
+  );
+  const [customerEmail, setCustomerEmail] = useState(
+    booking?.customer_email ?? initialCustomer?.email ?? "",
+  );
   const extrasTotal = useMemo(
     () =>
       extras
@@ -320,11 +333,20 @@ export function BookingForm({
         <h2 className="font-[family-name:var(--font-syne)] text-lg font-semibold">
           Vermietung
         </h2>
+        <CustomerPicker
+          initialCustomer={initialCustomer}
+          onSelect={(customer) => {
+            if (!customer) return;
+            setCustomerName(customer.name);
+            setCustomerEmail(customer.email ?? "");
+          }}
+        />
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             name="customer_name"
             label="Mietername *"
-            defaultValue={booking?.customer_name ?? ""}
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
             required
             disabled={isPending}
             placeholder="Max Mustermann"
@@ -333,7 +355,8 @@ export function BookingForm({
             name="customer_email"
             type="email"
             label={emailRequired ? "E-Mail-Adresse des Mieters *" : "E-Mail-Adresse des Mieters"}
-            defaultValue={booking?.customer_email ?? ""}
+            value={customerEmail}
+            onChange={(e) => setCustomerEmail(e.target.value)}
             required={emailRequired}
             disabled={isPending}
             placeholder="mieter@example.com"

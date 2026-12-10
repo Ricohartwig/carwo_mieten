@@ -6,6 +6,10 @@ import {
   type OccupancyCreateState,
   type OccupancyUpdateState,
 } from "@/app/admin/(panel)/belegungsplan/actions";
+import {
+  CustomerPicker,
+  type CustomerPickerValue,
+} from "@/components/admin/CustomerPicker";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { mietklasseLabel, VEHICLE_CATEGORIES } from "@/lib/mietklassen";
@@ -203,6 +207,16 @@ function CreateBookingDialog({
     emptyCreate,
   );
   const [confirmOverlap, setConfirmOverlap] = useState(false);
+  const [startDate, setStartDate] = useState(draft.start);
+  const [endDate, setEndDate] = useState(draft.end);
+  const [createNewCustomer, setCreateNewCustomer] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [street, setStreet] = useState("");
+  const [houseNumber, setHouseNumber] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [city, setCity] = useState("");
 
   useEffect(() => {
     if (state.success && state.bookingId) {
@@ -215,13 +229,36 @@ function CreateBookingDialog({
     if (state.overlapWarning) setConfirmOverlap(false);
   }, [state.overlapWarning]);
 
+  function applyCustomer(customer: CustomerPickerValue | null) {
+    if (!customer) return;
+    setCreateNewCustomer(false);
+    setCustomerName(customer.name);
+    setCustomerEmail(customer.email ?? "");
+    setCustomerPhone(customer.phone ?? "");
+    setStreet(customer.street ?? "");
+    setHouseNumber(customer.house_number ?? "");
+    setPostalCode(customer.postal_code ?? "");
+    setCity(customer.city ?? "");
+  }
+
+  function startNewCustomer() {
+    setCreateNewCustomer(true);
+    setCustomerName("");
+    setCustomerEmail("");
+    setCustomerPhone("");
+    setStreet("");
+    setHouseNumber("");
+    setPostalCode("");
+    setCity("");
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-4 sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="occupancy-create-title"
-        className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -231,11 +268,7 @@ function CreateBookingDialog({
             >
               Neue Buchung
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {vehicleLabel(vehicle)}
-              <br />
-              {formatDateDe(draft.start)} – {formatDateDe(draft.end)}
-            </p>
+            <p className="mt-1 text-sm text-slate-600">{vehicleLabel(vehicle)}</p>
           </div>
           <button
             type="button"
@@ -248,15 +281,76 @@ function CreateBookingDialog({
 
         <form action={formAction} className="mt-4 space-y-4">
           <input type="hidden" name="vehicle_id" value={draft.vehicleId} />
-          <input type="hidden" name="start_date" value={draft.start} />
-          <input type="hidden" name="end_date" value={draft.end} />
+          <input
+            type="hidden"
+            name="create_customer"
+            value={createNewCustomer ? "true" : "false"}
+          />
           {confirmOverlap ? (
             <input type="hidden" name="confirm_overlap" value="true" />
           ) : null}
 
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              name="start_date"
+              type="date"
+              label="Mietbeginn"
+              value={startDate}
+              onChange={(e) => {
+                const next = e.target.value;
+                setStartDate(next);
+                if (endDate < next) setEndDate(next);
+              }}
+              required
+              disabled={isPending}
+            />
+            <Input
+              name="end_date"
+              type="date"
+              label="Mietende"
+              value={endDate}
+              min={startDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              required
+              disabled={isPending}
+            />
+          </div>
+          <p className="text-xs text-slate-500">
+            Zeitraum nachträglich korrigieren, falls beim Ziehen etwas daneben
+            ging.
+          </p>
+
+          {!createNewCustomer ? (
+            <CustomerPicker
+              createHref={null}
+              onCreateClick={startNewCustomer}
+              onSelect={applyCustomer}
+            />
+          ) : (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-amber-950">
+                  Neuen Mieter anlegen
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setCreateNewCustomer(false)}
+                  className="text-xs font-semibold text-amber-800 underline-offset-2 hover:underline"
+                >
+                  Stattdessen suchen
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-amber-900/80">
+                Wird im Mieter-CMS gespeichert und mit der Buchung verknüpft.
+              </p>
+            </div>
+          )}
+
           <Input
             name="customer_name"
             label="Mietername"
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
             required
             disabled={isPending}
           />
@@ -264,9 +358,54 @@ function CreateBookingDialog({
             name="customer_email"
             type="email"
             label="E-Mail"
+            value={customerEmail}
+            onChange={(e) => setCustomerEmail(e.target.value)}
             required
             disabled={isPending}
           />
+
+          {createNewCustomer ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                name="customer_phone"
+                type="tel"
+                label="Telefonnummer"
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+                disabled={isPending}
+              />
+              <div className="hidden sm:block" />
+              <Input
+                name="street"
+                label="Straße"
+                value={street}
+                onChange={(e) => setStreet(e.target.value)}
+                disabled={isPending}
+              />
+              <Input
+                name="house_number"
+                label="Hausnummer"
+                value={houseNumber}
+                onChange={(e) => setHouseNumber(e.target.value)}
+                disabled={isPending}
+              />
+              <Input
+                name="postal_code"
+                label="PLZ"
+                value={postalCode}
+                onChange={(e) => setPostalCode(e.target.value)}
+                disabled={isPending}
+              />
+              <Input
+                name="city"
+                label="Ort"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                disabled={isPending}
+              />
+            </div>
+          ) : null}
+
           <Input
             name="booking_number"
             label="Buchungsnummer"

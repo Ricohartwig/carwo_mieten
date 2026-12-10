@@ -1,7 +1,9 @@
 import { BookingForm } from "@/components/admin/BookingForm";
+import type { CustomerPickerValue } from "@/components/admin/CustomerPicker";
 import { ReturnHandoverPanel } from "@/components/admin/ReturnHandoverPanel";
 import {
   getBooking,
+  getCustomer,
   listBookingExtras,
   listDamageReports,
   listRentalExtrasForBookingForm,
@@ -42,6 +44,22 @@ async function EditBookingContent({
     ]);
   if (!booking) notFound();
 
+  const linkedCustomer = booking.customer_id
+    ? await getCustomer(booking.customer_id)
+    : null;
+  const initialCustomer: CustomerPickerValue | null = linkedCustomer
+    ? {
+        id: linkedCustomer.id,
+        name: linkedCustomer.name,
+        email: linkedCustomer.email,
+        phone: linkedCustomer.phone,
+        street: linkedCustomer.street,
+        house_number: linkedCustomer.house_number,
+        postal_code: linkedCustomer.postal_code,
+        city: linkedCustomer.city,
+      }
+    : null;
+
   const selectedExtraIds = bookingExtras.map((row) => row.extra_id);
   const extras = await listRentalExtrasForBookingForm(selectedExtraIds);
   const settingsMap = rentalSettingsMap(settingsRows);
@@ -77,6 +95,7 @@ async function EditBookingContent({
       <BookingForm
         booking={booking}
         vehicles={vehicles}
+        initialCustomer={initialCustomer}
         showCreatedSuccess={created}
         showForcedInquiryNotice={forcedInquiry}
         extras={extras}

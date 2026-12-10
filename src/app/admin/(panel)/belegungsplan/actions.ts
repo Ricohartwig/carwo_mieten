@@ -41,7 +41,16 @@ export async function createOccupancyBookingAction(
   }
 
   const customerName = String(formData.get("customer_name") ?? "").trim();
-  const customerEmail = String(formData.get("customer_email") ?? "").trim();
+  const customerEmail = String(formData.get("customer_email") ?? "")
+    .trim()
+    .toLowerCase();
+  const customerIdRaw = String(formData.get("customer_id") ?? "").trim();
+  const createCustomer = formData.get("create_customer") === "true";
+  const customerPhone = String(formData.get("customer_phone") ?? "").trim() || null;
+  const street = String(formData.get("street") ?? "").trim() || null;
+  const houseNumber = String(formData.get("house_number") ?? "").trim() || null;
+  const postalCode = String(formData.get("postal_code") ?? "").trim() || null;
+  const city = String(formData.get("city") ?? "").trim() || null;
   const bookingNumber = String(formData.get("booking_number") ?? "")
     .trim()
     .toUpperCase();
@@ -97,9 +106,64 @@ export async function createOccupancyBookingAction(
       }
     }
 
+    let customerId = customerIdRaw || null;
+    if (createCustomer || !customerId) {
+      if (createCustomer) {
+        const { data: createdCustomer, error: customerError } = await supabase
+          .from("customers")
+          .insert({
+            name: customerName,
+            email: customerEmail,
+            phone: customerPhone,
+            street,
+            house_number: houseNumber,
+            postal_code: postalCode,
+            city,
+            country: "DE",
+            notes: "Angelegt aus Belegungsplan-Schnellbuchung",
+            updated_at: new Date().toISOString(),
+          })
+          .select("id")
+          .single();
+        if (customerError) {
+          return {
+            error: `Mieter konnte nicht angelegt werden: ${customerError.message}`,
+          };
+        }
+        customerId = createdCustomer.id;
+      } else if (!customerId) {
+        // Bestehenden Mieter per E-Mail zuordnen, sonst anlegen
+        const { data: existing } = await supabase
+          .from("customers")
+          .select("id")
+          .eq("email", customerEmail)
+          .maybeSingle();
+        if (existing?.id) {
+          customerId = existing.id;
+        } else {
+          const { data: createdCustomer, error: customerError } = await supabase
+            .from("customers")
+            .insert({
+              name: customerName,
+              email: customerEmail,
+              updated_at: new Date().toISOString(),
+            })
+            .select("id")
+            .single();
+          if (customerError) {
+            return {
+              error: `Mieter konnte nicht angelegt werden: ${customerError.message}`,
+            };
+          }
+          customerId = createdCustomer.id;
+        }
+      }
+    }
+
     const { data, error } = await supabase
       .from("bookings")
       .insert({
+        customer_id: customerId,
         customer_name: customerName,
         customer_email: customerEmail,
         booking_number: bookingNumber,
