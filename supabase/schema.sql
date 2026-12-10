@@ -389,6 +389,14 @@ values
   ('contact_name', 'CarWo Frank Pfeiffer'),
   ('contact_email', 'service@carwo.de'),
   ('payment_note', 'Online-Zahlung folgt später; Buchung zunächst als Anfrage.'),
+  (
+    'payment_reminder_subject',
+    'Zahlungserinnerung · {kind} · {booking_number}'
+  ),
+  (
+    'payment_reminder_body',
+    'Hallo {name}, bitte denk an die offene {kind} von {amount}, fällig am {due_date} (Buchung {booking_number}). Viele Grüße, CarWo'
+  ),
   ('embed_allowed_origins', 'https://carwo.de,https://www.carwo.de')
 on conflict (key) do nothing;
 create index if not exists videos_scope_type_idx on public.videos (scope_type);
@@ -660,3 +668,5 @@ on conflict (trigger_key) do nothing;
 -- (angewandt via migration_schaden_audit_log.sql)
 -- invoice_confirmed_at / invoice_confirmed_by_email:
 -- (angewandt via migration_damage_invoice_confirmed.sql)
+-- payment_reminder_subject / payment_reminder_body:
+-- (angewandt via migration_payment_reminder_template.sql)
