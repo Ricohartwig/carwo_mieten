@@ -35,23 +35,23 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Kopfdaten: Prüfer als Checkbox (Frank, Steffen, Andreas, Rico); Login für verwaltung/werkstatt/miet/werkstatt2@carwo.de",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Kilometer frei bis vorausgefüllt: Startstand + 250 Freikilometer je Buchungstag",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Blue-Füllstand analog Dieselfüllmenge (Presets + Freitext)",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Protokoll ohne Schadensskizzen/Fotos: nur Text-Vorschäden plus offene Fahrzeugschäden",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Protokoll kompakt auf eine A4-Seite; Mieter sieht es nach Abholung unter Mein Camper",
-        status: "offen",
+        status: "live",
       },
     ],
   },
