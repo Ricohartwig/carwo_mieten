@@ -15,6 +15,7 @@ type BookingPriceSummaryProps = {
   missingSeasonRates?: boolean;
   segments?: PriceSegmentView[];
   extrasTotal?: number;
+  handoverFee?: number;
   grandTotal?: number | null;
   depositEur?: string;
   minRentalDays: number;
@@ -31,6 +32,7 @@ export function BookingPriceSummary({
   missingSeasonRates = false,
   segments = [],
   extrasTotal = 0,
+  handoverFee = 0,
   grandTotal,
   depositEur,
   minRentalDays,
@@ -42,7 +44,7 @@ export function BookingPriceSummary({
     grandTotal === undefined
       ? baseTotal == null
         ? null
-        : Math.round((baseTotal + extrasTotal) * 100) / 100
+        : Math.round((baseTotal + extrasTotal + handoverFee) * 100) / 100
       : grandTotal;
 
   return (
@@ -96,6 +98,19 @@ export function BookingPriceSummary({
             </dd>
           </div>
         )}
+        {handoverFee > 0 ? (
+          <div className="flex items-start justify-between gap-3">
+            <dt className="text-slate-400">
+              Übergabepauschale
+              <span className="block text-[11px] text-slate-500">
+                einmalig je Buchung
+              </span>
+            </dt>
+            <dd className="tabular-nums text-slate-200">
+              {formatEuroExact(handoverFee)}
+            </dd>
+          </div>
+        ) : null}
         {extrasTotal > 0 ? (
           <div className="flex items-start justify-between gap-3">
             <dt className="text-slate-400">Extras</dt>

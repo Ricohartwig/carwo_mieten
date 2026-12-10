@@ -11,7 +11,11 @@ import {
   resolvePublicBasePrice,
 } from "@/lib/booking/data";
 import { parseBookingSearchParams } from "@/lib/booking/params";
-import { addDaysIso, rentalDayCount } from "@/lib/booking/pricing";
+import {
+  addDaysIso,
+  parseEuroSetting,
+  rentalDayCount,
+} from "@/lib/booking/pricing";
 import { isMietklasseCode, mietklasseLabel } from "@/lib/mietklassen";
 import { berlinTodayIsoDate } from "@/lib/utils/format";
 import { connection } from "next/server";
@@ -68,6 +72,7 @@ export default async function ZeitraumPage({
   });
 
   const days = rentalDayCount(query.start || today, priceEnd);
+  const handoverFee = parseEuroSetting(settings.handover_fee_eur);
 
   return (
     <BookingShell
@@ -113,6 +118,7 @@ export default async function ZeitraumPage({
             seasonal={price.seasonal}
             missingSeasonRates={price.missingSeasonRates}
             segments={price.segments}
+            handoverFee={handoverFee}
             minRentalDays={settings.min_rental_days}
             bookingLeadDays={settings.booking_lead_days}
             depositEur={settings.deposit_eur}

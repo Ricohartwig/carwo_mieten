@@ -475,6 +475,7 @@ export async function updateRentalSettingsAction(
     "return_window_start",
     "return_window_end",
     "deposit_eur",
+    "handover_fee_eur",
     "down_payment_eur",
     "down_payment_due_days_after_signature",
     "balance_due_days_before_start",
@@ -517,6 +518,7 @@ export async function updateRentalSettingsAction(
 
   const moneyKeys = [
     ["deposit_eur", "Kaution"],
+    ["handover_fee_eur", "Übergabepauschale"],
     ["down_payment_eur", "Anzahlung"],
   ] as const;
   for (const [key, label] of moneyKeys) {

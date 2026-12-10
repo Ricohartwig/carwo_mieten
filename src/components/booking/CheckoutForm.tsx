@@ -15,6 +15,7 @@ type CheckoutFormProps = {
   embed: boolean;
   paymentNote: string;
   depositEur: string;
+  handoverFee?: number;
   grandTotal: number | null;
   days: number;
   vehicleLabel: string;
@@ -78,8 +79,16 @@ export function CheckoutForm(props: CheckoutFormProps) {
           </p>
         </div>
 
-        {props.extraLines.length > 0 ? (
+        {(props.handoverFee ?? 0) > 0 || props.extraLines.length > 0 ? (
           <ul className="mt-4 space-y-2 border-t border-white/10 pt-4">
+            {(props.handoverFee ?? 0) > 0 ? (
+              <li className="flex items-center justify-between gap-3 text-sm">
+                <span className="text-slate-300">Übergabepauschale</span>
+                <span className="font-medium tabular-nums text-slate-100">
+                  {formatEuroExact(props.handoverFee)}
+                </span>
+              </li>
+            ) : null}
             {props.extraLines.map((line) => (
               <li
                 key={line.name}

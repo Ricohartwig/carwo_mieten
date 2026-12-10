@@ -9,7 +9,7 @@ import {
   resolvePublicBasePrice,
 } from "@/lib/booking/data";
 import { buildBookingQuery, parseBookingSearchParams } from "@/lib/booking/params";
-import { rentalDayCount } from "@/lib/booking/pricing";
+import { parseEuroSetting, rentalDayCount } from "@/lib/booking/pricing";
 import { mietklasseLabel } from "@/lib/mietklassen";
 import { notFound } from "next/navigation";
 
@@ -43,6 +43,7 @@ export default async function CategoryBookingPage({
     end: query.end,
     flatDailyRate: detail.dailyRate,
   });
+  const handoverFee = parseEuroSetting(settings.handover_fee_eur);
 
   const backQs = buildBookingQuery({
     category: detail.category,
@@ -107,6 +108,7 @@ export default async function CategoryBookingPage({
             seasonal={price.seasonal}
             missingSeasonRates={price.missingSeasonRates}
             segments={price.segments}
+            handoverFee={handoverFee}
             minRentalDays={settings.min_rental_days}
             bookingLeadDays={settings.booking_lead_days}
             depositEur={settings.deposit_eur}

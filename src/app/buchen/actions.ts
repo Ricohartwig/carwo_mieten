@@ -11,7 +11,7 @@ import {
   suggestPublicBookingNumber,
 } from "@/lib/booking/data";
 import { isIsoDate, isTimeHm } from "@/lib/booking/params";
-import { computeBookingPrice } from "@/lib/booking/pricing";
+import { computeBookingPrice, parseEuroSetting } from "@/lib/booking/pricing";
 import { isMietklasseCode } from "@/lib/mietklassen";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateAccessCode } from "@/lib/utils/code-generator";
@@ -96,6 +96,7 @@ export async function submitPublicBookingAction(
     endDate,
     dailyRate: resolved.dailyRate,
     baseTotalOverride: resolved.baseTotal,
+    handoverFeeEur: parseEuroSetting(settings.handover_fee_eur),
     extras: selectedExtras,
     selectedExtraIds,
   });

@@ -378,6 +378,7 @@ values
   ('return_window_start', '10:00'),
   ('return_window_end', '11:00'),
   ('deposit_eur', '2000'),
+  ('handover_fee_eur', '160'),
   ('down_payment_eur', '300'),
   ('down_payment_due_days_after_signature', '2'),
   ('balance_due_days_before_start', '30'),

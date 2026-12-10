@@ -267,6 +267,7 @@ export const RENTAL_SETTING_KEYS = [
   "return_window_start",
   "return_window_end",
   "deposit_eur",
+  "handover_fee_eur",
   "down_payment_eur",
   "down_payment_due_days_after_signature",
   "balance_due_days_before_start",

@@ -9,6 +9,7 @@ import {
   resolvePublicBasePrice,
 } from "@/lib/booking/data";
 import { buildBookingQuery, parseBookingSearchParams } from "@/lib/booking/params";
+import { parseEuroSetting } from "@/lib/booking/pricing";
 import { isMietklasseCode, mietklasseLabel } from "@/lib/mietklassen";
 import { formatDateDe } from "@/lib/utils/format";
 import { redirect } from "next/navigation";
@@ -74,6 +75,7 @@ export default async function ExtrasPage({
     end: query.end,
     flatDailyRate: detail.dailyRate,
   });
+  const handoverFee = parseEuroSetting(settings.handover_fee_eur);
 
   const backQs = buildBookingQuery({
     category,
@@ -124,6 +126,7 @@ export default async function ExtrasPage({
           extras={extras}
           initialExtraIds={query.extras}
           depositEur={settings.deposit_eur}
+          handoverFee={handoverFee}
           paymentNote={settings.payment_note}
           embed={query.embed}
         />

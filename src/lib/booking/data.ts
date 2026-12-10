@@ -39,6 +39,8 @@ export type PublicRentalSettings = {
   default_pickup_time: string;
   default_return_time: string;
   deposit_eur: string;
+  /** Fixe Übergabepauschale in EUR (Anzeige/Rechnung). */
+  handover_fee_eur: string;
   contact_name: string;
   contact_email: string;
   payment_note: string;
@@ -53,6 +55,7 @@ const DEFAULT_SETTINGS: PublicRentalSettings = {
   default_pickup_time: "15:00",
   default_return_time: "11:00",
   deposit_eur: "",
+  handover_fee_eur: "160",
   contact_name: "CarWo Frank Pfeiffer",
   contact_email: "service@carwo.de",
   payment_note: "Online-Zahlung folgt später; Buchung zunächst als Anfrage.",
@@ -71,6 +74,8 @@ function settingsFromMap(map: Record<string, string>): PublicRentalSettings {
     default_return_time:
       map.default_return_time || DEFAULT_SETTINGS.default_return_time,
     deposit_eur: map.deposit_eur ?? "",
+    handover_fee_eur:
+      map.handover_fee_eur ?? DEFAULT_SETTINGS.handover_fee_eur,
     contact_name: map.contact_name || DEFAULT_SETTINGS.contact_name,
     contact_email: map.contact_email || DEFAULT_SETTINGS.contact_email,
     payment_note: map.payment_note || DEFAULT_SETTINGS.payment_note,
