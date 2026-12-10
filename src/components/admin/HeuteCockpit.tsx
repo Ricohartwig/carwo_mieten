@@ -203,10 +203,10 @@ export function HeuteCockpit({ data }: Props) {
           icon={Wallet}
           title="Zahlungen"
           count={data.payments.length}
-          hint="Fällig oder überfällig bei heutigen Abfahrten/Rückgaben"
+          hint="Fällig oder überfällig · alle Buchungen"
         />
         {data.payments.length === 0 ? (
-          <Empty text="Keine fälligen Zahlungen für heute." />
+          <Empty text="Keine fälligen oder überfälligen Zahlungen." />
         ) : (
           <ul className="space-y-3">
             {data.payments.map((item) => (

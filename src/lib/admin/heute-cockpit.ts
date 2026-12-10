@@ -1,6 +1,7 @@
 import {
   type BookingListItem,
   type DamageReportWithRelations,
+  listBookings,
   listOpenDamageReports,
   listRentalSettings,
   listTodaysDepartures,
@@ -64,19 +65,21 @@ export async function loadHeuteCockpitData(): Promise<HeuteCockpitData> {
     };
   }
 
-  const [departures, returns, damages, settingsRows] = await Promise.all([
-    listTodaysDepartures(),
-    listTodaysReturns(),
-    listOpenDamageReports(),
-    listRentalSettings(),
-  ]);
+  const [departures, returns, damages, settingsRows, allBookings] =
+    await Promise.all([
+      listTodaysDepartures(),
+      listTodaysReturns(),
+      listOpenDamageReports(),
+      listRentalSettings(),
+      listBookings(),
+    ]);
 
-  const relevantBookings = new Map<string, BookingListItem>();
+  const trafficBookings = new Map<string, BookingListItem>();
   for (const booking of [...departures, ...returns]) {
-    relevantBookings.set(booking.id, booking);
+    trafficBookings.set(booking.id, booking);
   }
 
-  const bookingIds = [...relevantBookings.keys()];
+  const bookingIds = [...trafficBookings.keys()];
   const protocolByBooking = new Map<
     string,
     { handover_signed_at: string | null; return_signed_at: string | null }
@@ -130,14 +133,14 @@ export async function loadHeuteCockpitData(): Promise<HeuteCockpitData> {
   }
 
   const settings = paymentSettingsFromMap(rentalSettingsMap(settingsRows));
-  const paymentCandidates = [...relevantBookings.values()].filter(
-    (booking) => booking.booking_status !== "storniert",
-  );
   const payments: HeutePaymentItem[] = [];
 
-  for (const booking of paymentCandidates) {
+  for (const booking of allBookings) {
+    if (booking.booking_status === "storniert") continue;
     const schedule = buildBookingPaymentSchedule(booking, settings, today);
-    const open = schedule.filter((item) => !item.isPaid && (item.isDue || item.isOverdue));
+    const open = schedule.filter(
+      (item) => !item.isPaid && (item.isDue || item.isOverdue),
+    );
     if (open.length === 0) continue;
     payments.push({
       booking,
@@ -148,7 +151,7 @@ export async function loadHeuteCockpitData(): Promise<HeuteCockpitData> {
 
   payments.sort((a, b) => {
     if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
-    return a.booking.booking_number.localeCompare(b.booking.booking_number);
+    return a.booking.start_date.localeCompare(b.booking.start_date);
   });
 
   return {

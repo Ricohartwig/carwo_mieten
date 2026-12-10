@@ -35,7 +35,11 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Admin „Heute“: Abfahrten, Rückgaben, offene Protokolle, fällige Zahlungen und Schäden (Mobile-first)",
-        status: "offen",
+        status: "live",
+      },
+      {
+        text: "Zahlungen im Heute-Cockpit über alle Buchungen (fällig/überfällig), nicht nur Tages-Traffic",
+        status: "live",
       },
     ],
   },
