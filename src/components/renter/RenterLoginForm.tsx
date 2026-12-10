@@ -22,7 +22,7 @@ export function RenterLoginForm({
       <Input
         name="booking"
         label="Buchungsnummer"
-        placeholder="CW-2026-101"
+        placeholder="2026-0001"
         defaultValue={defaultBooking}
         autoComplete="username"
         autoCapitalize="characters"

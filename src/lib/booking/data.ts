@@ -511,31 +511,36 @@ export async function resolvePublicBasePrice(params: {
 }
 
 export async function suggestPublicBookingNumber(
-  year = new Date().getFullYear(),
+  year?: number,
 ): Promise<string> {
   await connection();
-  const prefix = `CW-${year}-`;
-  if (!isSupabaseConfigured()) return `${prefix}001`;
+  const {
+    bookingYearNow,
+    formatSequentialBookingNumber,
+    nextSequentialBookingNumber,
+  } = await import("@/lib/booking/booking-number");
+  const resolvedYear = year ?? bookingYearNow();
+  if (!isSupabaseConfigured()) {
+    return formatSequentialBookingNumber(resolvedYear, 1);
+  }
 
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("bookings")
     .select("booking_number")
-    .like("booking_number", `${prefix}%`);
+    .or(
+      `booking_number.like.${resolvedYear}-%,booking_number.ilike.CW-${resolvedYear}-%`,
+    );
 
   if (error) {
     console.error("suggestPublicBookingNumber", error.message);
-    return `${prefix}001`;
+    return formatSequentialBookingNumber(resolvedYear, 1);
   }
 
-  let max = 0;
-  for (const row of data ?? []) {
-    const raw = String((row as { booking_number?: string }).booking_number ?? "");
-    const match = raw.match(new RegExp(`^CW-${year}-(\\d+)$`, "i"));
-    if (!match) continue;
-    const n = Number.parseInt(match[1]!, 10);
-    if (Number.isFinite(n) && n > max) max = n;
-  }
-
-  return `${prefix}${String(max + 1).padStart(3, "0")}`;
+  return nextSequentialBookingNumber(
+    (data ?? []).map(
+      (row) => (row as { booking_number?: string }).booking_number,
+    ),
+    resolvedYear,
+  );
 }

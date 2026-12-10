@@ -187,34 +187,35 @@ export async function getBooking(id: string): Promise<BookingWithVehicle | null>
   return (data as BookingWithVehicle | null) ?? null;
 }
 
-/** Nächster Vorschlag im Format CW-YYYY-XXX basierend auf bestehenden Nummern. */
+/** Nächster Vorschlag im Format JJJJ-0001 basierend auf bestehenden Nummern. */
 export async function suggestNextBookingNumber(year?: number): Promise<string> {
+  const {
+    bookingYearNow,
+    formatSequentialBookingNumber,
+    nextSequentialBookingNumber,
+  } = await import("@/lib/booking/booking-number");
   const supabase = await requireAdmin();
-  // Nach connection() – aktuelles Jahr erst zur Request-Zeit lesen
-  const resolvedYear = year ?? new Date().getFullYear();
-  const prefix = `CW-${resolvedYear}-`;
-  if (!supabase) return `${prefix}001`;
+  const resolvedYear = year ?? bookingYearNow();
+  if (!supabase) return formatSequentialBookingNumber(resolvedYear, 1);
 
   const { data, error } = await supabase
     .from("bookings")
     .select("booking_number")
-    .like("booking_number", `${prefix}%`);
+    .or(
+      `booking_number.like.${resolvedYear}-%,booking_number.ilike.CW-${resolvedYear}-%`,
+    );
 
   if (error) {
     console.error("suggestNextBookingNumber", error.message);
-    return `${prefix}001`;
+    return formatSequentialBookingNumber(resolvedYear, 1);
   }
 
-  let max = 0;
-  for (const row of data ?? []) {
-    const raw = String((row as { booking_number?: string }).booking_number ?? "");
-    const match = raw.match(new RegExp(`^CW-${resolvedYear}-(\\d+)$`, "i"));
-    if (!match) continue;
-    const n = Number.parseInt(match[1]!, 10);
-    if (Number.isFinite(n) && n > max) max = n;
-  }
-
-  return `${prefix}${String(max + 1).padStart(3, "0")}`;
+  return nextSequentialBookingNumber(
+    (data ?? []).map(
+      (row) => (row as { booking_number?: string }).booking_number,
+    ),
+    resolvedYear,
+  );
 }
 
 export async function getAdminKpis() {
