@@ -41,6 +41,10 @@ export const VERSION_HISTORY: VersionRelease[] = [
         text: "Kilometer frei bis vorausgefüllt: Startstand + 250 Freikilometer je Buchungstag",
         status: "offen",
       },
+      {
+        text: "Blue-Füllstand analog Dieselfüllmenge (Presets + Freitext)",
+        status: "offen",
+      },
     ],
   },
   {

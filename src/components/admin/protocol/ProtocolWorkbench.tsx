@@ -12,6 +12,7 @@ import { VehicleSketch } from "@/components/admin/protocol/VehicleSketch";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
+  BLUE_PRESETS,
   FUEL_PRESETS,
   HANDOVER_CHECKLIST_SECTIONS,
   RETURN_ISSUE_TYPES,
@@ -176,6 +177,9 @@ export function ProtocolWorkbench({
   const [fuel, setFuel] = useState(
     (phase === "handover" ? protocol.handover_fuel : protocol.return_fuel) ?? "",
   );
+  const [blue, setBlue] = useState(
+    (phase === "handover" ? protocol.handover_blue : protocol.return_blue) ?? "",
+  );
   const [gasBottles, setGasBottles] = useState(
     String(
       (phase === "handover"
@@ -266,6 +270,10 @@ export function ProtocolWorkbench({
       (next === "handover" ? protocol.handover_fuel : protocol.return_fuel) ??
         "",
     );
+    setBlue(
+      (next === "handover" ? protocol.handover_blue : protocol.return_blue) ??
+        "",
+    );
     setGasBottles(
       String(
         (next === "handover"
@@ -304,6 +312,7 @@ export function ProtocolWorkbench({
     fd.set("odometer", odometer);
     fd.set("km_free_until", kmFreeUntil);
     fd.set("fuel", fuel);
+    fd.set("blue", blue);
     fd.set("gas_bottles", gasBottles);
     fd.set("bike_rails", bikeRails);
     fd.set("chairs", chairs);
@@ -621,6 +630,34 @@ export function ProtocolWorkbench({
             value={fuel}
             disabled={readonlyLocked || pending}
             onChange={(e) => setFuel(e.target.value)}
+            placeholder="oder % frei eingeben"
+            className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-sm"
+          />
+        </div>
+        <div>
+          <p className="text-sm font-medium text-slate-800">Blue-Füllstand</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {BLUE_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                disabled={readonlyLocked || pending}
+                onClick={() => setBlue(preset)}
+                className={cn(
+                  "min-h-11 rounded-xl border px-3 text-sm font-semibold",
+                  blue === preset
+                    ? "border-sky-600 bg-sky-500 text-white"
+                    : "border-slate-200 bg-white text-slate-700",
+                )}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+          <input
+            value={blue}
+            disabled={readonlyLocked || pending}
+            onChange={(e) => setBlue(e.target.value)}
             placeholder="oder % frei eingeben"
             className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-sm"
           />

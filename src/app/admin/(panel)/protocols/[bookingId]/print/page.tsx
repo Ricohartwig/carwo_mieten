@@ -58,7 +58,8 @@ async function PrintContent({ bookingId }: { bookingId: string }) {
             {protocol.handover_km_free_until ?? "–"}
           </p>
           <p>
-            Diesel: {protocol.handover_fuel ?? "–"} · Gasflaschen:{" "}
+            Diesel: {protocol.handover_fuel ?? "–"} · Blue:{" "}
+            {protocol.handover_blue ?? "–"} · Gasflaschen:{" "}
             {protocol.handover_gas_bottles ?? "–"}
           </p>
           {protocol.handover_signature_url ? (
@@ -78,7 +79,8 @@ async function PrintContent({ bookingId }: { bookingId: string }) {
             {protocol.return_km_free_until ?? "–"}
           </p>
           <p>
-            Diesel: {protocol.return_fuel ?? "–"} · Gasflaschen:{" "}
+            Diesel: {protocol.return_fuel ?? "–"} · Blue:{" "}
+            {protocol.return_blue ?? "–"} · Gasflaschen:{" "}
             {protocol.return_gas_bottles ?? "–"}
           </p>
           {mehr != null ? <p>Mehr-km: {mehr}</p> : null}

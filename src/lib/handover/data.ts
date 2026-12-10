@@ -26,6 +26,8 @@ function mapProtocol(row: Record<string, unknown>): HandoverProtocol {
     return_km_free_until: (row.return_km_free_until as number | null) ?? null,
     handover_fuel: (row.handover_fuel as string | null) ?? null,
     return_fuel: (row.return_fuel as string | null) ?? null,
+    handover_blue: (row.handover_blue as string | null) ?? null,
+    return_blue: (row.return_blue as string | null) ?? null,
     handover_gas_bottles: (row.handover_gas_bottles as number | null) ?? null,
     return_gas_bottles: (row.return_gas_bottles as number | null) ?? null,
     handover_bike_rails: (row.handover_bike_rails as number | null) ?? null,

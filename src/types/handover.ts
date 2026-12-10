@@ -34,6 +34,8 @@ export type HandoverProtocol = {
   return_km_free_until: number | null;
   handover_fuel: string | null;
   return_fuel: string | null;
+  handover_blue: string | null;
+  return_blue: string | null;
   handover_gas_bottles: number | null;
   return_gas_bottles: number | null;
   handover_bike_rails: number | null;

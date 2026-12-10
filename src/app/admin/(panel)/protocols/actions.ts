@@ -78,6 +78,7 @@ export async function saveProtocolFieldsAction(
     patch.handover_odometer = num("odometer");
     patch.handover_km_free_until = num("km_free_until");
     patch.handover_fuel = text("fuel");
+    patch.handover_blue = text("blue");
     patch.handover_gas_bottles = num("gas_bottles");
     patch.handover_bike_rails = num("bike_rails");
     patch.handover_chairs = num("chairs");
@@ -89,6 +90,7 @@ export async function saveProtocolFieldsAction(
     patch.return_odometer = num("odometer");
     patch.return_km_free_until = num("km_free_until");
     patch.return_fuel = text("fuel");
+    patch.return_blue = text("blue");
     patch.return_gas_bottles = num("gas_bottles");
     patch.return_bike_rails = num("bike_rails");
     patch.return_chairs = num("chairs");

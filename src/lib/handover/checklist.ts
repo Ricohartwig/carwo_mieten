@@ -180,6 +180,9 @@ export const FUEL_PRESETS = [
   "voll",
 ] as const;
 
+/** Gleiche Stufen wie Dieselfüllmenge (AdBlue / Blue). */
+export const BLUE_PRESETS = FUEL_PRESETS;
+
 export const RETURN_ISSUE_TYPES = [
   { value: "beschaedigung", label: "Beschädigung" },
   { value: "fehlteil", label: "Fehlteil" },
