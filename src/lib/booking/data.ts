@@ -1,5 +1,14 @@
 import { datesOverlap } from "@/lib/admin/booking-overlap";
 import {
+  rentalRulesFromMap,
+  type RentalBookingRules,
+} from "@/lib/admin/rental-rules";
+import {
+  computeSeasonalRentalPrice,
+  type SeasonRateLike,
+  type SeasonWindowLike,
+} from "@/lib/admin/rental-seasons";
+import {
   MIETKLASSE_CODES,
   MIETKLASSE_FAMILY_LABELS,
   mietklasseFamily,
@@ -11,6 +20,8 @@ import type {
   Booking,
   RentalCategoryRate,
   RentalExtra,
+  RentalSeasonRate,
+  RentalSeasonWindow,
   RentalSetting,
   Vehicle,
 } from "@/types/database";
@@ -32,6 +43,9 @@ export type PublicRentalSettings = {
   contact_email: string;
   payment_note: string;
   embed_allowed_origins: string;
+  min_rental_days: number;
+  booking_lead_days: number;
+  short_rental_contact_email: string;
 };
 
 const DEFAULT_SETTINGS: PublicRentalSettings = {
@@ -43,7 +57,40 @@ const DEFAULT_SETTINGS: PublicRentalSettings = {
   contact_email: "office@carwo.de",
   payment_note: "Online-Zahlung folgt später; Buchung zunächst als Anfrage.",
   embed_allowed_origins: "https://carwo.de,https://www.carwo.de",
+  min_rental_days: 5,
+  booking_lead_days: 0,
+  short_rental_contact_email: "miet@carwo.de",
 };
+
+function settingsFromMap(map: Record<string, string>): PublicRentalSettings {
+  const rules = rentalRulesFromMap(map);
+  return {
+    station_name: map.station_name || DEFAULT_SETTINGS.station_name,
+    default_pickup_time:
+      map.default_pickup_time || DEFAULT_SETTINGS.default_pickup_time,
+    default_return_time:
+      map.default_return_time || DEFAULT_SETTINGS.default_return_time,
+    deposit_eur: map.deposit_eur ?? "",
+    contact_name: map.contact_name || DEFAULT_SETTINGS.contact_name,
+    contact_email: map.contact_email || DEFAULT_SETTINGS.contact_email,
+    payment_note: map.payment_note || DEFAULT_SETTINGS.payment_note,
+    embed_allowed_origins:
+      map.embed_allowed_origins || DEFAULT_SETTINGS.embed_allowed_origins,
+    min_rental_days: rules.minRentalDays,
+    booking_lead_days: rules.bookingLeadDays,
+    short_rental_contact_email: rules.shortRentalContactEmail,
+  };
+}
+
+export function publicRulesFromSettings(
+  settings: PublicRentalSettings,
+): RentalBookingRules {
+  return {
+    minRentalDays: settings.min_rental_days,
+    bookingLeadDays: settings.booking_lead_days,
+    shortRentalContactEmail: settings.short_rental_contact_email,
+  };
+}
 
 export async function getPublicRentalSettings(): Promise<PublicRentalSettings> {
   await connection();
@@ -59,19 +106,7 @@ export async function getPublicRentalSettings(): Promise<PublicRentalSettings> {
   const map = Object.fromEntries(
     ((data ?? []) as RentalSetting[]).map((row) => [row.key, row.value]),
   );
-  return {
-    station_name: map.station_name || DEFAULT_SETTINGS.station_name,
-    default_pickup_time:
-      map.default_pickup_time || DEFAULT_SETTINGS.default_pickup_time,
-    default_return_time:
-      map.default_return_time || DEFAULT_SETTINGS.default_return_time,
-    deposit_eur: map.deposit_eur ?? "",
-    contact_name: map.contact_name || DEFAULT_SETTINGS.contact_name,
-    contact_email: map.contact_email || DEFAULT_SETTINGS.contact_email,
-    payment_note: map.payment_note || DEFAULT_SETTINGS.payment_note,
-    embed_allowed_origins:
-      map.embed_allowed_origins || DEFAULT_SETTINGS.embed_allowed_origins,
-  };
+  return settingsFromMap(map);
 }
 
 export async function listActiveRentalExtras(): Promise<RentalExtra[]> {
@@ -330,9 +365,132 @@ export async function findAvailableVehicleId(params: {
   category: MietklasseCode;
   start: string;
   end: string;
+  vehicleId?: string | null;
 }): Promise<string | null> {
   const detail = await getCategoryDetail(params);
-  return detail?.availableVehicles[0]?.id ?? null;
+  if (!detail) return null;
+  if (params.vehicleId) {
+    const match = detail.availableVehicles.find((v) => v.id === params.vehicleId);
+    if (match) return match.id;
+  }
+  return detail.availableVehicles[0]?.id ?? null;
+}
+
+export async function getPublicVehicleById(
+  vehicleId: string,
+): Promise<VehicleLite | null> {
+  await connection();
+  if (!isSupabaseConfigured() || !vehicleId) return null;
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("vehicles")
+    .select(
+      "id, name, category, main_image_url, sleeping_places, seats_with_belt, required_license, fuel_type, transmission, description, equipment_highlights, sort_order",
+    )
+    .eq("id", vehicleId)
+    .maybeSingle();
+  if (error) {
+    console.error("getPublicVehicleById", error.message);
+    return null;
+  }
+  return (data as VehicleLite | null) ?? null;
+}
+
+async function listSeasonDataForRange(
+  start: string,
+  end: string,
+): Promise<{ windows: SeasonWindowLike[]; rates: SeasonRateLike[] }> {
+  await connection();
+  if (!isSupabaseConfigured()) return { windows: [], rates: [] };
+
+  const startYear = Number.parseInt(start.slice(0, 4), 10);
+  const endYear = Number.parseInt(end.slice(0, 4), 10);
+  const years = [...new Set([startYear, endYear].filter(Number.isFinite))];
+  if (years.length === 0) return { windows: [], rates: [] };
+
+  const supabase = createAdminClient();
+  const [windowsResult, ratesResult] = await Promise.all([
+    supabase
+      .from("rental_season_windows")
+      .select("season_key, start_date, end_date, year")
+      .in("year", years),
+    supabase
+      .from("rental_season_rates")
+      .select("category, season_key, daily_rate, year")
+      .in("year", years),
+  ]);
+
+  if (windowsResult.error) {
+    console.error("listSeasonDataForRange:windows", windowsResult.error.message);
+  }
+  if (ratesResult.error) {
+    console.error("listSeasonDataForRange:rates", ratesResult.error.message);
+  }
+
+  return {
+    windows: ((windowsResult.data ?? []) as RentalSeasonWindow[]).map((row) => ({
+      season_key: row.season_key,
+      start_date: row.start_date,
+      end_date: row.end_date,
+    })),
+    rates: ((ratesResult.data ?? []) as RentalSeasonRate[]).map((row) => ({
+      category: row.category,
+      season_key: row.season_key,
+      daily_rate: row.daily_rate,
+    })),
+  };
+}
+
+/** Saisonpreis wenn vollständig; sonst flat Tagessatz als Fallback. */
+export async function resolvePublicBasePrice(params: {
+  category: string;
+  start: string;
+  end: string;
+  flatDailyRate: number | null;
+}): Promise<{
+  baseTotal: number | null;
+  dailyRate: number | null;
+  seasonal: boolean;
+  missingSeasonRates: boolean;
+}> {
+  const season = await listSeasonDataForRange(params.start, params.end);
+  const seasonal = computeSeasonalRentalPrice({
+    category: params.category,
+    startDate: params.start,
+    endDate: params.end,
+    windows: season.windows,
+    rates: season.rates,
+  });
+
+  if (seasonal && !seasonal.missing && seasonal.nights > 0) {
+    return {
+      baseTotal: seasonal.total,
+      dailyRate:
+        Math.round((seasonal.total / seasonal.nights) * 100) / 100,
+      seasonal: true,
+      missingSeasonRates: false,
+    };
+  }
+
+  const days = Math.max(
+    0,
+    Math.round(
+      (Date.parse(`${params.end}T00:00:00Z`) -
+        Date.parse(`${params.start}T00:00:00Z`)) /
+        86_400_000,
+    ),
+  );
+  const flat =
+    params.flatDailyRate == null || days <= 0
+      ? null
+      : params.flatDailyRate * days;
+
+  return {
+    baseTotal: flat,
+    dailyRate: params.flatDailyRate,
+    seasonal: false,
+    missingSeasonRates: Boolean(seasonal?.missing),
+  };
 }
 
 export async function suggestPublicBookingNumber(

@@ -1,27 +1,36 @@
-export type BookingStep = "suche" | "fahrzeug" | "daten";
+export type BookingStep =
+  | "kategorie"
+  | "zeitraum"
+  | "fahrzeug"
+  | "extras"
+  | "daten";
 
 const STEPS: Array<{ id: BookingStep; label: string }> = [
-  { id: "suche", label: "Suche" },
+  { id: "kategorie", label: "Kategorie" },
+  { id: "zeitraum", label: "Zeitraum" },
   { id: "fahrzeug", label: "Fahrzeug" },
+  { id: "extras", label: "Extras" },
   { id: "daten", label: "Ihre Daten" },
 ];
 
 const ORDER: Record<BookingStep, number> = {
-  suche: 0,
-  fahrzeug: 1,
-  daten: 2,
+  kategorie: 0,
+  zeitraum: 1,
+  fahrzeug: 2,
+  extras: 3,
+  daten: 4,
 };
 
 export function BookingStepper({ step }: { step: BookingStep }) {
   const current = ORDER[step];
 
   return (
-    <ol className="flex w-full max-w-md items-center justify-between gap-2">
+    <ol className="flex w-full max-w-2xl items-center justify-between gap-1 sm:gap-2">
       {STEPS.map((item, index) => {
         const done = index < current;
         const active = index === current;
         return (
-          <li key={item.id} className="flex min-w-0 flex-1 items-center gap-2">
+          <li key={item.id} className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2">
             <div className="flex min-w-0 flex-col items-center gap-1">
               <span
                 className={[
@@ -38,7 +47,7 @@ export function BookingStepper({ step }: { step: BookingStep }) {
               </span>
               <span
                 className={[
-                  "truncate text-[11px] font-medium",
+                  "truncate text-[10px] font-medium sm:text-[11px]",
                   active || done ? "text-carwo-ink" : "text-slate-400",
                 ].join(" ")}
               >

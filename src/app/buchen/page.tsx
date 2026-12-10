@@ -1,8 +1,6 @@
 import { BookingShell } from "@/components/booking/BookingShell";
-import { CategoryFilters } from "@/components/booking/CategoryFilters";
-import { CategoryResults } from "@/components/booking/CategoryResults";
+import { CategoryPicker } from "@/components/booking/CategoryPicker";
 import { ContactCard } from "@/components/booking/ContactCard";
-import { SearchBar } from "@/components/booking/SearchBar";
 import {
   getPublicRentalSettings,
   listCategoryOffers,
@@ -19,8 +17,10 @@ export default async function BuchenPage({
   const params = parseBookingSearchParams(raw, {
     startTime: settings.default_pickup_time,
     endTime: settings.default_return_time,
+    minRentalDays: settings.min_rental_days,
   });
 
+  // Kategorie zuerst: Verfügbarkeit ohne festen Zeitraum (alle Units zählen).
   const offers = await listCategoryOffers({
     start: params.start,
     end: params.end,
@@ -29,54 +29,29 @@ export default async function BuchenPage({
   });
 
   return (
-    <BookingShell step="suche" embed={params.embed}>
+    <BookingShell step="kategorie" embed={params.embed}>
       <div className="space-y-6">
         <div>
           <p className="text-sm font-medium text-slate-500">CarWo Vermietung</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-carwo-ink sm:text-3xl">
-            Camper finden
+            Kategorie wählen
           </h1>
+          <p className="mt-2 max-w-2xl text-sm text-slate-600">
+            Wähle zuerst die Mietklasse. Danach Zeitraum, Fahrzeug und optionale
+            Extras.
+          </p>
         </div>
 
-        <SearchBar
+        <CategoryPicker
+          offers={offers}
           stationName={settings.station_name}
-          start={params.start}
-          end={params.end}
-          startTime={params.startTime}
-          endTime={params.endTime}
           embed={params.embed}
-          families={params.families.join(",")}
-          groups={params.groups.join(",")}
         />
 
-        <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-          <CategoryFilters
-            start={params.start}
-            end={params.end}
-            startTime={params.startTime}
-            endTime={params.endTime}
-            selectedFamilies={params.families}
-            selectedGroups={params.groups}
-            embed={params.embed}
-          />
-          <div className="space-y-6">
-            <CategoryResults
-              offers={offers}
-              stationName={settings.station_name}
-              start={params.start}
-              end={params.end}
-              startTime={params.startTime}
-              endTime={params.endTime}
-              embed={params.embed}
-              families={params.families}
-              groups={params.groups}
-            />
-            <ContactCard
-              name={settings.contact_name}
-              email={settings.contact_email}
-            />
-          </div>
-        </div>
+        <ContactCard
+          name={settings.contact_name}
+          email={settings.contact_email}
+        />
       </div>
     </BookingShell>
   );

@@ -1,10 +1,13 @@
 "use server";
 
+import { evaluateRentalRules } from "@/lib/admin/rental-rules";
 import {
   findAvailableVehicleId,
   getCategoryDetail,
   getPublicRentalSettings,
   listActiveRentalExtras,
+  publicRulesFromSettings,
+  resolvePublicBasePrice,
   suggestPublicBookingNumber,
 } from "@/lib/booking/data";
 import { isIsoDate, isTimeHm } from "@/lib/booking/params";
@@ -27,6 +30,7 @@ export async function submitPublicBookingAction(
   const customerName = String(formData.get("customer_name") ?? "").trim();
   const customerEmail = String(formData.get("customer_email") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim().toUpperCase();
+  const vehiclePref = String(formData.get("vehicle") ?? "").trim();
   const startDate = String(formData.get("start") ?? "").trim();
   const endDate = String(formData.get("end") ?? "").trim();
   const startTime = String(formData.get("startTime") ?? "").trim();
@@ -59,10 +63,17 @@ export async function submitPublicBookingAction(
 
   if (!detail) return { error: "Mietklasse nicht gefunden." };
 
+  const rules = evaluateRentalRules({
+    startDate,
+    endDate,
+    rules: publicRulesFromSettings(settings),
+  });
+
   const vehicleId = await findAvailableVehicleId({
     category,
     start: startDate,
     end: endDate,
+    vehicleId: vehiclePref || null,
   });
   if (!vehicleId) {
     return {
@@ -74,10 +85,17 @@ export async function submitPublicBookingAction(
   const selectedExtras = extras.filter((extra) =>
     selectedExtraIds.includes(extra.id),
   );
+  const resolved = await resolvePublicBasePrice({
+    category,
+    start: startDate,
+    end: endDate,
+    flatDailyRate: detail.dailyRate,
+  });
   const price = computeBookingPrice({
     startDate,
     endDate,
-    dailyRate: detail.dailyRate,
+    dailyRate: resolved.dailyRate,
+    baseTotalOverride: resolved.baseTotal,
     extras: selectedExtras,
     selectedExtraIds,
   });
@@ -87,6 +105,9 @@ export async function submitPublicBookingAction(
   const noteParts = [
     `Öffentliche Anfrage · ${category}`,
     settings.payment_note,
+    rules.requiresInquiry
+      ? `Hinweis Mietregeln: ${rules.violations.map((v) => v.message).join(" ")}`
+      : null,
   ].filter(Boolean);
 
   try {

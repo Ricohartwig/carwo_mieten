@@ -6,6 +6,7 @@ import { useActionState } from "react";
 
 type CheckoutFormProps = {
   category: string;
+  vehicleId: string;
   start: string;
   end: string;
   startTime: string;
@@ -35,6 +36,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
   return (
     <form action={formAction} className="space-y-5">
       <input type="hidden" name="category" value={props.category} />
+      <input type="hidden" name="vehicle" value={props.vehicleId} />
       <input type="hidden" name="start" value={props.start} />
       <input type="hidden" name="end" value={props.end} />
       <input type="hidden" name="startTime" value={props.startTime} />
