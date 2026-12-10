@@ -385,7 +385,7 @@ values
   ('booking_lead_days', '0'),
   ('short_rental_contact_email', 'miet@carwo.de'),
   ('contact_name', 'CarWo Frank Pfeiffer'),
-  ('contact_email', 'office@carwo.de'),
+  ('contact_email', 'service@carwo.de'),
   ('payment_note', 'Online-Zahlung folgt später; Buchung zunächst als Anfrage.'),
   ('embed_allowed_origins', 'https://carwo.de,https://www.carwo.de')
 on conflict (key) do nothing;

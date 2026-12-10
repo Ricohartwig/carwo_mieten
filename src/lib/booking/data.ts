@@ -54,7 +54,7 @@ const DEFAULT_SETTINGS: PublicRentalSettings = {
   default_return_time: "11:00",
   deposit_eur: "",
   contact_name: "CarWo Frank Pfeiffer",
-  contact_email: "office@carwo.de",
+  contact_email: "service@carwo.de",
   payment_note: "Online-Zahlung folgt später; Buchung zunächst als Anfrage.",
   embed_allowed_origins: "https://carwo.de,https://www.carwo.de",
   min_rental_days: 5,

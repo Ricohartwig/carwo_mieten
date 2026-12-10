@@ -20,13 +20,49 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "0.10.0";
+export const CURRENT_APP_VERSION = "1.0.0";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
- * 0.9.0 = Go-Live #24–#32; 0.10.0 = Vermietung & Buchung #33–#42 (alles live).
+ * 0.9.0 = Go-Live #24–#32; 0.10.0 = Vermietung & Buchung #33–#42;
+ * 1.0.0 = Produkt-Release: Brand-Buchung, Ops-PDF, Flotte & Preise (#43–#48).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "1.0.0",
+    date: "2026-12-10",
+    title: "CarWo Mieten 1.0 – Buchung, Flotte & Ops live",
+    items: [
+      {
+        text: "Öffentlich /buchen im CarWo-Brand neu gestaltet (#44)",
+        status: "live",
+      },
+      {
+        text: "Datumsfelder im Buchungsflow wieder lesbar (#47)",
+        status: "live",
+      },
+      {
+        text: "Sticky Preisrechner, Live-Verfügbarkeitskalender, Mieter-Merge & PDF-Exporte (#46)",
+        status: "live",
+      },
+      {
+        text: "Admin: PDF-Druck für heutige Abfahrten (#45)",
+        status: "live",
+      },
+      {
+        text: "Flotte Mietklassen V1–C3 + Challenger-Bilder + Preise 2026 (#48)",
+        status: "live",
+      },
+      {
+        text: "Direktkontakt /buchen: service@carwo.de",
+        status: "live",
+      },
+      {
+        text: "Versionsverlauf Admin auf 1.0.0",
+        status: "live",
+      },
+    ],
+  },
   {
     version: "0.10.0",
     date: "2026-12-10",
