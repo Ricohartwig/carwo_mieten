@@ -22,6 +22,8 @@ create table if not exists public.handover_protocols (
   return_km_free_until integer,
   handover_fuel text,
   return_fuel text,
+  handover_blue text,
+  return_blue text,
   handover_gas_bottles integer,
   return_gas_bottles integer,
   handover_bike_rails integer,

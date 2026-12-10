@@ -76,6 +76,8 @@ export type RenterDashboardData = {
   extras: RenterBookingExtra[];
   depositEur: number | null;
   depositPaid: boolean;
+  /** true wenn Übergabe unterschrieben – Protokoll in Mein Camper sichtbar. */
+  hasHandoverProtocol: boolean;
 };
 
 const RENTER_BOOKING_COLUMNS =
@@ -317,6 +319,21 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     dismissed,
   );
 
+  let hasHandoverProtocol = false;
+  if (vehicleRevealed) {
+    const { data: protocolRow, error: protocolError } = await supabase
+      .from("handover_protocols")
+      .select("id, handover_signed_at")
+      .eq("booking_id", booking.id)
+      .maybeSingle();
+    if (protocolError) {
+      console.error("getRenterDashboardData protocol", protocolError.message);
+    }
+    hasHandoverProtocol = Boolean(
+      protocolRow && (protocolRow as { handover_signed_at?: string | null }).handover_signed_at,
+    );
+  }
+
   return {
     booking,
     vehicle,
@@ -347,6 +364,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     extras,
     depositEur,
     depositPaid: Boolean(booking.deposit_paid_at),
+    hasHandoverProtocol,
   };
 }
 

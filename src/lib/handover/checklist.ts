@@ -21,7 +21,7 @@ export const HANDOVER_CHECKLIST_SECTIONS: ChecklistSectionDef[] = [
   {
     id: "exterior",
     title: "Zustand der Fahrzeug-Außenflächen",
-    hint: "Bei Schäden bitte beschreiben und in der Skizze eintragen.",
+    hint: "Bei Schäden bitte unter Vorschäden / offene Schäden als Text eintragen.",
     items: [
       { key: "exterior.front", label: "Front" },
       { key: "exterior.left", label: "Seitenwand links" },
@@ -179,6 +179,9 @@ export const FUEL_PRESETS = [
   "90%",
   "voll",
 ] as const;
+
+/** Gleiche Stufen wie Dieselfüllmenge (AdBlue / Blue). */
+export const BLUE_PRESETS = FUEL_PRESETS;
 
 export const RETURN_ISSUE_TYPES = [
   { value: "beschaedigung", label: "Beschädigung" },

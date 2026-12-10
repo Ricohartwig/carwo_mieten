@@ -12,6 +12,7 @@ import { formatCm, formatDateRangeDe, formatKg, formatLiters, todayIsoDate } fro
 import {
   AlertTriangle,
   Caravan,
+  ClipboardList,
   Droplets,
   Fuel,
   Scale,
@@ -20,7 +21,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export function VehicleHome() {
-  const { vehicle, booking, referral, vehicleRevealed } = useRenterData();
+  const { vehicle, booking, referral, vehicleRevealed, hasHandoverProtocol } =
+    useRenterData();
   const [floorplanIndex, setFloorplanIndex] = useState<number | null>(null);
   const floorplans = vehicle.floorplan_urls ?? [];
   const equipment = vehicle.equipment_highlights ?? [];
@@ -134,6 +136,25 @@ export function VehicleHome() {
           </span>
         </span>
       </Link>
+
+      {hasHandoverProtocol ? (
+        <Link
+          href="/dashboard/vehicle/protocol"
+          className="flex min-h-14 items-center gap-3 rounded-2xl border border-carwo-border bg-white px-4 text-carwo-ink"
+        >
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-carwo-ink">
+            <ClipboardList className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">
+              Übergabeprotokoll
+            </span>
+            <span className="block text-xs text-slate-500">
+              Unterschriebenes Protokoll ansehen oder drucken
+            </span>
+          </span>
+        </Link>
+      ) : null}
 
       <div id="tank" className="scroll-mt-24">
         <FuelTireCard vehicle={vehicle} />

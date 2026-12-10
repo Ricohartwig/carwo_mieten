@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.1.1";
+export const CURRENT_APP_VERSION = "1.1.2";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -29,13 +29,40 @@ export const CURRENT_APP_VERSION = "1.1.1";
  */
 export const VERSION_HISTORY: VersionRelease[] = [
   {
+    version: "1.1.2",
+    date: "2026-12-10",
+    title: "Protokoll-Prüfer & Mitarbeiter-Accounts",
+    items: [
+      {
+        text: "Kopfdaten: Prüfer als Checkbox (Frank, Steffen, Andreas, Rico); Login für verwaltung/werkstatt/miet/werkstatt2@carwo.de",
+        status: "live",
+      },
+      {
+        text: "Kilometer frei bis vorausgefüllt: Startstand + 250 Freikilometer je Buchungstag",
+        status: "live",
+      },
+      {
+        text: "Blue-Füllstand analog Dieselfüllmenge (Presets + Freitext)",
+        status: "live",
+      },
+      {
+        text: "Protokoll ohne Schadensskizzen/Fotos: nur Text-Vorschäden plus offene Fahrzeugschäden",
+        status: "live",
+      },
+      {
+        text: "Protokoll kompakt auf eine A4-Seite; Mieter sieht es nach Abholung unter Mein Camper",
+        status: "live",
+      },
+    ],
+  },
+  {
     version: "1.1.1",
     date: "2026-12-10",
     title: "Admin schneller + klarere Mail-Fehler",
     items: [
       {
         text: "Admin schneller; Berlin-Zeitzone für Status/Buchungsdefaults; Protokoll-Race und öffentliche Overlap-Nachprüfung; Resend-Fehler klarer",
-        status: "offen",
+        status: "live",
       },
     ],
   },

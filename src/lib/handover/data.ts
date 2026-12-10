@@ -26,6 +26,8 @@ function mapProtocol(row: Record<string, unknown>): HandoverProtocol {
     return_km_free_until: (row.return_km_free_until as number | null) ?? null,
     handover_fuel: (row.handover_fuel as string | null) ?? null,
     return_fuel: (row.return_fuel as string | null) ?? null,
+    handover_blue: (row.handover_blue as string | null) ?? null,
+    return_blue: (row.return_blue as string | null) ?? null,
     handover_gas_bottles: (row.handover_gas_bottles as number | null) ?? null,
     return_gas_bottles: (row.return_gas_bottles as number | null) ?? null,
     handover_bike_rails: (row.handover_bike_rails as number | null) ?? null,
@@ -188,4 +190,37 @@ export async function getProtocolBundle(
   const protocol = mapProtocol(data as Record<string, unknown>);
   const markers = await loadMarkers(protocol.id);
   return { protocol, markers };
+}
+
+/** Nur lesen – kein Anlegen. */
+export async function getProtocolByBookingId(
+  bookingId: string,
+): Promise<HandoverProtocolBundle | null> {
+  await connection();
+  if (!bookingId) return null;
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("handover_protocols")
+    .select("*")
+    .eq("booking_id", bookingId)
+    .maybeSingle();
+  if (error || !data) {
+    if (error) console.error("getProtocolByBookingId", error.message);
+    return null;
+  }
+  const protocol = mapProtocol(data as Record<string, unknown>);
+  const markers = await loadMarkers(protocol.id);
+  return { protocol, markers };
+}
+
+/**
+ * Mieter-Sicht: Protokoll erst nach unterzeichneter Übergabe
+ * (Fahrzeug abgeholt).
+ */
+export async function getSignedProtocolForRenter(
+  bookingId: string,
+): Promise<HandoverProtocolBundle | null> {
+  const bundle = await getProtocolByBookingId(bookingId);
+  if (!bundle?.protocol.handover_signed_at) return null;
+  return bundle;
 }

@@ -1,6 +1,10 @@
 "use server";
 
 import {
+  adminAccountsConfigured,
+  findAdminAccountByEmail,
+} from "@/lib/auth/admin-accounts";
+import {
   ADMIN_SESSION_COOKIE,
   adminSessionCookieOptions,
   createAdminSessionToken,
@@ -23,27 +27,25 @@ export async function loginAdminAction(
 ): Promise<AdminLoginState> {
   const email = normalizeAdminEmail(String(formData.get("email") ?? ""));
   const password = String(formData.get("password") ?? "");
-  const expectedEmail = process.env.ADMIN_EMAIL
-    ? normalizeAdminEmail(process.env.ADMIN_EMAIL)
-    : "";
-  const expectedPassword = process.env.ADMIN_PASSWORD;
 
-  if (!expectedEmail || !expectedPassword || !process.env.SESSION_SECRET) {
+  if (!adminAccountsConfigured()) {
     return {
       error:
-        "Admin-Login ist nicht konfiguriert (ADMIN_EMAIL / ADMIN_PASSWORD / SESSION_SECRET fehlen).",
+        "Admin-Login ist nicht konfiguriert (ADMIN_USERS_JSON bzw. ADMIN_EMAIL / ADMIN_PASSWORD / SESSION_SECRET fehlen).",
     };
   }
 
-  const emailOk = Boolean(email) && timingSafeEqualString(email, expectedEmail);
+  const account = findAdminAccountByEmail(email);
   const passwordOk =
-    Boolean(password) && timingSafeEqualString(password, expectedPassword);
+    Boolean(account) &&
+    Boolean(password) &&
+    timingSafeEqualString(password, account!.password);
 
-  if (!emailOk || !passwordOk) {
+  if (!account || !passwordOk) {
     return { error: "E-Mail oder Passwort ungültig. Bitte erneut versuchen." };
   }
 
-  const token = await createAdminSessionToken(email);
+  const token = await createAdminSessionToken(account.email);
   const cookieStore = await cookies();
   cookieStore.set(ADMIN_SESSION_COOKIE, token, adminSessionCookieOptions());
   redirect("/admin");

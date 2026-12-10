@@ -8,10 +8,10 @@ import {
   updateDepositStatusAction,
 } from "@/app/admin/(panel)/protocols/actions";
 import { SignaturePad } from "@/components/admin/protocol/SignaturePad";
-import { VehicleSketch } from "@/components/admin/protocol/VehicleSketch";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
+  BLUE_PRESETS,
   FUEL_PRESETS,
   HANDOVER_CHECKLIST_SECTIONS,
   RETURN_ISSUE_TYPES,
@@ -20,16 +20,30 @@ import {
   type ChecklistPhase,
   type ChecklistState,
 } from "@/lib/handover/checklist";
-import { compressImageFile, dataUrlToFile } from "@/lib/handover/image";
+import {
+  inspectorNameForEmail,
+  isProtocolInspectorName,
+  PROTOCOL_INSPECTORS,
+} from "@/lib/handover/inspectors";
+import { dataUrlToFile } from "@/lib/handover/image";
 import { extraKm, formatIban } from "@/lib/handover/iban";
+import {
+  computeKmFreeUntil,
+  FREE_KM_PER_BOOKING_DAY,
+  parseOdometerInput,
+} from "@/lib/handover/km";
+import type { OpenVehicleDamage } from "@/lib/handover/open-damages";
 import { countNights, formatDateDe, formatDateRangeDe } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import type { BookingWithVehicle } from "@/lib/admin/data";
+import {
+  DAMAGE_REPORT_KINDS,
+  DAMAGE_REPORT_STATUSES,
+} from "@/types/database";
 import type {
   HandoverIssueType,
   HandoverMarker,
   HandoverProtocol,
-  HandoverSketchView,
 } from "@/types/handover";
 import { ChevronDown, Printer } from "lucide-react";
 import Link from "next/link";
@@ -40,7 +54,47 @@ type Props = {
   booking: BookingWithVehicle;
   protocol: HandoverProtocol;
   markers: HandoverMarker[];
+  openDamages?: OpenVehicleDamage[];
+  actorEmail?: string;
 };
+
+function initialInspector(
+  stored: string | null | undefined,
+  actorEmail?: string,
+): string {
+  const value = (stored ?? "").trim();
+  if (value) return value;
+  return inspectorNameForEmail(actorEmail) ?? "";
+}
+
+function initialKmFreeUntil(params: {
+  phase: ChecklistPhase;
+  protocol: HandoverProtocol;
+  bookingDays: number;
+  odometerValue: string;
+}): string {
+  const stored =
+    params.phase === "handover"
+      ? params.protocol.handover_km_free_until
+      : params.protocol.return_km_free_until;
+  if (stored != null) return String(stored);
+
+  // Rücknahme: Limit von der Übergabe übernehmen
+  if (
+    params.phase === "return" &&
+    params.protocol.handover_km_free_until != null
+  ) {
+    return String(params.protocol.handover_km_free_until);
+  }
+
+  const startOdo =
+    parseOdometerInput(params.odometerValue) ??
+    (params.phase === "return"
+      ? params.protocol.handover_odometer
+      : null);
+  if (startOdo == null) return "";
+  return String(computeKmFreeUntil(startOdo, params.bookingDays));
+}
 
 function OkDefToggle({
   value,
@@ -75,7 +129,23 @@ function OkDefToggle({
   );
 }
 
-export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
+function damageKindLabel(kind: string): string {
+  return DAMAGE_REPORT_KINDS.find((row) => row.value === kind)?.label ?? kind;
+}
+
+function damageStatusLabel(status: string): string {
+  return (
+    DAMAGE_REPORT_STATUSES.find((row) => row.value === status)?.label ?? status
+  );
+}
+
+export function ProtocolWorkbench({
+  booking,
+  protocol,
+  markers,
+  openDamages = [],
+  actorEmail,
+}: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [flash, setFlash] = useState<string | null>(null);
@@ -91,11 +161,15 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
     HANDOVER_CHECKLIST_SECTIONS[0]?.id ?? "exterior",
   );
   const [checklist, setChecklist] = useState<ChecklistState>(protocol.checklist);
-  const [inspector, setInspector] = useState(
-    phase === "handover"
-      ? protocol.handover_inspector ?? ""
-      : protocol.return_inspector ?? "",
+  const [inspector, setInspector] = useState(() =>
+    initialInspector(
+      phase === "handover"
+        ? protocol.handover_inspector
+        : protocol.return_inspector,
+      actorEmail,
+    ),
   );
+  const bookingDays = countNights(booking.start_date, booking.end_date);
   const [odometer, setOdometer] = useState(
     String(
       (phase === "handover"
@@ -103,15 +177,23 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
         : protocol.return_odometer) ?? "",
     ),
   );
-  const [kmFreeUntil, setKmFreeUntil] = useState(
-    String(
-      (phase === "handover"
-        ? protocol.handover_km_free_until
-        : protocol.return_km_free_until) ?? "",
-    ),
+  const [kmFreeUntil, setKmFreeUntil] = useState(() =>
+    initialKmFreeUntil({
+      phase,
+      protocol,
+      bookingDays,
+      odometerValue: String(
+        (phase === "handover"
+          ? protocol.handover_odometer
+          : protocol.return_odometer) ?? "",
+      ),
+    }),
   );
   const [fuel, setFuel] = useState(
     (phase === "handover" ? protocol.handover_fuel : protocol.return_fuel) ?? "",
+  );
+  const [blue, setBlue] = useState(
+    (phase === "handover" ? protocol.handover_blue : protocol.return_blue) ?? "",
   );
   const [gasBottles, setGasBottles] = useState(
     String(
@@ -150,17 +232,12 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
       : "",
   );
   const [signature, setSignature] = useState<string | null>(null);
-  const [draftMarker, setDraftMarker] = useState<{
-    view: HandoverSketchView;
-    xPct: number;
-    yPct: number;
-  } | null>(null);
   const [markerNote, setMarkerNote] = useState("");
   const [markerType, setMarkerType] = useState<HandoverIssueType>("beschaedigung");
-  const [markerFiles, setMarkerFiles] = useState<FileList | null>(null);
 
   const vehicle = booking.vehicles;
-  const nights = countNights(booking.start_date, booking.end_date);
+  const nights = bookingDays;
+  const freeKmAllowance = FREE_KM_PER_BOOKING_DAY * Math.max(1, nights);
   const phaseMarkers = useMemo(
     () => markers.filter((m) => m.phase === phase),
     [markers, phase],
@@ -177,26 +254,33 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
   function switchPhase(next: ChecklistPhase) {
     setPhase(next);
     setInspector(
-      next === "handover"
-        ? protocol.handover_inspector ?? ""
-        : protocol.return_inspector ?? "",
-    );
-    setOdometer(
-      String(
-        (next === "handover"
-          ? protocol.handover_odometer
-          : protocol.return_odometer) ?? "",
+      initialInspector(
+        next === "handover"
+          ? protocol.handover_inspector
+          : protocol.return_inspector,
+        actorEmail,
       ),
     );
+    const nextOdo = String(
+      (next === "handover"
+        ? protocol.handover_odometer
+        : protocol.return_odometer) ?? "",
+    );
+    setOdometer(nextOdo);
     setKmFreeUntil(
-      String(
-        (next === "handover"
-          ? protocol.handover_km_free_until
-          : protocol.return_km_free_until) ?? "",
-      ),
+      initialKmFreeUntil({
+        phase: next,
+        protocol,
+        bookingDays,
+        odometerValue: nextOdo,
+      }),
     );
     setFuel(
       (next === "handover" ? protocol.handover_fuel : protocol.return_fuel) ??
+        "",
+    );
+    setBlue(
+      (next === "handover" ? protocol.handover_blue : protocol.return_blue) ??
         "",
     );
     setGasBottles(
@@ -221,7 +305,7 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
       ),
     );
     setSignature(null);
-    setDraftMarker(null);
+    setMarkerNote("");
     setError(null);
   }
 
@@ -237,6 +321,7 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
     fd.set("odometer", odometer);
     fd.set("km_free_until", kmFreeUntil);
     fd.set("fuel", fuel);
+    fd.set("blue", blue);
     fd.set("gas_bottles", gasBottles);
     fd.set("bike_rails", bikeRails);
     fd.set("chairs", chairs);
@@ -286,32 +371,25 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
   }
 
   function saveMarker() {
-    if (!draftMarker) return;
+    const note = markerNote.trim();
+    if (!note) {
+      setError("Bitte den Schaden kurz beschreiben.");
+      return;
+    }
     setError(null);
     const fd = new FormData();
     fd.set("protocol_id", protocol.id);
     fd.set("booking_id", booking.id);
     fd.set("vehicle_id", booking.vehicle_id ?? protocol.vehicle_id);
     fd.set("phase", phase);
-    fd.set("sketch_view", draftMarker.view);
-    fd.set("x_pct", String(draftMarker.xPct));
-    fd.set("y_pct", String(draftMarker.yPct));
-    fd.set("note", markerNote);
+    fd.set("note", note);
     if (phase === "return") fd.set("issue_type", markerType);
     startTransition(async () => {
-      if (markerFiles) {
-        for (const file of Array.from(markerFiles)) {
-          const compressed = await compressImageFile(file);
-          fd.append("photos", compressed);
-        }
-      }
       const result = await addMarkerAction(fd);
       if (result.error) setError(result.error);
       else {
-        setFlash(result.success ?? "Marker gespeichert.");
-        setDraftMarker(null);
+        setFlash(result.success ?? "Schaden eingetragen.");
         setMarkerNote("");
-        setMarkerFiles(null);
         router.refresh();
       }
     });
@@ -428,16 +506,43 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
 
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="text-sm font-semibold text-slate-900">Kopfdaten</h2>
-        <label className="block text-sm">
-          <span className="font-medium text-slate-800">Prüfer</span>
-          <input
-            value={inspector}
-            disabled={readonlyLocked || pending}
-            onChange={(e) => setInspector(e.target.value)}
-            className="mt-1 min-h-12 w-full rounded-xl border border-slate-200 px-3"
-            placeholder="Name / Kürzel"
-          />
-        </label>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-slate-800">Prüfer</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {PROTOCOL_INSPECTORS.map((row) => {
+              const checked = inspector === row.name;
+              return (
+                <label
+                  key={row.name}
+                  className={cn(
+                    "flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-medium",
+                    checked
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-800",
+                    (readonlyLocked || pending) && "cursor-not-allowed opacity-60",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-amber-500"
+                    checked={checked}
+                    disabled={readonlyLocked || pending}
+                    onChange={() =>
+                      setInspector(checked ? "" : row.name)
+                    }
+                  />
+                  {row.name}
+                </label>
+              );
+            })}
+          </div>
+          {inspector && !isProtocolInspectorName(inspector) ? (
+            <p className="text-xs text-amber-800">
+              Gespeicherter Prüfer „{inspector}“ – bitte einen der Namen
+              wählen.
+            </p>
+          ) : null}
+        </fieldset>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Kilometerstand</span>
@@ -446,7 +551,36 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
               inputMode="numeric"
               value={odometer}
               disabled={readonlyLocked || pending}
-              onChange={(e) => setOdometer(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setOdometer(next);
+                if (readonlyLocked) return;
+                // Übergabe: Limit aus Stand + 250 km × Buchungstage
+                if (phase === "handover") {
+                  const parsed = parseOdometerInput(next);
+                  if (parsed != null) {
+                    setKmFreeUntil(
+                      String(computeKmFreeUntil(parsed, bookingDays)),
+                    );
+                  }
+                  return;
+                }
+                // Rücknahme: wenn noch leer, Limit von Übergabe/Start ableiten
+                if (!kmFreeUntil.trim()) {
+                  if (protocol.handover_km_free_until != null) {
+                    setKmFreeUntil(String(protocol.handover_km_free_until));
+                  } else {
+                    const start =
+                      protocol.handover_odometer ??
+                      parseOdometerInput(next);
+                    if (start != null) {
+                      setKmFreeUntil(
+                        String(computeKmFreeUntil(start, bookingDays)),
+                      );
+                    }
+                  }
+                }
+              }}
               className="mt-1 min-h-12 w-full rounded-xl border border-slate-200 px-3"
             />
           </label>
@@ -460,6 +594,13 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
               onChange={(e) => setKmFreeUntil(e.target.value)}
               className="mt-1 min-h-12 w-full rounded-xl border border-slate-200 px-3"
             />
+            <span className="mt-1 block text-xs text-slate-500">
+              {FREE_KM_PER_BOOKING_DAY} km × {Math.max(1, nights)} Buchungstage
+              = {freeKmAllowance} Freikilometer
+              {phase === "handover"
+                ? " (Stand + Kontingent)"
+                : " (meist von der Übergabe)"}
+            </span>
           </label>
         </div>
         {phase === "return" && mehrKm != null ? (
@@ -491,6 +632,34 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
             value={fuel}
             disabled={readonlyLocked || pending}
             onChange={(e) => setFuel(e.target.value)}
+            placeholder="oder % frei eingeben"
+            className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-sm"
+          />
+        </div>
+        <div>
+          <p className="text-sm font-medium text-slate-800">Blue-Füllstand</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {BLUE_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                disabled={readonlyLocked || pending}
+                onClick={() => setBlue(preset)}
+                className={cn(
+                  "min-h-11 rounded-xl border px-3 text-sm font-semibold",
+                  blue === preset
+                    ? "border-sky-600 bg-sky-500 text-white"
+                    : "border-slate-200 bg-white text-slate-700",
+                )}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+          <input
+            value={blue}
+            disabled={readonlyLocked || pending}
+            onChange={(e) => setBlue(e.target.value)}
             placeholder="oder % frei eingeben"
             className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 px-3 text-sm"
           />
@@ -607,29 +776,52 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="text-sm font-semibold text-slate-900">
           {phase === "handover"
-            ? "Schäden vor Miet-Übergabe"
+            ? "Vorschäden / offene Schäden"
             : "Rücknahme: Schäden / Mängel"}
         </h2>
         <p className="text-xs text-slate-500">
-          Blau = Vorschaden (schreibgeschützt). Rot = neu in dieser Phase.
+          Nur Text – keine Skizzen oder Fotos. Offene Schäden am Fahrzeug
+          werden mit angezeigt.
         </p>
-        <VehicleSketch
-          view="front_left"
-          markers={phaseMarkers}
-          interactive={!readonlyLocked}
-          onPlace={(view, xPct, yPct) => setDraftMarker({ view, xPct, yPct })}
-        />
-        <VehicleSketch
-          view="rear_right"
-          markers={phaseMarkers}
-          interactive={!readonlyLocked}
-          onPlace={(view, xPct, yPct) => setDraftMarker({ view, xPct, yPct })}
-        />
 
-        {draftMarker ? (
-          <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
-            <p className="text-sm font-semibold text-amber-950">
-              Neuer Marker · {draftMarker.view}
+        {openDamages.length > 0 ? (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Offen am Fahrzeug
+            </p>
+            <ul className="space-y-2">
+              {openDamages.map((damage) => (
+                <li
+                  key={damage.id}
+                  className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm"
+                >
+                  <p className="font-semibold text-slate-900">
+                    {damageKindLabel(damage.kind)} ·{" "}
+                    {damageStatusLabel(damage.status)}
+                  </p>
+                  <p className="text-slate-700">{damage.note || "–"}</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {formatDateDe(damage.created_at)}
+                    {damage.booking_id === booking.id
+                      ? " · diese Buchung"
+                      : null}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500">
+            Keine offenen Schäden am Fahrzeug.
+          </p>
+        )}
+
+        {!readonlyLocked ? (
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <p className="text-sm font-semibold text-slate-900">
+              {phase === "handover"
+                ? "Vorschaden eintragen"
+                : "Schaden / Mangel eintragen"}
             </p>
             {phase === "return" ? (
               <select
@@ -650,60 +842,37 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
               value={markerNote}
               onChange={(e) => setMarkerNote(e.target.value)}
               rows={3}
-              placeholder="Beschreibung"
+              placeholder="z. B. Kratzer Stoßstange hinten links, Delle Tür Beifahrer…"
               className="min-h-24 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
             />
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              multiple
-              onChange={(e) => setMarkerFiles(e.target.files)}
-              className="block w-full text-sm"
-            />
-            <div className="flex gap-2">
-              <Button type="button" disabled={pending} onClick={saveMarker}>
-                Marker speichern
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setDraftMarker(null)}
-              >
-                Abbrechen
-              </Button>
-            </div>
+            <Button type="button" disabled={pending} onClick={saveMarker}>
+              Eintragen
+            </Button>
           </div>
         ) : null}
 
-        <ul className="space-y-2">
-          {phaseMarkers.map((marker) => (
-            <li
-              key={marker.id}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-            >
-              <p className="font-semibold text-slate-900">
-                #{marker.marker_no}
-                {marker.is_readonly ? " · Vorschaden" : ""}
-                {marker.issue_type ? ` · ${marker.issue_type}` : ""}
-              </p>
-              <p className="text-slate-700">{marker.note || "–"}</p>
-              {marker.photos.length > 0 ? (
-                <div className="mt-2 flex gap-2 overflow-x-auto">
-                  {marker.photos.map((photo) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={photo.id}
-                      src={photo.photo_url}
-                      alt=""
-                      className="h-16 w-16 rounded-lg object-cover"
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        {phaseMarkers.length > 0 ? (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              In diesem Protokoll
+            </p>
+            <ul className="space-y-2">
+              {phaseMarkers.map((marker) => (
+                <li
+                  key={marker.id}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                >
+                  <p className="font-semibold text-slate-900">
+                    #{marker.marker_no}
+                    {marker.is_readonly ? " · übernommen" : " · neu"}
+                    {marker.issue_type ? ` · ${marker.issue_type}` : ""}
+                  </p>
+                  <p className="text-slate-700">{marker.note || "–"}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       {phase === "handover" ? (
