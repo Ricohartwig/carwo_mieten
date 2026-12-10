@@ -126,8 +126,14 @@ export function ServiceTab({
   initialTab,
   review,
 }: Props) {
-  const { vehicle, booking, inquiries, damageReports, vehicleRevealed } =
-    useRenterData();
+  const {
+    vehicle,
+    booking,
+    inquiries,
+    damageReports,
+    vehicleRevealed,
+    canReportTripDamage,
+  } = useRenterData();
   const [area, setArea] = useState<AreaId>(() => resolveArea(initialTab));
   const [hilfeSegment, setHilfeSegment] = useState<HilfeSegmentId>(() =>
     resolveHilfeSegment(initialTab),
@@ -251,18 +257,22 @@ export function ServiceTab({
                 Schaden &amp; Werkstatt
               </h2>
               <p className="mt-0.5 text-sm text-slate-600">
-                {vehicleRevealed
-                  ? "Vorschaden bei Abfahrt oder Schaden unterwegs – mit Foto starten."
-                  : "Schadenmeldung und Werkstatt-Chat öffnen am Abholtag mit dem freigeschalteten Fahrzeug."}
+                {canReportTripDamage
+                  ? "Nur unterwegs melden – mit Foto und Chat an CarWo."
+                  : "Vorschaeden bei Abfahrt dokumentiert CarWo mit den Übergabedokumenten. In der App erst unterwegs."}
               </p>
             </div>
           </div>
-          {vehicleRevealed ? (
-            <DamageReportPanel reports={damageReports} />
+          {canReportTripDamage || damageReports.length > 0 ? (
+            <DamageReportPanel
+              reports={damageReports}
+              canCreate={canReportTripDamage}
+            />
           ) : (
             <p className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-              Noch kein konkretes Fahrzeug zugewiesen in der App – melde Schäden
-              bitte erst ab Abholung bzw. rufe CarWo an.
+              {vehicleRevealed
+                ? "Die Reise ist beendet – neue Schadenmeldungen laufen über die Rücknahme bei CarWo."
+                : "Vor der Abfahrt keine Schadenmeldung in der App. Bei Abholung prüft CarWo das Fahrzeug mit euch."}
             </p>
           )}
         </section>

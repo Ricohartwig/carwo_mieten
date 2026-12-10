@@ -13,6 +13,7 @@ import {
 import { paymentSettingsFromMap } from "@/lib/admin/booking-payments";
 import { rentalDayCount } from "@/lib/booking/pricing";
 import {
+  canRenterReportTripDamage,
   isVehicleRevealedToRenter,
   toCategoryFacingVehicle,
 } from "@/lib/renter/vehicle-reveal";
@@ -63,6 +64,8 @@ export type RenterDashboardData = {
   vehicle: Vehicle;
   /** true ab Abholtag (Europe/Berlin): konkretes Fahrzeug freigeschaltet. */
   vehicleRevealed: boolean;
+  /** Schadenmeldung nur unterwegs (nicht vor Abfahrt / nach Rücknahme). */
+  canReportTripDamage: boolean;
   status: BookingStatus;
   videos: RenterVideo[];
   inquiries: Inquiry[];
@@ -140,6 +143,10 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
 
   const assignedVehicle = vehicleRow as Vehicle;
   const vehicleRevealed = isVehicleRevealedToRenter(booking.start_date);
+  const canReportTripDamage = canRenterReportTripDamage({
+    startDate: booking.start_date,
+    returnedAt: booking.returned_at,
+  });
   const vehicle = vehicleRevealed
     ? assignedVehicle
     : toCategoryFacingVehicle(assignedVehicle);
@@ -314,6 +321,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     booking,
     vehicle,
     vehicleRevealed,
+    canReportTripDamage,
     status: getBookingStatus(
       booking.start_date,
       booking.end_date,

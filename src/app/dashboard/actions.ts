@@ -1,6 +1,7 @@
 "use server";
 
 import { requireRenterSession } from "@/lib/auth/require-renter";
+import { canRenterReportTripDamage } from "@/lib/renter/vehicle-reveal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   CALLBACK_PREFERRED_TIMES,
@@ -54,7 +55,7 @@ async function loadBookingForSession(bookingId: string) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("bookings")
-    .select("id, vehicle_id, end_date")
+    .select("id, vehicle_id, start_date, end_date, returned_at")
     .eq("id", bookingId)
     .maybeSingle();
 
@@ -62,7 +63,13 @@ async function loadBookingForSession(bookingId: string) {
     console.error("loadBookingForSession", error.message);
     return null;
   }
-  return data as { id: string; vehicle_id: string; end_date: string } | null;
+  return data as {
+    id: string;
+    vehicle_id: string;
+    start_date: string;
+    end_date: string;
+    returned_at: string | null;
+  } | null;
 }
 
 async function hasExistingInquiry(
@@ -257,9 +264,22 @@ export async function submitDamageReportAction(
     return { error: "Buchung nicht gefunden. Bitte erneut anmelden." };
   }
 
+  if (
+    !canRenterReportTripDamage({
+      startDate: booking.start_date,
+      returnedAt: booking.returned_at,
+    })
+  ) {
+    return {
+      error:
+        "Schäden vor Abfahrt dokumentiert CarWo bei der Übergabe. In der App nur unterwegs melden.",
+    };
+  }
+
   const kindRaw = String(formData.get("kind") ?? "").trim();
-  if (kindRaw !== "vorschaden" && kindRaw !== "unterwegs") {
-    return { error: "Bitte Art der Meldung wählen." };
+  // Nur Unterwegs-Schäden – Vorschäden gehören in die Übergabeprotokolle.
+  if (kindRaw !== "unterwegs") {
+    return { error: "In der App kannst du nur Schäden unterwegs melden." };
   }
   const note = String(formData.get("note") ?? "").trim();
   if (note.length < 3) {
@@ -281,7 +301,7 @@ export async function submitDamageReportAction(
     .insert({
       booking_id: booking.id,
       vehicle_id: booking.vehicle_id,
-      kind: kindRaw,
+      kind: "unterwegs",
       note,
       photo_url: uploaded.url,
       status: "neu",
