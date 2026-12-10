@@ -159,7 +159,14 @@ export default function AdminDashboardPage() {
           Buchungen
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Cockpit: offene Schäden, heutige Abfahrten und Rückgaben.
+          Kennzahlen und Schnellzugriff. Für den Vor-Ort-Betrieb:{" "}
+          <Link
+            href="/admin/heute"
+            className="font-semibold text-slate-900 underline-offset-2 hover:underline"
+          >
+            Heute-Cockpit
+          </Link>
+          .
         </p>
       </div>
 

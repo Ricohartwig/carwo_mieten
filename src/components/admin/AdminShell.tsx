@@ -18,6 +18,7 @@ import {
   MessageSquare,
   Settings2,
   Star,
+  Sun,
   UserRound,
   Video,
   X,
@@ -46,6 +47,12 @@ const NAV_GROUPS: NavGroup[] = [
     id: "betrieb",
     label: "Betrieb",
     items: [
+      {
+        href: "/admin/heute",
+        label: "Heute",
+        icon: Sun,
+        exact: true,
+      },
       {
         href: "/admin",
         label: "Buchungen",
