@@ -2,7 +2,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   berlinTodayIsoDate,
   getBookingStatus,
-  todayIsoDate,
   type BookingStatus,
 } from "@/lib/utils/format";
 import type {
@@ -139,15 +138,16 @@ export async function getVideo(id: string): Promise<VideoWithVehicles | null> {
   return (data as VideoWithVehicles | null) ?? null;
 }
 
+const BOOKING_LIST_SELECT =
+  "id, booking_number, customer_id, customer_name, customer_email, customer_phone, vehicle_id, start_date, end_date, start_time, end_time, access_code, admin_notes, rental_price, source, booking_status, signed_at, down_payment_paid_at, balance_paid_at, deposit_paid_at, returned_at, created_at, vehicles(id, name, internal_number, license_plate, category)";
+
 export async function listBookings(): Promise<BookingListItem[]> {
   const supabase = await requireAdmin();
   if (!supabase) return [];
 
   const { data, error } = await supabase
     .from("bookings")
-    .select(
-      "*, vehicles(id, name, internal_number, license_plate, category, length_cm, width_cm, height_cm, sleeping_places, main_image_url)",
-    )
+    .select(BOOKING_LIST_SELECT)
     .order("start_date", { ascending: false })
     .order("booking_number", { ascending: false });
 
@@ -156,8 +156,8 @@ export async function listBookings(): Promise<BookingListItem[]> {
     return [];
   }
 
-  const today = todayIsoDate();
-  return ((data ?? []) as BookingWithVehicle[]).map((booking) => ({
+  const today = berlinTodayIsoDate();
+  return ((data ?? []) as unknown as BookingWithVehicle[]).map((booking) => ({
     ...booking,
     status: getBookingStatus(
       booking.start_date,
@@ -516,10 +516,11 @@ export async function listDamageReports(): Promise<DamageReportWithRelations[]> 
   const supabase = await requireAdmin();
   if (!supabase) return [];
 
+  // Kein select(*) auf Messages: nur Felder für Liste/Chat-Anzeige
   const { data, error } = await supabase
     .from("damage_reports")
     .select(
-      "*, bookings(id, booking_number, customer_name, start_date, end_date), vehicles(id, name, license_plate), damage_report_messages(*)",
+      "id, booking_id, vehicle_id, kind, note, photo_url, status, created_at, closed_at, closed_by_email, closed_summary, invoice_confirmed_at, invoice_confirmed_by_email, bookings(id, booking_number, customer_name, start_date, end_date), vehicles(id, name, license_plate), damage_report_messages(id, damage_report_id, author_role, body, photo_url, created_at)",
     )
     .order("created_at", { ascending: false });
 
@@ -529,7 +530,7 @@ export async function listDamageReports(): Promise<DamageReportWithRelations[]> 
   }
 
   return mapDamageReportRows(
-    (data ?? []) as Array<
+    (data ?? []) as unknown as Array<
       DamageReport & {
         bookings: DamageReportWithRelations["bookings"];
         vehicles: DamageReportWithRelations["vehicles"];

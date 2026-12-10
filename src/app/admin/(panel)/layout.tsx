@@ -3,10 +3,11 @@ import {
   countNewInquiries,
   countNewInternalFeedback,
 } from "@/lib/admin/data";
+import { Suspense } from "react";
 
 export const instant = false;
 
-export default async function AdminPanelLayout({
+async function AdminShellWithBadges({
   children,
 }: {
   children: React.ReactNode;
@@ -22,5 +23,23 @@ export default async function AdminPanelLayout({
     >
       {children}
     </AdminShell>
+  );
+}
+
+export default function AdminPanelLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <AdminShell newInquiryCount={0} newFeedbackCount={0}>
+          {children}
+        </AdminShell>
+      }
+    >
+      <AdminShellWithBadges>{children}</AdminShellWithBadges>
+    </Suspense>
   );
 }

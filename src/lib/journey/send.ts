@@ -161,6 +161,11 @@ export async function sendImpulseEmail(options: {
     if (!response.ok) {
       const text = await response.text().catch(() => "");
       console.error("sendImpulseEmail", response.status, text);
+      if (response.status === 403 && text.includes("verify a domain")) {
+        console.error(
+          "sendImpulseEmail: Resend-Domain nicht verifiziert – RESEND_FROM_EMAIL muss eine verifizierte Domain nutzen.",
+        );
+      }
       return false;
     }
     return true;
