@@ -3,6 +3,7 @@
 import { buildBookingQuery } from "@/lib/booking/params";
 import { formatEuroExact } from "@/lib/booking/pricing";
 import type { Vehicle } from "@/types/database";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -67,12 +68,12 @@ export function VehiclePicker({
 
   if (vehicles.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
-        <p className="text-sm font-medium text-slate-700">
+      <div className="border border-dashed border-white/20 bg-white/5 px-5 py-10 text-center">
+        <p className="text-sm font-medium text-slate-100">
           In diesem Zeitraum ist kein Fahrzeug frei.
         </p>
-        <p className="mt-1 text-sm text-slate-500">
-          Zeitraum anpassen oder andere Kategorie wählen.
+        <p className="mt-1 text-sm text-slate-400">
+          Zeitraum anpassen oder andere Klasse wählen.
         </p>
       </div>
     );
@@ -80,14 +81,14 @@ export function VehiclePicker({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm shadow-slate-900/5">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-          Mietpreis {seasonal ? "(Saison)" : ""}
+      <div className="border-b border-white/10 pb-4">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
+          Mietpreis {seasonal ? "· Saison" : ""}
         </p>
-        <p className="mt-1 text-2xl font-semibold tabular-nums text-carwo-ink">
+        <p className="mt-1 text-3xl font-semibold tabular-nums text-white">
           {baseTotal == null ? "auf Anfrage" : formatEuroExact(baseTotal)}
         </p>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-400">
           {days > 0
             ? dailyRate == null
               ? `${days} Tage`
@@ -105,50 +106,52 @@ export function VehiclePicker({
                 type="button"
                 onClick={() => setSelected(vehicle.id)}
                 className={[
-                  "flex w-full gap-4 rounded-2xl border p-3 text-left transition",
+                  "flex w-full gap-4 overflow-hidden border p-0 text-left transition",
                   active
-                    ? "border-carwo-ink bg-white ring-2 ring-carwo-yellow/50"
-                    : "border-slate-200/80 bg-white hover:border-slate-300",
+                    ? "border-carwo-yellow/80 bg-white/10"
+                    : "border-white/10 bg-white/[0.03] hover:border-white/25",
                 ].join(" ")}
               >
-                <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                <div className="relative h-24 w-32 shrink-0 bg-slate-800 sm:h-28 sm:w-40">
                   {vehicle.main_image_url ? (
                     <Image
                       src={vehicle.main_image_url}
                       alt={vehicle.name}
                       fill
                       className="object-cover"
-                      sizes="112px"
+                      sizes="160px"
                       unoptimized
                     />
                   ) : null}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-carwo-ink">{vehicle.name}</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {[
-                      vehicle.sleeping_places != null
-                        ? `${vehicle.sleeping_places} Schlafplätze`
-                        : null,
-                      vehicle.seats_with_belt != null
-                        ? `${vehicle.seats_with_belt} Sitzplätze`
-                        : null,
-                      vehicle.transmission,
-                      vehicle.fuel_type,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
+                <div className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-white">{vehicle.name}</p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {[
+                        vehicle.sleeping_places != null
+                          ? `${vehicle.sleeping_places} Schlafplätze`
+                          : null,
+                        vehicle.seats_with_belt != null
+                          ? `${vehicle.seats_with_belt} Sitzplätze`
+                          : null,
+                        vehicle.transmission,
+                        vehicle.fuel_type,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  <span
+                    className={[
+                      "h-4 w-4 shrink-0 rounded-full border-2",
+                      active
+                        ? "border-carwo-yellow bg-carwo-yellow"
+                        : "border-slate-500",
+                    ].join(" ")}
+                    aria-hidden
+                  />
                 </div>
-                <span
-                  className={[
-                    "mt-1 h-4 w-4 shrink-0 rounded-full border-2",
-                    active
-                      ? "border-carwo-ink bg-carwo-yellow"
-                      : "border-slate-300",
-                  ].join(" ")}
-                  aria-hidden
-                />
               </button>
             </li>
           );
@@ -159,9 +162,10 @@ export function VehiclePicker({
         type="button"
         disabled={!selected || pending}
         onClick={continueExtras}
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-carwo-ink px-5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 bg-carwo-yellow px-5 text-base font-semibold text-carwo-ink transition hover:brightness-105 disabled:opacity-60"
       >
-        {pending ? "Weiter…" : "Extras wählen »"}
+        {pending ? "Weiter…" : "Extras wählen"}
+        <ArrowRight className="h-4 w-4" />
       </button>
     </div>
   );

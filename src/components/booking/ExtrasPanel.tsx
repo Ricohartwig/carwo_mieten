@@ -7,6 +7,7 @@ import {
   rentalDayCount,
 } from "@/lib/booking/pricing";
 import type { RentalExtra } from "@/types/database";
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
@@ -87,21 +88,24 @@ export function ExtrasPanel({
   }
 
   return (
-    <div className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-900/5">
+    <div className="carwo-rise space-y-6">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-carwo-ink">
-          Zusatzleistungen
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Optional – Preise werden mit der Anfrage gespeichert.
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
+          Optional
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          Noch was mitnehmen?
+        </h1>
+        <p className="mt-2 text-sm text-slate-300">
+          Zusatzleistungen für deine Tour – jederzeit auch später nachbuchbar.
         </p>
       </div>
 
-      <div className="rounded-xl bg-slate-50 px-4 py-3">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+      <div className="border-b border-white/10 pb-4">
+        <p className="text-xs text-slate-400">
           Mietpreis {seasonal ? "(Saison)" : ""}
         </p>
-        <p className="mt-1 text-xl font-semibold tabular-nums text-carwo-ink">
+        <p className="mt-1 text-2xl font-semibold tabular-nums text-white">
           {baseTotal == null ? "auf Anfrage" : formatEuroExact(baseTotal)}
         </p>
         <p className="mt-1 text-xs text-slate-500">
@@ -119,27 +123,34 @@ export function ExtrasPanel({
             const checked = selected.includes(extra.id);
             return (
               <li key={extra.id}>
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 px-3 py-2.5 hover:bg-slate-50">
+                <label
+                  className={[
+                    "flex cursor-pointer items-start gap-3 border px-3 py-3 transition",
+                    checked
+                      ? "border-carwo-yellow/60 bg-carwo-yellow/10"
+                      : "border-white/10 bg-white/[0.03] hover:border-white/25",
+                  ].join(" ")}
+                >
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleExtra(extra.id)}
-                    className="mt-1 h-4 w-4 rounded border-slate-300 text-carwo-ink focus:ring-carwo-yellow"
+                    className="mt-1 h-4 w-4 rounded border-slate-500 bg-transparent text-carwo-yellow focus:ring-carwo-yellow"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-carwo-ink">
+                    <span className="block text-sm font-medium text-white">
                       {extra.name}
                     </span>
                     {extra.description ? (
-                      <span className="mt-0.5 block text-xs text-slate-500">
+                      <span className="mt-0.5 block text-xs text-slate-400">
                         {extra.description}
                       </span>
                     ) : null}
-                    <span className="mt-0.5 block text-xs text-slate-400">
+                    <span className="mt-0.5 block text-xs text-slate-500">
                       {pricingTypeLabel(extra.pricing_type)}
                     </span>
                   </span>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-700">
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-200">
                     {formatEuroExact(Number(extra.price))}
                   </span>
                 </label>
@@ -148,21 +159,21 @@ export function ExtrasPanel({
           })}
         </ul>
       ) : (
-        <p className="text-sm text-slate-500">Keine Extras hinterlegt.</p>
+        <p className="text-sm text-slate-400">Keine Extras hinterlegt.</p>
       )}
 
-      <div className="border-t border-slate-100 pt-4">
+      <div className="border-t border-white/10 pt-4">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
               Gesamt
             </p>
-            <p className="text-sm text-slate-500">
+            <p className="mt-1 text-sm text-slate-400">
               {days > 0 ? `${days} Miettage` : "–"}
               {extrasTotal > 0 ? ` · Extras ${formatEuroExact(extrasTotal)}` : ""}
             </p>
           </div>
-          <p className="text-2xl font-semibold tabular-nums text-carwo-ink">
+          <p className="text-3xl font-semibold tabular-nums text-white">
             {grandTotal == null ? "auf Anfrage" : formatEuroExact(grandTotal)}
           </p>
         </div>
@@ -178,9 +189,10 @@ export function ExtrasPanel({
         type="button"
         disabled={pending}
         onClick={continueCheckout}
-        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-carwo-ink px-5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 bg-carwo-yellow px-5 text-base font-semibold text-carwo-ink transition hover:brightness-105 disabled:opacity-60"
       >
-        {pending ? "Weiter…" : "Zur Anfrage »"}
+        {pending ? "Weiter…" : "Zur Anfrage"}
+        <ArrowRight className="h-4 w-4" />
       </button>
     </div>
   );

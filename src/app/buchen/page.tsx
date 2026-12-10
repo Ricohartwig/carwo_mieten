@@ -20,7 +20,6 @@ export default async function BuchenPage({
     minRentalDays: settings.min_rental_days,
   });
 
-  // Kategorie zuerst: Verfügbarkeit ohne festen Zeitraum (alle Units zählen).
   const offers = await listCategoryOffers({
     start: params.start,
     end: params.end,
@@ -30,17 +29,20 @@ export default async function BuchenPage({
 
   return (
     <BookingShell step="kategorie" embed={params.embed}>
-      <div className="space-y-6">
-        <div>
-          <p className="text-sm font-medium text-slate-500">CarWo Vermietung</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-carwo-ink sm:text-3xl">
-            Kategorie wählen
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-600">
-            Wähle zuerst die Mietklasse. Danach Zeitraum, Fahrzeug und optionale
-            Extras.
+      <div className="space-y-8">
+        <header className="carwo-rise max-w-2xl">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-carwo-yellow">
+            CarWo Dresden
           </p>
-        </div>
+          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-white sm:text-5xl">
+            Camper mieten.
+            <span className="mt-1 block text-carwo-yellow">Deine Route.</span>
+          </h1>
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300">
+            Wähle die Mietklasse – danach Zeitraum, Camper und optionale Extras.
+            Kein Katalog-Tool, sondern direkt von CarWo.
+          </p>
+        </header>
 
         <CategoryPicker
           offers={offers}

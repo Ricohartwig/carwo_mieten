@@ -17,39 +17,50 @@ export function BookingShell({
   backHref,
 }: BookingShellProps) {
   return (
-    <div className="relative flex min-h-full flex-1 flex-col bg-[linear-gradient(180deg,#f8fafc_0%,#eef2f7_48%,#f8fafc_100%)]">
+    <div className="relative flex min-h-full flex-1 flex-col overflow-hidden bg-[#0c1220] text-slate-100">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_15%_0%,rgba(255,201,71,0.22),transparent_55%),radial-gradient(ellipse_at_90%_10%,rgba(17,24,39,0.06),transparent_45%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_12%_-10%,rgba(255,201,71,0.22),transparent_42%),radial-gradient(ellipse_at_88%_8%,rgba(255,255,255,0.07),transparent_38%),linear-gradient(165deg,#0c1220_0%,#151d2e_48%,#0a101a_100%)]"
+      />
+      <div
+        aria-hidden
+        className="carwo-glow pointer-events-none absolute -left-20 top-28 h-64 w-64 rounded-full bg-carwo-yellow/20 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="carwo-drift pointer-events-none absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl"
       />
 
-      <header className="relative z-10 border-b border-slate-200/80 bg-white/80 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
+      <header className="relative z-10 border-b border-white/10 bg-[#0c1220]/70 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3.5 sm:px-6">
           {backHref ? (
             <Link
               href={backHref}
-              className="inline-flex min-h-10 items-center text-sm font-medium text-slate-600 underline-offset-4 hover:text-carwo-ink hover:underline"
+              className="inline-flex min-h-10 items-center text-sm font-medium text-slate-300 transition hover:text-white"
             >
-              Zurück
+              ← Zurück
             </Link>
           ) : null}
-          <Link href={embed ? "/buchen?embed=1" : "/buchen"} className="shrink-0">
+          <Link
+            href={embed ? "/buchen?embed=1" : "/buchen"}
+            className="shrink-0"
+          >
             <Image
-              src="/carwo-icon.png"
+              src="/carwo-logo-weiss.png"
               alt="CarWo"
-              width={120}
-              height={40}
-              className="h-8 w-auto"
+              width={128}
+              height={33}
+              className="h-7 w-auto sm:h-8"
               priority
             />
           </Link>
-          <div className="ml-auto hidden min-w-0 flex-1 justify-center sm:flex">
+          <div className="ml-auto hidden min-w-0 flex-1 justify-center px-4 lg:flex">
             <BookingStepper step={step} />
           </div>
           {!embed ? (
             <Link
               href="/"
-              className="ml-auto text-sm font-medium text-slate-500 underline-offset-4 hover:text-carwo-ink hover:underline sm:ml-0"
+              className="ml-auto text-sm font-medium text-slate-400 transition hover:text-carwo-yellow sm:ml-0"
             >
               App
             </Link>
@@ -57,19 +68,19 @@ export function BookingShell({
             <span className="ml-auto sm:ml-0" />
           )}
         </div>
-        <div className="border-t border-slate-100 px-4 py-3 sm:hidden">
+        <div className="border-t border-white/5 px-4 py-3 lg:hidden">
           <BookingStepper step={step} />
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 py-7 sm:px-6 sm:py-10">
         {children}
       </main>
 
-      <footer className="relative z-10 border-t border-slate-200/80 bg-white/70">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-slate-500 sm:px-6">
+      <footer className="relative z-10 border-t border-white/10">
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 sm:px-6">
           <p>CarWo · Am Galgenberg 46 · 01257 Dresden</p>
-          <p>© {new Date().getFullYear()}</p>
+          <p>Camper mieten aus Dresden</p>
         </div>
       </footer>
     </div>
