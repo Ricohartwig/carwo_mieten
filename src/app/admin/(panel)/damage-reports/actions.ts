@@ -5,6 +5,7 @@ import {
   buildDamageThreadSummary,
   sendDamageClosedWorkshopEmail,
 } from "@/lib/damage/workshop-email";
+import { sendPushForBooking } from "@/lib/journey/send";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   DAMAGE_WORKSHOP_EMAIL,
@@ -100,7 +101,7 @@ export async function replyAsStaffToDamageReportAction(
   const supabase = createAdminClient();
   const { data: report, error: reportError } = await supabase
     .from("damage_reports")
-    .select("id, status")
+    .select("id, status, booking_id")
     .eq("id", reportId)
     .maybeSingle();
 
@@ -137,6 +138,25 @@ export async function replyAsStaffToDamageReportAction(
       .from("damage_reports")
       .update({ status: "gesehen" })
       .eq("id", reportId);
+  }
+
+  const bookingId = String(report.booking_id ?? "").trim();
+  if (bookingId) {
+    const preview =
+      body.trim() ||
+      (hasPhoto ? "Neues Foto von CarWo" : "Neue Nachricht von CarWo");
+    const pushBody =
+      preview.length > 120 ? `${preview.slice(0, 117)}…` : preview;
+    try {
+      await sendPushForBooking({
+        bookingId,
+        title: "Antwort zu deinem Schaden",
+        body: pushBody,
+        targetPath: "/dashboard/service?tab=werkstatt",
+      });
+    } catch (err) {
+      console.error("replyAsStaffToDamageReportAction:push", err);
+    }
   }
 
   revalidatePath("/admin/damage-reports");
