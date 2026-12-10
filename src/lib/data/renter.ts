@@ -78,10 +78,12 @@ export type RenterDashboardData = {
   depositPaid: boolean;
   /** true wenn Übergabe unterschrieben – Protokoll in Mein Camper sichtbar. */
   hasHandoverProtocol: boolean;
+  /** ISO-Zeitpunkt der Übergabe-Unterschrift, falls vorhanden. */
+  handoverSignedAt: string | null;
 };
 
 const RENTER_BOOKING_COLUMNS =
-  "id, booking_number, customer_name, customer_email, vehicle_id, start_date, end_date, start_time, end_time, access_code, rental_price, source, booking_status, deposit_paid_at, returned_at, created_at" as const;
+  "id, booking_number, customer_name, customer_email, vehicle_id, start_date, end_date, start_time, end_time, access_code, rental_price, source, booking_status, signed_at, down_payment_paid_at, balance_paid_at, deposit_paid_at, returned_at, created_at" as const;
 
 function originLabel(scope: VideoScopeType, category: string): string {
   switch (scope) {
@@ -320,7 +322,8 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
   );
 
   let hasHandoverProtocol = false;
-  if (vehicleRevealed) {
+  let handoverSignedAt: string | null = null;
+  {
     const { data: protocolRow, error: protocolError } = await supabase
       .from("handover_protocols")
       .select("id, handover_signed_at")
@@ -329,9 +332,10 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     if (protocolError) {
       console.error("getRenterDashboardData protocol", protocolError.message);
     }
-    hasHandoverProtocol = Boolean(
-      protocolRow && (protocolRow as { handover_signed_at?: string | null }).handover_signed_at,
-    );
+    handoverSignedAt =
+      (protocolRow as { handover_signed_at?: string | null } | null)
+        ?.handover_signed_at ?? null;
+    hasHandoverProtocol = Boolean(handoverSignedAt);
   }
 
   return {
@@ -365,6 +369,7 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
     depositEur,
     depositPaid: Boolean(booking.deposit_paid_at),
     hasHandoverProtocol,
+    handoverSignedAt,
   };
 }
 

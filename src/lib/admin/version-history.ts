@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.1.6";
+export const CURRENT_APP_VERSION = "1.1.7";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -29,13 +29,24 @@ export const CURRENT_APP_VERSION = "1.1.6";
  */
 export const VERSION_HISTORY: VersionRelease[] = [
   {
+    version: "1.1.7",
+    date: "2026-12-11",
+    title: "Status-Timeline Buchung",
+    items: [
+      {
+        text: "Timeline Anfrage → bestätigt → bezahlt → übergeben → unterwegs → zurück (Mieter-Start + Admin-Buchung)",
+        status: "offen",
+      },
+    ],
+  },
+  {
     version: "1.1.6",
     date: "2026-12-11",
     title: "Abschluss-Screen nach der Reise",
     items: [
       {
         text: "Start zeigt nach Mietende klaren Abschluss: Bewertung + offene Restpunkte (Schäden, Anfragen, Kaution)",
-        status: "offen",
+        status: "live",
       },
     ],
   },
