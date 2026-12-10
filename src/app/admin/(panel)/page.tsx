@@ -1,11 +1,15 @@
 import { BookingList } from "@/components/admin/BookingList";
 import { DashboardOpsSections } from "@/components/admin/DashboardOpsSections";
 import { Card } from "@/components/ui/Card";
+import { paymentSettingsFromMap } from "@/lib/admin/booking-payments";
 import {
   getAdminKpis,
   listBookings,
   listOpenDamageReports,
+  listRentalSettings,
   listTodaysDepartures,
+  listTodaysReturns,
+  rentalSettingsMap,
 } from "@/lib/admin/data";
 import {
   Caravan,
@@ -19,15 +23,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "Vermietungen",
+  title: "Buchungen",
 };
 
 export const instant = false;
 
 function KpiSkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      {Array.from({ length: 5 }).map((_, i) => (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+      {Array.from({ length: 6 }).map((_, i) => (
         <div
           key={i}
           className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white"
@@ -48,10 +52,25 @@ async function KpiGrid() {
       icon: ClipboardList,
     },
     {
-      label: "Geplante Übergaben",
-      value: kpis.plannedHandovers,
+      label: "Übergaben heute",
+      value: kpis.handoversToday,
       href: "/admin",
       icon: CalendarClock,
+      highlight: kpis.handoversToday > 0,
+      hint:
+        kpis.handoversUpcoming > 0
+          ? `${kpis.handoversUpcoming} später geplant`
+          : undefined,
+    },
+    {
+      label: "Übergaben geplant",
+      value: kpis.handoversUpcoming,
+      href: "/admin",
+      icon: CalendarClock,
+      hint:
+        kpis.handoversToday > 0
+          ? `${kpis.handoversToday} heute`
+          : undefined,
     },
     {
       label: "Offene Anfragen",
@@ -86,7 +105,7 @@ async function KpiGrid() {
           leere Werte. Bitte `.env.local` bzw. Vercel-Env setzen.
         </p>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
@@ -122,21 +141,31 @@ async function KpiGrid() {
 }
 
 async function OpsSection() {
-  const [openDamages, todaysDepartures] = await Promise.all([
+  const [openDamages, todaysDepartures, todaysReturns] = await Promise.all([
     listOpenDamageReports(),
     listTodaysDepartures(),
+    listTodaysReturns(),
   ]);
   return (
     <DashboardOpsSections
       openDamages={openDamages}
       todaysDepartures={todaysDepartures}
+      todaysReturns={todaysReturns}
     />
   );
 }
 
 async function BookingsSection() {
-  const bookings = await listBookings();
-  return <BookingList bookings={bookings} />;
+  const [bookings, settingsRows] = await Promise.all([
+    listBookings(),
+    listRentalSettings(),
+  ]);
+  const paymentSettings = paymentSettingsFromMap(
+    rentalSettingsMap(settingsRows),
+  );
+  return (
+    <BookingList bookings={bookings} paymentSettings={paymentSettings} />
+  );
 }
 
 export default function AdminDashboardPage() {
@@ -144,11 +173,11 @@ export default function AdminDashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
-          Vermietungen
+          Buchungen
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Cockpit: offene Schäden, heutige Abfahrten, Freischaltcodes und
-          Zugangsblätter.
+          Cockpit: offene Schäden, heutige Abfahrten und Rückgaben,
+          Zahlungsstatus, Freischaltcodes und Zugangsblätter.
         </p>
       </div>
 

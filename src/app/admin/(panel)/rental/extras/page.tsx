@@ -24,7 +24,7 @@ export default function AdminRentalExtrasPage() {
             href="/admin/rental"
             className="font-medium text-slate-600 hover:text-slate-900"
           >
-            ← Vermietung
+            ← Katalog
           </Link>
         </p>
         <h1 className="mt-2 font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">

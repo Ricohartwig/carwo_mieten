@@ -9,20 +9,54 @@ import { CopyCodeButton } from "@/components/admin/CopyCodeButton";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { BookingWithVehicle } from "@/lib/admin/data";
+import {
+  type PaymentScheduleSettings,
+} from "@/lib/admin/booking-payments";
+import {
+  evaluateRentalRules,
+  type RentalBookingRules,
+} from "@/lib/admin/rental-rules";
+import {
+  formatTimeWindow,
+  normalizeTimeHHMM,
+  type RentalTimeSettings,
+} from "@/lib/admin/rental-times";
 import { mietklasseLabel } from "@/lib/mietklassen";
-import type { Vehicle } from "@/types/database";
-import { formatDateRangeDe } from "@/lib/utils/format";
+import {
+  BOOKING_LIFECYCLE_STATUSES,
+  RENTAL_EXTRA_PRICING_TYPES,
+  type RentalExtra,
+  type Vehicle,
+} from "@/types/database";
+import { formatDateRangeDe, formatEuro } from "@/lib/utils/format";
 import { AlertTriangle, Printer, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState } from "react";
 
 const initialState: BookingActionState = {};
 
+function pricingTypeLabel(value: RentalExtra["pricing_type"]): string {
+  return (
+    RENTAL_EXTRA_PRICING_TYPES.find((entry) => entry.value === value)?.label ??
+    value
+  );
+}
+
 type Props = {
   vehicles: Pick<Vehicle, "id" | "name" | "internal_number" | "license_plate" | "category">[];
   booking?: BookingWithVehicle;
   suggestedBookingNumber?: string;
   showCreatedSuccess?: boolean;
+  /** Aktive Katalog-Extras (+ ggf. bereits gewählte inaktive). */
+  extras?: RentalExtra[];
+  /** Extra-IDs, die an dieser Buchung hängen. */
+  selectedExtraIds?: string[];
+  /** Defaults und Fenster aus Katalog → Einstellungen. */
+  timeSettings: RentalTimeSettings;
+  paymentSettings: PaymentScheduleSettings;
+  rentalRules: RentalBookingRules;
+  /** Nach Anlegen wegen Mietregeln nur Anfrage */
+  showForcedInquiryNotice?: boolean;
 };
 
 export function BookingForm({
@@ -30,6 +64,12 @@ export function BookingForm({
   booking,
   suggestedBookingNumber,
   showCreatedSuccess = false,
+  extras = [],
+  selectedExtraIds = [],
+  timeSettings,
+  paymentSettings,
+  rentalRules,
+  showForcedInquiryNotice = false,
 }: Props) {
   const isEdit = Boolean(booking);
   const boundAction = useMemo(
@@ -42,6 +82,30 @@ export function BookingForm({
   const [confirmOverlap, setConfirmOverlap] = useState(false);
   /** Warnung ausblenden, sobald Fahrzeug/Zeitraum lokal geändert wurde */
   const [scheduleDirty, setScheduleDirty] = useState(false);
+  const [checkedExtraIds, setCheckedExtraIds] = useState<string[]>(
+    () => selectedExtraIds,
+  );
+  const [startDateValue, setStartDateValue] = useState(
+    booking?.start_date ?? "",
+  );
+  const [endDateValue, setEndDateValue] = useState(booking?.end_date ?? "");
+  const extrasTotal = useMemo(
+    () =>
+      extras
+        .filter((extra) => checkedExtraIds.includes(extra.id))
+        .reduce((sum, extra) => sum + Number(extra.price || 0), 0),
+    [checkedExtraIds, extras],
+  );
+  const rulePreview = useMemo(() => {
+    if (!startDateValue || !endDateValue || endDateValue < startDateValue) {
+      return null;
+    }
+    return evaluateRentalRules({
+      startDate: startDateValue,
+      endDate: endDateValue,
+      rules: rentalRules,
+    });
+  }, [endDateValue, rentalRules, startDateValue]);
   const displayedCode = state.accessCode ?? booking?.access_code;
   const existingEmailMissing =
     isEdit && !String(booking?.customer_email ?? "").trim();
@@ -74,6 +138,19 @@ export function BookingForm({
             Freischaltcode und Zugangsblatt sind bereit. Gib den Code nur an den
             Mieter weiter – er bleibt im Admin im Klartext sichtbar.
           </p>
+          {showForcedInquiryNotice ? (
+            <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+              Wegen Mindestmietdauer/Vorlauf als <strong>Anfrage</strong>{" "}
+              gespeichert. Bitte dem Kunden mitteilen: Anfrage an{" "}
+              <a
+                className="font-semibold underline-offset-2 hover:underline"
+                href={`mailto:${rentalRules.shortRentalContactEmail}`}
+              >
+                {rentalRules.shortRentalContactEmail}
+              </a>
+              .
+            </p>
+          ) : null}
         </div>
         <div className="rounded-xl border border-emerald-200 bg-white p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -146,6 +223,27 @@ export function BookingForm({
         </p>
       ) : null}
 
+      {rulePreview?.requiresInquiry ? (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-semibold">Nur als Anfrage möglich</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {rulePreview.violations.map((item) => (
+              <li key={item.code}>{item.message}</li>
+            ))}
+          </ul>
+          <p className="mt-2">
+            Dem Kunden mitteilen: bitte an{" "}
+            <a
+              className="font-semibold underline-offset-2 hover:underline"
+              href={`mailto:${rentalRules.shortRentalContactEmail}`}
+            >
+              {rentalRules.shortRentalContactEmail}
+            </a>{" "}
+            schreiben. Status wird beim Speichern auf Anfrage gesetzt.
+          </p>
+        </div>
+      ) : null}
+
       {hasOverlapWarning ? (
         <div
           role="alert"
@@ -165,8 +263,9 @@ export function BookingForm({
                 {state.overlaps!.length === 1
                   ? "eine überlappende Buchung"
                   : `${state.overlaps!.length} überlappende Buchungen`}{" "}
-                (gleicher Zeitraum bzw. überlappende Abfahrt/Rückgabe). Speichern
-                ist möglich, wenn du die Überschneidung bewusst bestätigst.
+                (inkl. Uhrzeiten). Same-Day-Wechsel ist ok, wenn die Rückgabe
+                vor der nächsten Abholung liegt. Speichern ist möglich, wenn du
+                die Überschneidung bewusst bestätigst.
               </p>
             </div>
           </div>
@@ -190,6 +289,9 @@ export function BookingForm({
                 </span>
                 <span className="text-slate-600">
                   {formatDateRangeDe(overlap.start_date, overlap.end_date)}
+                  {overlap.start_time || overlap.end_time
+                    ? ` · ${String(overlap.start_time ?? "–").slice(0, 5)}–${String(overlap.end_time ?? "–").slice(0, 5)}`
+                    : null}
                 </span>
               </li>
             ))}
@@ -253,23 +355,90 @@ export function BookingForm({
             placeholder="CW-2026-001"
             hint="Muss eindeutig sein (z. B. CW-2026-101)."
           />
+          <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
+            <span className="font-medium text-slate-800">Buchungsstatus *</span>
+            <select
+              name="booking_status"
+              defaultValue={booking?.booking_status ?? "confirmed"}
+              required
+              disabled={isPending}
+              className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-base text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            >
+              {BOOKING_LIFECYCLE_STATUSES.map((entry) => (
+                <option key={entry.value} value={entry.value}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Input
+            name="signed_at"
+            type="date"
+            label="Unterschrift am"
+            defaultValue={booking?.signed_at?.slice(0, 10) ?? ""}
+            disabled={isPending}
+            hint="Basis für Anzahlungs-Frist. Leer = Anlagedatum."
+          />
           <Input
             name="start_date"
             type="date"
             label="Mietbeginn *"
-            defaultValue={booking?.start_date ?? ""}
+            value={startDateValue}
             required
             disabled={isPending}
-            onChange={markScheduleChanged}
+            onChange={(e) => {
+              setStartDateValue(e.target.value);
+              markScheduleChanged();
+            }}
           />
           <Input
             name="end_date"
             type="date"
             label="Mietende *"
-            defaultValue={booking?.end_date ?? ""}
+            value={endDateValue}
+            required
+            disabled={isPending}
+            onChange={(e) => {
+              setEndDateValue(e.target.value);
+              markScheduleChanged();
+            }}
+            hint={
+              rulePreview && rulePreview.nights > 0
+                ? `${rulePreview.nights} Miettage (mind. ${rentalRules.minRentalDays})`
+                : undefined
+            }
+          />
+          <Input
+            name="start_time"
+            type="time"
+            label="Abholzeit *"
+            defaultValue={normalizeTimeHHMM(
+              booking?.start_time,
+              timeSettings.defaultPickupTime,
+            )}
             required
             disabled={isPending}
             onChange={markScheduleChanged}
+            hint={`Üblich ${formatTimeWindow(
+              timeSettings.pickupWindowStart,
+              timeSettings.pickupWindowEnd,
+            )} · änderbar unter Katalog → Einstellungen`}
+          />
+          <Input
+            name="end_time"
+            type="time"
+            label="Rückgabezeit *"
+            defaultValue={normalizeTimeHHMM(
+              booking?.end_time,
+              timeSettings.defaultReturnTime,
+            )}
+            required
+            disabled={isPending}
+            onChange={markScheduleChanged}
+            hint={`Üblich ${formatTimeWindow(
+              timeSettings.returnWindowStart,
+              timeSettings.returnWindowEnd,
+            )} · änderbar unter Katalog → Einstellungen`}
           />
           <Input
             name="rental_price"
@@ -312,6 +481,158 @@ export function BookingForm({
             </select>
           </label>
         </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <div>
+          <h2 className="font-[family-name:var(--font-syne)] text-lg font-semibold">
+            Zahlungen
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Anzahlung {formatEuro(paymentSettings.downPaymentEur)} (
+            {paymentSettings.downPaymentDueDaysAfterSignature} Tage nach
+            Unterschrift) · Rest {paymentSettings.balanceDueDaysBeforeStart}{" "}
+            Tage vor Start · Kaution {formatEuro(paymentSettings.depositEur)} am
+            Abholtag. Beträge unter Katalog → Einstellungen.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {(
+            [
+              {
+                name: "down_payment_paid",
+                label: "Anzahlung bezahlt",
+                amount: paymentSettings.downPaymentEur,
+                defaultChecked: Boolean(booking?.down_payment_paid_at),
+              },
+              {
+                name: "balance_paid",
+                label: "Restzahlung bezahlt",
+                amount:
+                  booking?.rental_price != null
+                    ? Math.max(
+                        0,
+                        Number(booking.rental_price) -
+                          paymentSettings.downPaymentEur,
+                      )
+                    : null,
+                defaultChecked: Boolean(booking?.balance_paid_at),
+              },
+              {
+                name: "deposit_paid",
+                label: "Kaution bezahlt",
+                amount: paymentSettings.depositEur,
+                defaultChecked: Boolean(booking?.deposit_paid_at),
+              },
+            ] as const
+          ).map((item) => (
+            <label
+              key={item.name}
+              className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800"
+            >
+              <input
+                type="checkbox"
+                name={item.name}
+                value="true"
+                defaultChecked={item.defaultChecked}
+                disabled={isPending}
+                className="mt-1 h-4 w-4 rounded border-slate-300"
+              />
+              <span>
+                <span className="font-semibold">{item.label}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">
+                  {item.amount == null
+                    ? "Betrag nach Mietpreis"
+                    : formatEuro(item.amount)}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-[family-name:var(--font-syne)] text-lg font-semibold">
+              Zusatzleistungen
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Preise werden zum Speichern als Snapshot an die Buchung gehängt.
+              Extras pflegen unter Katalog → Extras.
+            </p>
+          </div>
+          {extras.length > 0 ? (
+            <p className="text-sm font-semibold text-slate-900">
+              Extras gesamt: {formatEuro(extrasTotal)}
+            </p>
+          ) : null}
+        </div>
+        {extras.length === 0 ? (
+          <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+            Noch keine aktiven Extras. Lege welche unter{" "}
+            <Link
+              href="/admin/rental/extras"
+              className="font-semibold text-slate-900 underline-offset-2 hover:underline"
+            >
+              Katalog → Extras
+            </Link>{" "}
+            an.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {extras.map((extra) => {
+              const checked = checkedExtraIds.includes(extra.id);
+              return (
+                <li key={extra.id}>
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
+                      checked
+                        ? "border-amber-300 bg-amber-50"
+                        : "border-slate-200 bg-white"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      name="extra_ids"
+                      value={extra.id}
+                      checked={checked}
+                      disabled={isPending}
+                      onChange={(event) => {
+                        const next = event.target.checked
+                          ? [...checkedExtraIds, extra.id]
+                          : checkedExtraIds.filter((id) => id !== extra.id);
+                        setCheckedExtraIds(next);
+                      }}
+                      className="mt-1 h-4 w-4 rounded border-slate-300"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-semibold text-slate-900">
+                          {extra.name}
+                          {!extra.is_active ? (
+                            <span className="ml-2 text-xs font-medium text-slate-500">
+                              (inaktiv)
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="font-semibold text-slate-900">
+                          {formatEuro(extra.price)}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block text-xs text-slate-500">
+                        {pricingTypeLabel(extra.pricing_type)}
+                        {extra.description
+                          ? ` · ${extra.description}`
+                          : null}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
 
       <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-5">

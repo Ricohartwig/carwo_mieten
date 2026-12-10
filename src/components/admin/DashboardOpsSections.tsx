@@ -10,7 +10,12 @@ import type {
 } from "@/lib/admin/data";
 import { DAMAGE_REPORT_KINDS } from "@/types/database";
 import { formatDateDe, formatDateRangeDe } from "@/lib/utils/format";
-import { AlertTriangle, CalendarClock, History } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarClock,
+  History,
+  MapPin,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -19,22 +24,88 @@ function kindLabel(kind: string) {
   return DAMAGE_REPORT_KINDS.find((item) => item.value === kind)?.label ?? kind;
 }
 
+function OpsBookingCard({
+  booking,
+  kind,
+}: {
+  booking: BookingListItem;
+  kind: "departure" | "return";
+}) {
+  const isReturn = kind === "return";
+  const timeLabel = isReturn ? booking.end_time : booking.start_time;
+  const done = isReturn && Boolean(booking.returned_at);
+
+  return (
+    <li className="rounded-xl border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-semibold text-slate-900">{booking.booking_number}</p>
+          <p className="text-sm text-slate-600">{booking.customer_name}</p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {booking.booking_status === "anfrage" ? (
+            <Badge tone="neutral">Anfrage</Badge>
+          ) : null}
+          {done ? (
+            <Badge tone="neutral">Erledigt</Badge>
+          ) : (
+            <Badge tone={isReturn ? "warning" : "accent"}>
+              {isReturn ? "Rückgabe" : "Abfahrt"}
+            </Badge>
+          )}
+        </div>
+      </div>
+      <p className="mt-2 text-sm font-medium text-slate-900">
+        {booking.vehicles?.name ?? "–"}
+      </p>
+      <p className="text-xs text-slate-500">
+        {[booking.vehicles?.internal_number, booking.vehicles?.license_plate]
+          .filter(Boolean)
+          .join(" · ") || "–"}
+      </p>
+      <p className="mt-1 text-sm text-slate-700">
+        {formatDateRangeDe(booking.start_date, booking.end_date)}
+        {timeLabel ? ` · ${timeLabel} Uhr` : null}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link
+          href={`/admin/bookings/${booking.id}`}
+          className="inline-flex min-h-11 items-center rounded-xl bg-amber-500 px-3 text-sm font-semibold text-slate-900 hover:bg-amber-400"
+        >
+          {isReturn && !done ? "Rücknahme" : "Öffnen"}
+        </Link>
+        {booking.vehicle_id ? (
+          <Link
+            href={`/admin/vehicles/${booking.vehicle_id}/history`}
+            className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          >
+            Historie
+          </Link>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
 type Props = {
   openDamages: DamageReportWithRelations[];
   todaysDepartures: BookingListItem[];
+  todaysReturns: BookingListItem[];
 };
 
 export function DashboardOpsSections({
   openDamages,
   todaysDepartures,
+  todaysReturns,
 }: Props) {
   const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const openReturns = todaysReturns.filter((b) => !b.returned_at).length;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
       <Card className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -162,52 +233,48 @@ export function DashboardOpsSections({
         ) : (
           <ul className="space-y-3">
             {todaysDepartures.map((booking) => (
-              <li
+              <OpsBookingCard
                 key={booking.id}
-                className="rounded-xl border border-slate-200 bg-white p-3"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold text-slate-900">
-                      {booking.booking_number}
-                    </p>
-                    <p className="text-sm text-slate-600">
-                      {booking.customer_name}
-                    </p>
-                  </div>
-                  <Badge tone="accent">Abfahrt</Badge>
-                </div>
-                <p className="mt-2 text-sm font-medium text-slate-900">
-                  {booking.vehicles?.name ?? "–"}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {[
-                    booking.vehicles?.internal_number,
-                    booking.vehicles?.license_plate,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "–"}
-                </p>
-                <p className="mt-1 text-sm text-slate-700">
-                  {formatDateRangeDe(booking.start_date, booking.end_date)}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Link
-                    href={`/admin/bookings/${booking.id}`}
-                    className="inline-flex min-h-11 items-center rounded-xl bg-amber-500 px-3 text-sm font-semibold text-slate-900 hover:bg-amber-400"
-                  >
-                    Öffnen
-                  </Link>
-                  {booking.vehicle_id ? (
-                    <Link
-                      href={`/admin/vehicles/${booking.vehicle_id}/history`}
-                      className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"
-                    >
-                      Historie
-                    </Link>
-                  ) : null}
-                </div>
-              </li>
+                booking={booking}
+                kind="departure"
+              />
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle className="inline-flex items-center gap-2">
+              <MapPin className="h-5 w-5 text-amber-600" />
+              Heutige Rückgaben
+            </CardTitle>
+            <p className="mt-1 text-sm text-slate-600">
+              Vermietungen mit Ende heute (Europe/Berlin)
+              {openReturns > 0
+                ? ` · ${openReturns} noch ohne Rücknahme`
+                : ""}
+              .
+            </p>
+          </div>
+          <Badge tone={openReturns > 0 ? "warning" : "neutral"}>
+            {todaysReturns.length}
+          </Badge>
+        </div>
+
+        {todaysReturns.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-600">
+            Heute keine Rückgaben.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {todaysReturns.map((booking) => (
+              <OpsBookingCard
+                key={booking.id}
+                booking={booking}
+                kind="return"
+              />
             ))}
           </ul>
         )}

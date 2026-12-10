@@ -19,10 +19,8 @@ function formatBerlin(iso: string): string {
 
 export function VehicleHistoryView({ history }: { history: VehicleHistory }) {
   const { vehicle, bookings, damages } = history;
-  const pastRentals = bookings.filter((b) => b.status === "Beendet" || b.returned_at);
-  const otherRentals = bookings.filter(
-    (b) => b.status !== "Beendet" && !b.returned_at,
-  );
+  const pastRentals = bookings.filter((b) => b.status === "Beendet");
+  const otherRentals = bookings.filter((b) => b.status !== "Beendet");
 
   return (
     <div className="space-y-6">

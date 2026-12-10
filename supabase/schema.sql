@@ -89,6 +89,10 @@ create table if not exists public.bookings (
     check (source in ('admin', 'public', 'embed')),
   booking_status text not null default 'confirmed'
     check (booking_status in ('confirmed', 'anfrage', 'storniert')),
+  signed_at date,
+  down_payment_paid_at timestamptz,
+  balance_paid_at timestamptz,
+  deposit_paid_at timestamptz,
   returned_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -120,7 +124,55 @@ create table if not exists public.rental_category_rates (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.rental_settings (
+create table if not exists public.rental_season_windows (
+  id uuid primary key default gen_random_uuid(),
+  year int not null check (year >= 2000 and year <= 2100),
+  season_key text not null check (
+    season_key in (
+      'sparsaison_1',
+      'vorsaison',
+      'hauptsaison',
+      'nachsaison',
+      'sparsaison_2'
+    )
+  ),
+  start_date date not null,
+  end_date date not null,
+  sort_order int not null default 0,
+  updated_at timestamptz not null default now(),
+  unique (year, season_key),
+  check (end_date >= start_date)
+);
+
+create index if not exists rental_season_windows_year_idx
+  on public.rental_season_windows (year, sort_order);
+
+create table if not exists public.rental_season_rates (
+  id uuid primary key default gen_random_uuid(),
+  year int not null check (year >= 2000 and year <= 2100),
+  category text not null check (
+    category in (
+      'V1', 'A1', 'A2', 'T1', 'T2', 'T3', 'I1', 'C1', 'C2', 'C3', 'offen'
+    )
+  ),
+  season_key text not null check (
+    season_key in (
+      'sparsaison_1',
+      'vorsaison',
+      'hauptsaison',
+      'nachsaison',
+      'sparsaison_2'
+    )
+  ),
+  daily_rate numeric(10, 2) check (daily_rate is null or daily_rate >= 0),
+  updated_at timestamptz not null default now(),
+  unique (year, category, season_key)
+);
+
+create index if not exists rental_season_rates_year_cat_idx
+  on public.rental_season_rates (year, category);
+
+create table if not exists public.rental_settings {
   key text primary key,
   value text not null default '',
   updated_at timestamptz not null default now()
@@ -262,12 +314,53 @@ values
   ('I1'), ('C1'), ('C2'), ('C3'), ('offen')
 on conflict (category) do nothing;
 
+insert into public.rental_season_windows
+  (year, season_key, start_date, end_date, sort_order)
+values
+  (2026, 'sparsaison_1', '2026-01-01', '2026-03-31', 1),
+  (2026, 'vorsaison', '2026-04-01', '2026-06-14', 2),
+  (2026, 'hauptsaison', '2026-06-15', '2026-08-31', 3),
+  (2026, 'nachsaison', '2026-09-01', '2026-10-31', 4),
+  (2026, 'sparsaison_2', '2026-11-01', '2026-12-31', 5)
+on conflict (year, season_key) do nothing;
+
+insert into public.rental_season_rates (year, category, season_key, daily_rate)
+select
+  2026 as year,
+  c.category,
+  s.season_key,
+  null::numeric as daily_rate
+from (
+  values
+    ('V1'), ('A1'), ('A2'), ('T1'), ('T2'), ('T3'),
+    ('I1'), ('C1'), ('C2'), ('C3'), ('offen')
+) as c(category)
+cross join (
+  values
+    ('sparsaison_1'),
+    ('vorsaison'),
+    ('hauptsaison'),
+    ('nachsaison'),
+    ('sparsaison_2')
+) as s(season_key)
+on conflict (year, category, season_key) do nothing;
+
 insert into public.rental_settings (key, value)
 values
   ('station_name', 'CarWo'),
   ('default_pickup_time', '15:00'),
   ('default_return_time', '11:00'),
-  ('deposit_eur', ''),
+  ('pickup_window_start', '15:00'),
+  ('pickup_window_end', '18:00'),
+  ('return_window_start', '10:00'),
+  ('return_window_end', '11:00'),
+  ('deposit_eur', '2000'),
+  ('down_payment_eur', '300'),
+  ('down_payment_due_days_after_signature', '2'),
+  ('balance_due_days_before_start', '30'),
+  ('min_rental_days', '5'),
+  ('booking_lead_days', '0'),
+  ('short_rental_contact_email', 'miet@carwo.de'),
   ('contact_name', 'CarWo Frank Pfeiffer'),
   ('contact_email', 'office@carwo.de'),
   ('payment_note', 'Online-Zahlung folgt später; Buchung zunächst als Anfrage.'),

@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
             Mitarbeiter-Login
           </h1>
           <p className="mt-2 max-w-[36ch] text-sm leading-relaxed text-slate-300">
-            Mit E-Mail und Passwort anmelden – Fuhrpark, Videothek, Vermietungen
+            Mit E-Mail und Passwort anmelden – Fuhrpark, Videothek, Buchungen
             und Kundenanfragen.
           </p>
         </div>

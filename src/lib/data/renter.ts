@@ -224,7 +224,12 @@ export async function getRenterDashboardData(): Promise<RenterDashboardData | nu
   return {
     booking,
     vehicle,
-    status: getBookingStatus(booking.start_date, booking.end_date),
+    status: getBookingStatus(
+      booking.start_date,
+      booking.end_date,
+      undefined,
+      booking.returned_at,
+    ),
     videos,
     inquiries: (inquiryRows ?? []) as Inquiry[],
     referral,

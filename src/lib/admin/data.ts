@@ -14,8 +14,11 @@ import type {
   JourneyImpulse,
   LoyaltyOffer,
   Referral,
+  BookingExtra,
   RentalCategoryRate,
   RentalExtra,
+  RentalSeasonRate,
+  RentalSeasonWindow,
   RentalSetting,
   ReviewFeedback,
   Vehicle,
@@ -155,7 +158,12 @@ export async function listBookings(): Promise<BookingListItem[]> {
   const today = todayIsoDate();
   return ((data ?? []) as BookingWithVehicle[]).map((booking) => ({
     ...booking,
-    status: getBookingStatus(booking.start_date, booking.end_date, today),
+    status: getBookingStatus(
+      booking.start_date,
+      booking.end_date,
+      today,
+      booking.returned_at,
+    ),
   }));
 }
 
@@ -216,42 +224,63 @@ export async function getAdminKpis() {
       videoCount: 0,
       activeBookings: 0,
       plannedHandovers: 0,
+      handoversToday: 0,
+      handoversUpcoming: 0,
       openInquiries: 0,
       newInquiries: 0,
       configured: false,
     };
   }
 
-  const today = todayIsoDate();
+  const today = berlinTodayIsoDate();
 
-  const [vehicles, videos, active, planned, inquiries, newInquiries] =
-    await Promise.all([
-      supabase.from("vehicles").select("id", { count: "exact", head: true }),
-      supabase.from("videos").select("id", { count: "exact", head: true }),
-      supabase
-        .from("bookings")
-        .select("id", { count: "exact", head: true })
-        .lte("start_date", today)
-        .gte("end_date", today),
-      supabase
-        .from("bookings")
-        .select("id", { count: "exact", head: true })
-        .gt("start_date", today),
-      supabase
-        .from("inquiries")
-        .select("id", { count: "exact", head: true })
-        .neq("status", "erledigt"),
-      supabase
-        .from("inquiries")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "neu"),
-    ]);
+  const [
+    vehicles,
+    videos,
+    active,
+    handoversToday,
+    handoversUpcoming,
+    inquiries,
+    newInquiries,
+  ] = await Promise.all([
+    supabase.from("vehicles").select("id", { count: "exact", head: true }),
+    supabase.from("videos").select("id", { count: "exact", head: true }),
+    supabase
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .lte("start_date", today)
+      .gte("end_date", today)
+      .neq("booking_status", "storniert")
+      .is("returned_at", null),
+    supabase
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("start_date", today)
+      .neq("booking_status", "storniert"),
+    supabase
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .gt("start_date", today)
+      .neq("booking_status", "storniert"),
+    supabase
+      .from("inquiries")
+      .select("id", { count: "exact", head: true })
+      .neq("status", "erledigt"),
+    supabase
+      .from("inquiries")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "neu"),
+  ]);
+
+  const upcoming = handoversUpcoming.count ?? 0;
 
   return {
     vehicleCount: vehicles.count ?? 0,
     videoCount: videos.count ?? 0,
     activeBookings: active.count ?? 0,
-    plannedHandovers: planned.count ?? 0,
+    handoversToday: handoversToday.count ?? 0,
+    handoversUpcoming: upcoming,
+    plannedHandovers: upcoming,
     openInquiries: inquiries.count ?? 0,
     newInquiries: newInquiries.count ?? 0,
     configured: true,
@@ -573,6 +602,8 @@ export async function listTodaysDepartures(): Promise<BookingListItem[]> {
       "*, vehicles(id, name, internal_number, license_plate, category, length_cm, width_cm, height_cm, sleeping_places, main_image_url)",
     )
     .eq("start_date", today)
+    .neq("booking_status", "storniert")
+    .order("start_time", { ascending: true, nullsFirst: false })
     .order("booking_number", { ascending: true });
 
   if (error) {
@@ -582,7 +613,44 @@ export async function listTodaysDepartures(): Promise<BookingListItem[]> {
 
   return ((data ?? []) as BookingWithVehicle[]).map((booking) => ({
     ...booking,
-    status: getBookingStatus(booking.start_date, booking.end_date, today),
+    status: getBookingStatus(
+      booking.start_date,
+      booking.end_date,
+      today,
+      booking.returned_at,
+    ),
+  }));
+}
+
+/** Heutige Rückgaben (Endtag Europe/Berlin), ohne Stornos. */
+export async function listTodaysReturns(): Promise<BookingListItem[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const today = berlinTodayIsoDate();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(
+      "*, vehicles(id, name, internal_number, license_plate, category, length_cm, width_cm, height_cm, sleeping_places, main_image_url)",
+    )
+    .eq("end_date", today)
+    .neq("booking_status", "storniert")
+    .order("end_time", { ascending: true, nullsFirst: false })
+    .order("booking_number", { ascending: true });
+
+  if (error) {
+    console.error("listTodaysReturns", error.message);
+    return [];
+  }
+
+  return ((data ?? []) as BookingWithVehicle[]).map((booking) => ({
+    ...booking,
+    status: getBookingStatus(
+      booking.start_date,
+      booking.end_date,
+      today,
+      booking.returned_at,
+    ),
   }));
 }
 
@@ -630,7 +698,12 @@ export async function getVehicleHistory(
   const bookings = ((bookingsResult.data ?? []) as BookingWithVehicle[]).map(
     (booking) => ({
       ...booking,
-      status: getBookingStatus(booking.start_date, booking.end_date, today),
+      status: getBookingStatus(
+        booking.start_date,
+        booking.end_date,
+        today,
+        booking.returned_at,
+      ),
     }),
   );
 
@@ -749,6 +822,43 @@ export async function listRentalExtras(): Promise<RentalExtra[]> {
   return (data ?? []) as RentalExtra[];
 }
 
+/** Aktive Katalog-Extras; bei Edit auch inaktive, die bereits an der Buchung hängen. */
+export async function listRentalExtrasForBookingForm(
+  selectedExtraIds: string[] = [],
+): Promise<RentalExtra[]> {
+  const all = await listRentalExtras();
+  const selected = new Set(selectedExtraIds);
+  return all.filter((extra) => extra.is_active || selected.has(extra.id));
+}
+
+export type BookingExtraWithCatalog = BookingExtra & {
+  rental_extras: Pick<
+    RentalExtra,
+    "id" | "name" | "pricing_type" | "price" | "is_active"
+  > | null;
+};
+
+export async function listBookingExtras(
+  bookingId: string,
+): Promise<BookingExtraWithCatalog[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("booking_extras")
+    .select(
+      "*, rental_extras(id, name, pricing_type, price, is_active)",
+    )
+    .eq("booking_id", bookingId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("listBookingExtras", error.message);
+    return [];
+  }
+  return (data ?? []) as BookingExtraWithCatalog[];
+}
+
 export async function listRentalCategoryRates(): Promise<RentalCategoryRate[]> {
   const supabase = await requireAdmin();
   if (!supabase) return [];
@@ -763,6 +873,62 @@ export async function listRentalCategoryRates(): Promise<RentalCategoryRate[]> {
     return [];
   }
   return (data ?? []) as RentalCategoryRate[];
+}
+
+export async function listRentalSeasonWindows(
+  year: number,
+): Promise<RentalSeasonWindow[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("rental_season_windows")
+    .select("*")
+    .eq("year", year)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    console.error("listRentalSeasonWindows", error.message);
+    return [];
+  }
+  return (data ?? []) as RentalSeasonWindow[];
+}
+
+export async function listRentalSeasonRates(
+  year: number,
+): Promise<RentalSeasonRate[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("rental_season_rates")
+    .select("*")
+    .eq("year", year)
+    .order("category", { ascending: true });
+
+  if (error) {
+    console.error("listRentalSeasonRates", error.message);
+    return [];
+  }
+  return (data ?? []) as RentalSeasonRate[];
+}
+
+export async function listRentalSeasonYears(): Promise<number[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("rental_season_windows")
+    .select("year");
+
+  if (error) {
+    console.error("listRentalSeasonYears", error.message);
+    return [];
+  }
+  const years = [...new Set((data ?? []).map((row) => Number(row.year)))]
+    .filter((y) => Number.isFinite(y))
+    .sort((a, b) => a - b);
+  return years;
 }
 
 export async function listRentalSettings(): Promise<RentalSetting[]> {
@@ -797,6 +963,8 @@ export type {
   Referral,
   RentalCategoryRate,
   RentalExtra,
+  RentalSeasonRate,
+  RentalSeasonWindow,
   RentalSetting,
   ReviewFeedback,
 };

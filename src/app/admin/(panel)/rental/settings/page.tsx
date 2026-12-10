@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "Vermietungseinstellungen",
+  title: "Katalog-Einstellungen",
 };
 
 export const instant = false;
@@ -27,14 +27,15 @@ export default function AdminRentalSettingsPage() {
             href="/admin/rental"
             className="font-medium text-slate-600 hover:text-slate-900"
           >
-            ← Vermietung
+            ← Katalog
           </Link>
         </p>
         <h1 className="mt-2 font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
           Einstellungen
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Station, Standardzeiten, Kaution, Kontakt und Embed-Allowlist.
+          Station, Mietregeln, Übergabezeiten, Zahlungsziele, Kontakt und
+          Embed-Allowlist.
         </p>
       </div>
       <Suspense

@@ -147,10 +147,27 @@ export interface Booking {
   rental_price: number | null;
   source: BookingSource;
   booking_status: BookingLifecycleStatus;
+  /** Tag der Vertragsunterschrift (Basis für Anzahlungs-Frist). */
+  signed_at: string | null;
+  /** Anzahlung eingegangen. */
+  down_payment_paid_at: string | null;
+  /** Restzahlung eingegangen. */
+  balance_paid_at: string | null;
+  /** Kaution eingegangen. */
+  deposit_paid_at: string | null;
   /** Zeitpunkt der dokumentierten Rücknahme (Admin); null = noch nicht abgeschlossen. */
   returned_at: string | null;
   created_at: string;
 }
+
+export const BOOKING_LIFECYCLE_STATUSES: Array<{
+  value: BookingLifecycleStatus;
+  label: string;
+}> = [
+  { value: "anfrage", label: "Anfrage" },
+  { value: "confirmed", label: "Bestätigt" },
+  { value: "storniert", label: "Storniert" },
+];
 
 export type RentalExtraPricingType = "once" | "per_day" | "per_booking";
 
@@ -168,6 +185,32 @@ export interface RentalExtra {
 
 export interface RentalCategoryRate {
   category: VehicleCategory;
+  daily_rate: number | null;
+  updated_at: string;
+}
+
+export type RentalSeasonKey =
+  | "sparsaison_1"
+  | "vorsaison"
+  | "hauptsaison"
+  | "nachsaison"
+  | "sparsaison_2";
+
+export interface RentalSeasonWindow {
+  id: string;
+  year: number;
+  season_key: RentalSeasonKey;
+  start_date: string;
+  end_date: string;
+  sort_order: number;
+  updated_at: string;
+}
+
+export interface RentalSeasonRate {
+  id: string;
+  year: number;
+  category: VehicleCategory;
+  season_key: RentalSeasonKey;
   daily_rate: number | null;
   updated_at: string;
 }
@@ -200,7 +243,17 @@ export const RENTAL_SETTING_KEYS = [
   "station_name",
   "default_pickup_time",
   "default_return_time",
+  "pickup_window_start",
+  "pickup_window_end",
+  "return_window_start",
+  "return_window_end",
   "deposit_eur",
+  "down_payment_eur",
+  "down_payment_due_days_after_signature",
+  "balance_due_days_before_start",
+  "min_rental_days",
+  "booking_lead_days",
+  "short_rental_contact_email",
   "contact_name",
   "contact_email",
   "payment_note",

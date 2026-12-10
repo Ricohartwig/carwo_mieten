@@ -4,11 +4,36 @@ import {
   findOverlappingBookings,
   type OverlappingBooking,
 } from "@/lib/admin/booking-overlap";
+import {
+  paymentKindColumn,
+  type BookingPaymentKind,
+} from "@/lib/admin/booking-payments";
+import {
+  evaluateRentalRules,
+  rentalRulesFromMap,
+} from "@/lib/admin/rental-rules";
+import {
+  isValidTimeHHMM,
+  normalizeTimeHHMM,
+} from "@/lib/admin/rental-times";
 import { requireAdminSession } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateAccessCode } from "@/lib/utils/code-generator";
+import type { BookingLifecycleStatus } from "@/types/database";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+
+const LIFECYCLE_STATUSES = new Set<BookingLifecycleStatus>([
+  "anfrage",
+  "confirmed",
+  "storniert",
+]);
+
+const PAYMENT_KINDS = new Set<BookingPaymentKind>([
+  "down_payment",
+  "balance",
+  "deposit",
+]);
 
 export type BookingActionState = {
   error?: string;
@@ -19,7 +44,55 @@ export type BookingActionState = {
   /** Soft-Warnung: Speichern erst nach Bestätigung möglich */
   overlapWarning?: boolean;
   overlaps?: OverlappingBooking[];
+  /** Hinweis: nur Anfrage wegen Mietregeln */
+  ruleNotice?: string;
 };
+
+async function loadRentalRules() {
+  const supabase = createAdminClient();
+  const { data } = await supabase.from("rental_settings").select("key, value");
+  return rentalRulesFromMap(
+    Object.fromEntries(
+      (data ?? []).map((row) => [String(row.key), String(row.value)]),
+    ),
+  );
+}
+
+function applyRentalRulesToPayload(params: {
+  startDate: string;
+  endDate: string;
+  bookingStatus: BookingLifecycleStatus;
+  rules: Awaited<ReturnType<typeof loadRentalRules>>;
+}): {
+  bookingStatus: BookingLifecycleStatus;
+  ruleNotice?: string;
+  forcedInquiry: boolean;
+} {
+  if (params.bookingStatus === "storniert") {
+    return { bookingStatus: params.bookingStatus, forcedInquiry: false };
+  }
+
+  const evaluation = evaluateRentalRules({
+    startDate: params.startDate,
+    endDate: params.endDate,
+    rules: params.rules,
+  });
+
+  if (!evaluation.requiresInquiry) {
+    return { bookingStatus: params.bookingStatus, forcedInquiry: false };
+  }
+
+  return {
+    bookingStatus: "anfrage",
+    forcedInquiry: true,
+    ruleNotice: [
+      ...evaluation.violations.map((v) => v.message),
+      evaluation.customerNotice,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  };
+}
 
 function wantsOverlapOverride(formData: FormData): boolean {
   return formData.get("confirm_overlap") === "true";
@@ -29,6 +102,8 @@ async function checkVehicleOverlap(params: {
   vehicleId: string;
   startDate: string;
   endDate: string;
+  startTime?: string | null;
+  endTime?: string | null;
   excludeId?: string;
   formData: FormData;
 }): Promise<BookingActionState | null> {
@@ -38,6 +113,8 @@ async function checkVehicleOverlap(params: {
     vehicleId: params.vehicleId,
     startDate: params.startDate,
     endDate: params.endDate,
+    startTime: params.startTime,
+    endTime: params.endTime,
     excludeId: params.excludeId,
   });
 
@@ -96,6 +173,81 @@ function parseOptionalEmail(value: FormDataEntryValue | null): string | null {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function parseSelectedExtraIds(formData: FormData): string[] {
+  const ids = formData
+    .getAll("extra_ids")
+    .map((value) => String(value ?? "").trim())
+    .filter(Boolean);
+  return [...new Set(ids)];
+}
+
+/** Ersetzt die Zusatzleistungen einer Buchung; speichert Katalogpreis als Snapshot. */
+async function syncBookingExtras(
+  bookingId: string,
+  formData: FormData,
+): Promise<string | null> {
+  const selectedIds = parseSelectedExtraIds(formData);
+  const supabase = createAdminClient();
+
+  const { data: catalog, error: catalogError } = await supabase
+    .from("rental_extras")
+    .select("id, price, is_active");
+
+  if (catalogError) {
+    return `Extras konnten nicht geladen werden: ${catalogError.message}`;
+  }
+
+  const byId = new Map(
+    (catalog ?? []).map((row) => [
+      String(row.id),
+      { price: Number(row.price), is_active: Boolean(row.is_active) },
+    ]),
+  );
+
+  const { error: deleteError } = await supabase
+    .from("booking_extras")
+    .delete()
+    .eq("booking_id", bookingId);
+
+  if (deleteError) {
+    return `Extras konnten nicht aktualisiert werden: ${deleteError.message}`;
+  }
+
+  if (selectedIds.length === 0) return null;
+
+  const rows: Array<{
+    booking_id: string;
+    extra_id: string;
+    quantity: number;
+    unit_price: number;
+  }> = [];
+
+  for (const extraId of selectedIds) {
+    const extra = byId.get(extraId);
+    if (!extra) {
+      return "Mindestens ein gewähltes Extra existiert nicht mehr.";
+    }
+    if (!Number.isFinite(extra.price) || extra.price < 0) {
+      return "Extra-Preis ist ungültig.";
+    }
+    rows.push({
+      booking_id: bookingId,
+      extra_id: extraId,
+      quantity: 1,
+      unit_price: extra.price,
+    });
+  }
+
+  const { error: insertError } = await supabase
+    .from("booking_extras")
+    .insert(rows);
+
+  if (insertError) {
+    return `Extras speichern fehlgeschlagen: ${insertError.message}`;
+  }
+  return null;
+}
+
 function buildPayload(
   formData: FormData,
   options: { requireEmail: boolean } = { requireEmail: true },
@@ -108,9 +260,26 @@ function buildPayload(
   const vehicleId = String(formData.get("vehicle_id") ?? "").trim();
   const startDate = parseIsoDate(formData.get("start_date"));
   const endDate = parseIsoDate(formData.get("end_date"));
+  const startTimeRaw = String(formData.get("start_time") ?? "").trim();
+  const endTimeRaw = String(formData.get("end_time") ?? "").trim();
+  const startTime = normalizeTimeHHMM(startTimeRaw);
+  const endTime = normalizeTimeHHMM(endTimeRaw);
+  const bookingStatusRaw = String(formData.get("booking_status") ?? "")
+    .trim()
+    .toLowerCase();
+  const bookingStatus = (
+    LIFECYCLE_STATUSES.has(bookingStatusRaw as BookingLifecycleStatus)
+      ? bookingStatusRaw
+      : "confirmed"
+  ) as BookingLifecycleStatus;
+  const signedAt = parseIsoDate(formData.get("signed_at"));
   const adminNotes = String(formData.get("admin_notes") ?? "").trim() || null;
   const rentalPriceRaw = String(formData.get("rental_price") ?? "").trim();
   const rentalPrice = parseOptionalNumber(formData.get("rental_price"));
+  const downPaymentPaid = formData.get("down_payment_paid") === "true";
+  const balancePaid = formData.get("balance_paid") === "true";
+  const depositPaid = formData.get("deposit_paid") === "true";
+  const nowIso = new Date().toISOString();
 
   if (!customerName) {
     return { error: "Mietername ist Pflicht." } as const;
@@ -136,6 +305,12 @@ function buildPayload(
   if (endDate < startDate) {
     return { error: "Das Enddatum darf nicht vor dem Startdatum liegen." } as const;
   }
+  if (!startTime || !isValidTimeHHMM(startTime)) {
+    return { error: "Abholzeit im Format HH:MM." } as const;
+  }
+  if (!endTime || !isValidTimeHHMM(endTime)) {
+    return { error: "Rückgabezeit im Format HH:MM." } as const;
+  }
   if (rentalPriceRaw && rentalPrice == null) {
     return { error: "Mietpreis muss eine gültige Zahl sein." } as const;
   }
@@ -151,10 +326,73 @@ function buildPayload(
       vehicle_id: vehicleId,
       start_date: startDate,
       end_date: endDate,
+      start_time: startTime,
+      end_time: endTime,
+      booking_status: bookingStatus,
+      signed_at: signedAt,
       admin_notes: adminNotes,
       rental_price: rentalPrice,
+      down_payment_paid_at: downPaymentPaid ? nowIso : null,
+      balance_paid_at: balancePaid ? nowIso : null,
+      deposit_paid_at: depositPaid ? nowIso : null,
+    },
+    paymentFlags: {
+      downPaymentPaid,
+      balancePaid,
+      depositPaid,
     },
   } as const;
+}
+
+/** Beim Update bezahlte Zeitstempel behalten, wenn Checkbox weiter gesetzt. */
+async function mergePaymentTimestamps(
+  bookingId: string | undefined,
+  payload: {
+    down_payment_paid_at: string | null;
+    balance_paid_at: string | null;
+    deposit_paid_at: string | null;
+  },
+  flags: {
+    downPaymentPaid: boolean;
+    balancePaid: boolean;
+    depositPaid: boolean;
+  },
+) {
+  if (!bookingId) return payload;
+  const supabase = createAdminClient();
+  const { data } = await supabase
+    .from("bookings")
+    .select("down_payment_paid_at, balance_paid_at, deposit_paid_at")
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  const keepOrSet = (
+    paid: boolean,
+    existing: string | null | undefined,
+    next: string | null,
+  ) => {
+    if (!paid) return null;
+    return existing || next;
+  };
+
+  return {
+    ...payload,
+    down_payment_paid_at: keepOrSet(
+      flags.downPaymentPaid,
+      data?.down_payment_paid_at,
+      payload.down_payment_paid_at,
+    ),
+    balance_paid_at: keepOrSet(
+      flags.balancePaid,
+      data?.balance_paid_at,
+      payload.balance_paid_at,
+    ),
+    deposit_paid_at: keepOrSet(
+      flags.depositPaid,
+      data?.deposit_paid_at,
+      payload.deposit_paid_at,
+    ),
+  };
 }
 
 export async function createBookingAction(
@@ -173,10 +411,20 @@ export async function createBookingAction(
   const uniqueError = await assertUniqueBookingNumber(built.payload.booking_number);
   if (uniqueError) return { error: uniqueError };
 
+  const rules = await loadRentalRules();
+  const ruled = applyRentalRulesToPayload({
+    startDate: built.payload.start_date,
+    endDate: built.payload.end_date,
+    bookingStatus: built.payload.booking_status,
+    rules,
+  });
+
   const overlapBlock = await checkVehicleOverlap({
     vehicleId: built.payload.vehicle_id,
     startDate: built.payload.start_date,
     endDate: built.payload.end_date,
+    startTime: built.payload.start_time,
+    endTime: built.payload.end_time,
     formData,
   });
   if (overlapBlock) return overlapBlock;
@@ -189,7 +437,9 @@ export async function createBookingAction(
       .from("bookings")
       .insert({
         ...built.payload,
+        booking_status: ruled.bookingStatus,
         access_code: accessCode,
+        source: "admin",
       })
       .select("id, access_code")
       .single();
@@ -204,9 +454,14 @@ export async function createBookingAction(
       return { error: `Speichern fehlgeschlagen: ${error.message}` };
     }
 
+    const extrasError = await syncBookingExtras(data.id, formData);
+    if (extrasError) return { error: extrasError };
+
     revalidatePath("/admin");
     revalidatePath("/admin/bookings");
-    redirect(`/admin/bookings/${data.id}?created=1`);
+    revalidatePath("/admin/rental");
+    const inquiryQuery = ruled.forcedInquiry ? "&forced_inquiry=1" : "";
+    redirect(`/admin/bookings/${data.id}?created=1${inquiryQuery}`);
   } catch (err) {
     if (err && typeof err === "object" && "digest" in err) throw err;
     const message = err instanceof Error ? err.message : "Unbekannter Fehler";
@@ -252,17 +507,40 @@ export async function updateBookingAction(
   );
   if (uniqueError) return { error: uniqueError };
 
+  const rules = await loadRentalRules();
+  const ruled = applyRentalRulesToPayload({
+    startDate: built.payload.start_date,
+    endDate: built.payload.end_date,
+    bookingStatus: built.payload.booking_status,
+    rules,
+  });
+
   const overlapBlock = await checkVehicleOverlap({
     vehicleId: built.payload.vehicle_id,
     startDate: built.payload.start_date,
     endDate: built.payload.end_date,
+    startTime: built.payload.start_time,
+    endTime: built.payload.end_time,
     excludeId: id,
     formData,
   });
   if (overlapBlock) return overlapBlock;
 
   const regenerate = formData.get("regenerate_code") === "true";
-  const updatePayload: Record<string, unknown> = { ...built.payload };
+  const mergedPayments = await mergePaymentTimestamps(
+    id,
+    {
+      down_payment_paid_at: built.payload.down_payment_paid_at,
+      balance_paid_at: built.payload.balance_paid_at,
+      deposit_paid_at: built.payload.deposit_paid_at,
+    },
+    built.paymentFlags,
+  );
+  const updatePayload: Record<string, unknown> = {
+    ...built.payload,
+    ...mergedPayments,
+    booking_status: ruled.bookingStatus,
+  };
   let newCode: string | undefined;
 
   if (regenerate) {
@@ -287,19 +565,106 @@ export async function updateBookingAction(
       return { error: `Aktualisieren fehlgeschlagen: ${error.message}` };
     }
 
+    const extrasError = await syncBookingExtras(id, formData);
+    if (extrasError) return { error: extrasError };
+
     revalidatePath("/admin");
     revalidatePath("/admin/bookings");
     revalidatePath(`/admin/bookings/${id}`);
     revalidatePath(`/admin/print/${id}`);
+    revalidatePath("/admin/rental");
+
+    const baseSuccess = regenerate
+      ? "Vermietung gespeichert. Neuer Freischaltcode wurde erzeugt."
+      : "Vermietung erfolgreich gespeichert.";
 
     return {
-      success: regenerate
-        ? "Vermietung gespeichert. Neuer Freischaltcode wurde erzeugt."
-        : "Vermietung erfolgreich gespeichert.",
+      success: ruled.ruleNotice
+        ? `${baseSuccess} Als Anfrage gespeichert: ${ruled.ruleNotice}`
+        : baseSuccess,
       bookingId: id,
       accessCode: newCode,
       regenerated: regenerate,
+      ruleNotice: ruled.ruleNotice,
     };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unbekannter Fehler";
+    return { error: message };
+  }
+}
+
+export async function setBookingPaymentPaidAction(
+  bookingId: string,
+  kind: BookingPaymentKind,
+  paid: boolean,
+): Promise<BookingActionState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  if (!bookingId) return { error: "Buchung fehlt." };
+  if (!PAYMENT_KINDS.has(kind)) return { error: "Unbekannte Zahlungsart." };
+
+  const column = paymentKindColumn(kind);
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase
+      .from("bookings")
+      .update({
+        [column]: paid ? new Date().toISOString() : null,
+      })
+      .eq("id", bookingId);
+
+    if (error) {
+      return { error: `Zahlung konnte nicht aktualisiert werden: ${error.message}` };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/bookings");
+    revalidatePath(`/admin/bookings/${bookingId}`);
+    return {
+      success: paid ? "Als bezahlt markiert." : "Zahlung zurückgesetzt.",
+      bookingId,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unbekannter Fehler";
+    return { error: message };
+  }
+}
+
+export async function setBookingLifecycleStatusAction(
+  bookingId: string,
+  status: BookingLifecycleStatus,
+): Promise<BookingActionState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  if (!bookingId) return { error: "Buchung fehlt." };
+  if (!LIFECYCLE_STATUSES.has(status)) {
+    return { error: "Ungültiger Status." };
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase
+      .from("bookings")
+      .update({ booking_status: status })
+      .eq("id", bookingId);
+
+    if (error) {
+      return { error: `Status konnte nicht gesetzt werden: ${error.message}` };
+    }
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/bookings");
+    revalidatePath(`/admin/bookings/${bookingId}`);
+    revalidatePath("/admin/belegungsplan");
+    return { success: "Status aktualisiert.", bookingId };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unbekannter Fehler";
     return { error: message };

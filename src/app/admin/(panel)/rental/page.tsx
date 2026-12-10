@@ -1,27 +1,32 @@
 import {
-  listRentalCategoryRates,
   listRentalExtras,
+  listRentalSeasonRates,
   listRentalSettings,
   rentalSettingsMap,
 } from "@/lib/admin/data";
+import { berlinTodayIsoDate } from "@/lib/utils/format";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  title: "Vermietung",
+  title: "Katalog",
 };
 
 export const instant = false;
 
 async function RentalHub() {
-  const [extras, rates, settings] = await Promise.all([
+  await connection();
+  const year = Number.parseInt(berlinTodayIsoDate().slice(0, 4), 10);
+  const [extras, seasonRates, settings] = await Promise.all([
     listRentalExtras(),
-    listRentalCategoryRates(),
+    listRentalSeasonRates(year),
     listRentalSettings(),
   ]);
   const map = rentalSettingsMap(settings);
-  const pricedCategories = rates.filter((row) => row.daily_rate != null).length;
+  const pricedCells = seasonRates.filter((row) => row.daily_rate != null).length;
+  const totalCells = Math.max(seasonRates.length, 1);
 
   const cards = [
     {
@@ -30,9 +35,9 @@ async function RentalHub() {
       body: `${extras.length} Einträge · aktiv ${extras.filter((e) => e.is_active).length}`,
     },
     {
-      href: "/admin/rental/rates",
-      title: "Tagessätze",
-      body: `${pricedCategories} von ${rates.length} Mietklassen mit Preis`,
+      href: `/admin/rental/rates?year=${year}`,
+      title: "Saisonpreise",
+      body: `${pricedCells} von ${totalCells} Saisonpreisen ${year} gesetzt`,
     },
     {
       href: "/admin/rental/settings",
@@ -64,11 +69,11 @@ export default function AdminRentalPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
-          Vermietung
+          Katalog
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Extras, Mietklassen-Preise und Stationseinstellungen für den
-          öffentlichen Buchungsflow und Embed (carwo.de).
+          Extras, Saisonpreise und Stationseinstellungen für den öffentlichen
+          Buchungsflow und Embed (carwo.de).
         </p>
       </div>
       <Suspense
