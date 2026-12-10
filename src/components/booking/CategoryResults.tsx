@@ -90,7 +90,10 @@ export function CategoryResults({
                     {stationName}
                   </span>
                 </div>
-                <p className="mt-1 text-sm text-slate-600">{offer.familyLabel}</p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {offer.familyLabel}
+                  {offer.sampleName ? ` · ${offer.sampleName}` : ""}
+                </p>
                 <p className="mt-1 text-xs text-slate-500">
                   {offer.vehicleCount === 0
                     ? "Derzeit kein Fahrzeug in dieser Gruppe"

@@ -11,6 +11,8 @@ import {
 import {
   MIETKLASSE_CODES,
   MIETKLASSE_FAMILY_LABELS,
+  MIETKLASSE_HERO_IMAGE,
+  MIETKLASSE_MODEL_LABELS,
   mietklasseFamily,
   type MietklasseCode,
   type MietklasseFamily,
@@ -279,8 +281,9 @@ export async function listCategoryOffers(params: {
       dailyRate,
       vehicleCount: vehicles.length,
       availableCount: available.length,
-      sampleImageUrl: sample?.main_image_url ?? null,
-      sampleName: sample?.name ?? null,
+      sampleImageUrl:
+        MIETKLASSE_HERO_IMAGE[category] ?? sample?.main_image_url ?? null,
+      sampleName: MIETKLASSE_MODEL_LABELS[category] ?? sample?.name ?? null,
     });
   }
 
