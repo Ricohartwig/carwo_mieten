@@ -46,7 +46,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Verlängerungsanfrage zeigt Sofortpreis bei freiem Zeitraum; weiterhin Bestätigung durch CarWo",
-        status: "offen",
+        status: "live",
       },
     ],
   },
