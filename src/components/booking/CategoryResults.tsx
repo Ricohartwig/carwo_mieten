@@ -44,7 +44,8 @@ export function CategoryResults({
   return (
     <ul className="space-y-3">
       {offers.map((offer, index) => {
-        const query = buildBookingQuery({
+        const href = `/buchen/zeitraum?${buildBookingQuery({
+          category: offer.category,
           start,
           end,
           startTime,
@@ -52,8 +53,7 @@ export function CategoryResults({
           families: families as never,
           groups: groups as never,
           embed,
-        });
-        const href = `/buchen/${offer.category}?${query}`;
+        })}`;
         const available = offer.availableCount > 0;
 
         return (

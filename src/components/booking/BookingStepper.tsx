@@ -1,14 +1,12 @@
 export type BookingStep =
   | "kategorie"
   | "zeitraum"
-  | "fahrzeug"
   | "extras"
   | "daten";
 
 const STEPS: Array<{ id: BookingStep; label: string }> = [
   { id: "kategorie", label: "Klasse" },
   { id: "zeitraum", label: "Reise" },
-  { id: "fahrzeug", label: "Camper" },
   { id: "extras", label: "Extras" },
   { id: "daten", label: "Anfrage" },
 ];
@@ -16,9 +14,8 @@ const STEPS: Array<{ id: BookingStep; label: string }> = [
 const ORDER: Record<BookingStep, number> = {
   kategorie: 0,
   zeitraum: 1,
-  fahrzeug: 2,
-  extras: 3,
-  daten: 4,
+  extras: 2,
+  daten: 3,
 };
 
 export function BookingStepper({ step }: { step: BookingStep }) {

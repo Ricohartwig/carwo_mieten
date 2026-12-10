@@ -1,8 +1,12 @@
 # CarWo Mieter-App – Versionsverlauf
 
-Kurze nummerierte Admin-/Produkt-Doku. Aktuell: **1.0.1**.
+Kurze nummerierte Admin-/Produkt-Doku. Aktuell: **1.0.2**.
 
 Die Admin-Anzeige speist sich aus `src/lib/admin/version-history.ts`.
+
+## 1.0.2 – Buchung nur nach Mietklasse
+
+- Keine öffentliche Fahrzeugauswahl; bei Anfrage automatische Zuweisung des nächsten freien Fahrzeugs der Kategorie.
 
 ## 1.0.1 – Datumsauswahl & Übergabepauschale
 

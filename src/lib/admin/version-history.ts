@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.0.1";
+export const CURRENT_APP_VERSION = "1.0.2";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -28,6 +28,17 @@ export const CURRENT_APP_VERSION = "1.0.1";
  * 1.0.0 = Produkt-Release: Brand-Buchung, Ops-PDF, Flotte & Preise (#43–#48).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "1.0.2",
+    date: "2026-12-10",
+    title: "Buchung nur nach Mietklasse",
+    items: [
+      {
+        text: "Keine Fahrzeugauswahl mehr – Zuweisung des nächsten freien Campers der Kategorie",
+        status: "live",
+      },
+    ],
+  },
   {
     version: "1.0.1",
     date: "2026-12-10",

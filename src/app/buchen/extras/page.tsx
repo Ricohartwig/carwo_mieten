@@ -4,7 +4,6 @@ import { ExtrasPanel } from "@/components/booking/ExtrasPanel";
 import {
   getCategoryDetail,
   getPublicRentalSettings,
-  getPublicVehicleById,
   listActiveRentalExtras,
   resolvePublicBasePrice,
 } from "@/lib/booking/data";
@@ -12,6 +11,7 @@ import { buildBookingQuery, parseBookingSearchParams } from "@/lib/booking/param
 import { parseEuroSetting } from "@/lib/booking/pricing";
 import { isMietklasseCode, mietklasseLabel } from "@/lib/mietklassen";
 import { formatDateDe } from "@/lib/utils/format";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function ExtrasPage({
@@ -28,44 +28,62 @@ export default async function ExtrasPage({
   });
 
   const category = query.category;
-  if (!category || !isMietklasseCode(category) || !query.vehicleId) {
+  if (!category || !isMietklasseCode(category)) {
     redirect(`/buchen${query.embed ? "?embed=1" : ""}`);
   }
 
-  const [detail, extras, vehicle] = await Promise.all([
+  const [detail, extras] = await Promise.all([
     getCategoryDetail({
       category,
       start: query.start,
       end: query.end,
     }),
     listActiveRentalExtras(),
-    getPublicVehicleById(query.vehicleId),
   ]);
 
-  if (!detail || !vehicle || vehicle.category !== category) {
-    redirect(
-      `/buchen/${category}?${buildBookingQuery({
-        start: query.start,
-        end: query.end,
-        startTime: query.startTime,
-        endTime: query.endTime,
-        category,
-        embed: query.embed,
-      })}`,
-    );
+  const zeitraumQs = buildBookingQuery({
+    category,
+    start: query.start,
+    end: query.end,
+    startTime: query.startTime,
+    endTime: query.endTime,
+    embed: query.embed,
+  });
+
+  if (!detail) {
+    redirect(`/buchen${query.embed ? "?embed=1" : ""}`);
   }
 
-  const available = detail.availableVehicles.some((v) => v.id === vehicle.id);
-  if (!available) {
-    redirect(
-      `/buchen/${category}?${buildBookingQuery({
-        start: query.start,
-        end: query.end,
-        startTime: query.startTime,
-        endTime: query.endTime,
-        category,
-        embed: query.embed,
-      })}`,
+  if (detail.availableVehicles.length === 0) {
+    return (
+      <BookingShell
+        step="extras"
+        embed={query.embed}
+        backHref={`/buchen/zeitraum?${zeitraumQs}`}
+      >
+        <div className="mx-auto max-w-xl space-y-6 carwo-rise">
+          <div className="border border-dashed border-white/20 bg-white/5 px-5 py-10 text-center">
+            <p className="text-sm font-medium text-slate-100">
+              In diesem Zeitraum ist in {mietklasseLabel(category)} kein Camper
+              frei.
+            </p>
+            <p className="mt-2 text-sm text-slate-400">
+              Zeitraum anpassen oder andere Klasse wählen – die Zuweisung
+              erfolgt automatisch zum nächsten freien Fahrzeug.
+            </p>
+            <Link
+              href={`/buchen/zeitraum?${zeitraumQs}`}
+              className="mt-6 inline-flex min-h-11 items-center justify-center bg-carwo-yellow px-4 text-sm font-semibold text-carwo-ink"
+            >
+              Zeitraum ändern
+            </Link>
+          </div>
+          <ContactCard
+            name={settings.contact_name}
+            email={settings.contact_email}
+          />
+        </div>
+      </BookingShell>
     );
   }
 
@@ -77,21 +95,11 @@ export default async function ExtrasPage({
   });
   const handoverFee = parseEuroSetting(settings.handover_fee_eur);
 
-  const backQs = buildBookingQuery({
-    category,
-    start: query.start,
-    end: query.end,
-    startTime: query.startTime,
-    endTime: query.endTime,
-    vehicleId: vehicle.id,
-    embed: query.embed,
-  });
-
   return (
     <BookingShell
       step="extras"
       embed={query.embed}
-      backHref={`/buchen/${category}?${backQs}`}
+      backHref={`/buchen/zeitraum?${zeitraumQs}`}
     >
       <div className="mx-auto max-w-5xl space-y-8">
         <aside className="carwo-rise text-sm text-slate-300">
@@ -99,9 +107,9 @@ export default async function ExtrasPage({
             Deine Auswahl
           </p>
           <p className="mt-2 text-base font-semibold text-white">
-            {vehicle.name}
+            {mietklasseLabel(category)}
             <span className="ml-2 text-sm font-normal text-slate-400">
-              {mietklasseLabel(category)}
+              {category} · nächstes freies Fahrzeug
             </span>
           </p>
           <p className="mt-1 text-slate-400">
@@ -111,7 +119,6 @@ export default async function ExtrasPage({
         </aside>
         <ExtrasPanel
           category={category}
-          vehicleId={vehicle.id}
           start={query.start}
           end={query.end}
           startTime={query.startTime}
