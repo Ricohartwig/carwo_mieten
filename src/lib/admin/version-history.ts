@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.1.4";
+export const CURRENT_APP_VERSION = "1.1.5";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -29,13 +29,24 @@ export const CURRENT_APP_VERSION = "1.1.4";
  */
 export const VERSION_HISTORY: VersionRelease[] = [
   {
+    version: "1.1.5",
+    date: "2026-12-11",
+    title: "Länger bleiben mit Sofortpreis",
+    items: [
+      {
+        text: "Verlängerungsanfrage zeigt Sofortpreis bei freiem Zeitraum; weiterhin Bestätigung durch CarWo",
+        status: "offen",
+      },
+    ],
+  },
+  {
     version: "1.1.4",
     date: "2026-12-11",
     title: "Push bei Schaden-Chat",
     items: [
       {
         text: "Mieter erhält Web-Push, wenn CarWo im Schaden-Chat antwortet (Service → Werkstatt)",
-        status: "offen",
+        status: "live",
       },
     ],
   },
