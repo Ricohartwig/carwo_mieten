@@ -91,7 +91,22 @@ export default async function ExtrasPage({
       embed={query.embed}
       backHref={`/buchen/${category}?${backQs}`}
     >
-      <div className="mx-auto grid max-w-4xl gap-10 lg:grid-cols-[minmax(0,1fr)_260px]">
+      <div className="mx-auto max-w-5xl space-y-8">
+        <aside className="carwo-rise text-sm text-slate-300">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
+            Deine Auswahl
+          </p>
+          <p className="mt-2 text-base font-semibold text-white">
+            {vehicle.name}
+            <span className="ml-2 text-sm font-normal text-slate-400">
+              {mietklasseLabel(category)}
+            </span>
+          </p>
+          <p className="mt-1 text-slate-400">
+            {formatDateDe(query.start)} {query.startTime} →{" "}
+            {formatDateDe(query.end)} {query.endTime}
+          </p>
+        </aside>
         <ExtrasPanel
           category={category}
           vehicleId={vehicle.id}
@@ -102,34 +117,20 @@ export default async function ExtrasPage({
           baseTotal={price.baseTotal}
           dailyRate={price.dailyRate}
           seasonal={price.seasonal}
+          missingSeasonRates={price.missingSeasonRates}
+          segments={price.segments}
+          minRentalDays={settings.min_rental_days}
+          bookingLeadDays={settings.booking_lead_days}
           extras={extras}
           initialExtraIds={query.extras}
           depositEur={settings.deposit_eur}
           paymentNote={settings.payment_note}
           embed={query.embed}
         />
-        <div className="space-y-8">
-          <aside className="carwo-rise-delay text-sm text-slate-300">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
-              Deine Auswahl
-            </p>
-            <p className="mt-3 text-base font-semibold text-white">
-              {vehicle.name}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {mietklasseLabel(category)}
-            </p>
-            <p className="mt-4 leading-relaxed">
-              {formatDateDe(query.start)} {query.startTime}
-              <br />
-              bis {formatDateDe(query.end)} {query.endTime}
-            </p>
-          </aside>
-          <ContactCard
-            name={settings.contact_name}
-            email={settings.contact_email}
-          />
-        </div>
+        <ContactCard
+          name={settings.contact_name}
+          email={settings.contact_email}
+        />
       </div>
     </BookingShell>
   );

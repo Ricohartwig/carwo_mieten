@@ -1,13 +1,20 @@
+import { BookingAvailability } from "@/components/booking/AvailabilityCalendar";
+import { BookingPriceSummary } from "@/components/booking/BookingPriceSummary";
 import { BookingShell } from "@/components/booking/BookingShell";
 import { ContactCard } from "@/components/booking/ContactCard";
 import { PeriodForm } from "@/components/booking/PeriodForm";
 import { evaluateRentalRules } from "@/lib/admin/rental-rules";
 import {
+  getCategoryDetail,
   getPublicRentalSettings,
   publicRulesFromSettings,
+  resolvePublicBasePrice,
 } from "@/lib/booking/data";
 import { parseBookingSearchParams } from "@/lib/booking/params";
+import { addDaysIso, rentalDayCount } from "@/lib/booking/pricing";
 import { isMietklasseCode, mietklasseLabel } from "@/lib/mietklassen";
+import { berlinTodayIsoDate } from "@/lib/utils/format";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 
 export default async function ZeitraumPage({
@@ -35,48 +42,84 @@ export default async function ZeitraumPage({
     rules,
   });
 
+  await connection();
+  const today = berlinTodayIsoDate();
+  const calendarStart = query.start || today;
+  const calendarEnd =
+    query.end && query.end > calendarStart
+      ? query.end
+      : addDaysIso(calendarStart, 60);
+  const priceEnd =
+    query.end && query.end > (query.start || today)
+      ? query.end
+      : addDaysIso(query.start || today, Math.max(settings.min_rental_days, 1));
+
+  const detail = await getCategoryDetail({
+    category,
+    start: calendarStart,
+    end: calendarEnd,
+  });
+
+  const price = await resolvePublicBasePrice({
+    category,
+    start: query.start || today,
+    end: priceEnd,
+    flatDailyRate: detail?.dailyRate ?? null,
+  });
+
+  const days = rentalDayCount(query.start || today, priceEnd);
+
   return (
     <BookingShell
       step="zeitraum"
       embed={query.embed}
       backHref={`/buchen${query.embed ? "?embed=1" : ""}`}
     >
-      <div className="mx-auto grid max-w-3xl gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
-        <PeriodForm
-          category={category}
-          categoryLabel={mietklasseLabel(category)}
-          stationName={settings.station_name}
-          start={query.start}
-          end={query.end}
-          startTime={query.startTime}
-          endTime={query.endTime}
-          minRentalDays={settings.min_rental_days}
-          bookingLeadDays={settings.booking_lead_days}
-          shortRentalContactEmail={settings.short_rental_contact_email}
-          earliestStartDate={evaluation.earliestStartDate}
-          embed={query.embed}
-        />
+      <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-8">
-          <aside className="carwo-rise-delay text-sm text-slate-300">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
-              Hinweise
+          <PeriodForm
+            category={category}
+            categoryLabel={mietklasseLabel(category)}
+            stationName={settings.station_name}
+            start={query.start}
+            end={query.end}
+            startTime={query.startTime}
+            endTime={query.endTime}
+            minRentalDays={settings.min_rental_days}
+            bookingLeadDays={settings.booking_lead_days}
+            shortRentalContactEmail={settings.short_rental_contact_email}
+            earliestStartDate={evaluation.earliestStartDate}
+            embed={query.embed}
+          />
+
+          <section className="carwo-rise-delay">
+            <BookingAvailability
+              start={calendarStart}
+              end={calendarEnd}
+              occupiedDates={detail?.occupiedDates ?? []}
+            />
+            <p className="mt-3 text-xs text-slate-500">
+              Belegt = in dieser Mietklasse ist an dem Tag kein Camper frei.
+              Kalender aktualisiert sich mit dem gewählten Zeitraum.
             </p>
-            <p className="mt-3 leading-relaxed">
-              Abholung standardmäßig ab {settings.default_pickup_time}, Rückgabe
-              bis {settings.default_return_time}.
-            </p>
-            <p className="mt-3 leading-relaxed">
-              Unter {settings.min_rental_days} Miettage ist die Buchung nur als
-              Anfrage möglich (
-              <a
-                className="text-carwo-yellow underline underline-offset-2"
-                href={`mailto:${settings.short_rental_contact_email}`}
-              >
-                {settings.short_rental_contact_email}
-              </a>
-              ).
-            </p>
-          </aside>
+          </section>
+        </div>
+
+        <div className="space-y-8">
+          <BookingPriceSummary
+            days={days}
+            baseTotal={price.baseTotal}
+            dailyRate={price.dailyRate}
+            seasonal={price.seasonal}
+            missingSeasonRates={price.missingSeasonRates}
+            segments={price.segments}
+            minRentalDays={settings.min_rental_days}
+            bookingLeadDays={settings.booking_lead_days}
+            depositEur={settings.deposit_eur}
+            notes={[
+              `Abholung ab ${settings.default_pickup_time}, Rückgabe bis ${settings.default_return_time}.`,
+            ]}
+          />
           <ContactCard
             name={settings.contact_name}
             email={settings.contact_email}

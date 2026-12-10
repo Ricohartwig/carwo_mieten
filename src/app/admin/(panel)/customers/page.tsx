@@ -1,5 +1,9 @@
+import { CustomerDuplicatesPanel } from "@/components/admin/CustomerDuplicatesPanel";
 import { CustomerList } from "@/components/admin/CustomerList";
-import { listCustomers } from "@/lib/admin/data";
+import {
+  listCustomerDuplicateGroups,
+  listCustomers,
+} from "@/lib/admin/data";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -10,8 +14,16 @@ export const metadata: Metadata = {
 export const instant = false;
 
 async function CustomersSection() {
-  const customers = await listCustomers();
-  return <CustomerList customers={customers} />;
+  const [customers, duplicateGroups] = await Promise.all([
+    listCustomers(),
+    listCustomerDuplicateGroups(),
+  ]);
+  return (
+    <div className="space-y-6">
+      <CustomerDuplicatesPanel groups={duplicateGroups} />
+      <CustomerList customers={customers} />
+    </div>
+  );
 }
 
 export default function AdminCustomersPage() {
@@ -23,7 +35,7 @@ export default function AdminCustomersPage() {
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Stammdaten pflegen, Adressen hinterlegen und Buchungen je Mieter
-          einsehen.
+          einsehen. Doppelte werden über E-Mail/Telefon erkannt.
         </p>
       </div>
       <Suspense

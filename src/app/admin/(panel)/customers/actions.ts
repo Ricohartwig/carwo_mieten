@@ -181,3 +181,23 @@ export async function searchCustomersAction(
     };
   }
 }
+
+export async function mergeCustomersAction(
+  keepId: string,
+  dropId: string,
+): Promise<{ error?: string; success?: string }> {
+  try {
+    const { mergeCustomers } = await import("@/lib/admin/data");
+    const result = await mergeCustomers({ keepId, dropId });
+    if (result.error) return result;
+    revalidatePath("/admin/customers");
+    revalidatePath(`/admin/customers/${keepId}`);
+    revalidatePath("/admin");
+    return result;
+  } catch (err) {
+    return {
+      error:
+        err instanceof Error ? err.message : "Zusammenführen fehlgeschlagen.",
+    };
+  }
+}

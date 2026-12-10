@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  BookingPriceSummary,
+  type PriceSegmentView,
+} from "@/components/booking/BookingPriceSummary";
 import { buildBookingQuery } from "@/lib/booking/params";
 import {
   formatEuroExact,
@@ -21,6 +25,10 @@ type ExtrasPanelProps = {
   baseTotal: number | null;
   dailyRate: number | null;
   seasonal: boolean;
+  missingSeasonRates?: boolean;
+  segments?: PriceSegmentView[];
+  minRentalDays: number;
+  bookingLeadDays?: number;
   extras: RentalExtra[];
   initialExtraIds: string[];
   depositEur: string;
@@ -38,6 +46,10 @@ export function ExtrasPanel({
   baseTotal,
   dailyRate,
   seasonal,
+  missingSeasonRates = false,
+  segments = [],
+  minRentalDays,
+  bookingLeadDays = 0,
   extras,
   initialExtraIds,
   depositEur,
@@ -88,6 +100,7 @@ export function ExtrasPanel({
   }
 
   return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
     <div className="carwo-rise space-y-6">
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
@@ -98,22 +111,6 @@ export function ExtrasPanel({
         </h1>
         <p className="mt-2 text-sm text-slate-300">
           Zusatzleistungen für deine Tour – jederzeit auch später nachbuchbar.
-        </p>
-      </div>
-
-      <div className="border-b border-white/10 pb-4">
-        <p className="text-xs text-slate-400">
-          Mietpreis {seasonal ? "(Saison)" : ""}
-        </p>
-        <p className="mt-1 text-2xl font-semibold tabular-nums text-white">
-          {baseTotal == null ? "auf Anfrage" : formatEuroExact(baseTotal)}
-        </p>
-        <p className="mt-1 text-xs text-slate-500">
-          {days > 0
-            ? dailyRate == null
-              ? `${days} Tage`
-              : `${days} × ca. ${formatEuroExact(dailyRate)}`
-            : "–"}
         </p>
       </div>
 
@@ -162,29 +159,6 @@ export function ExtrasPanel({
         <p className="text-sm text-slate-400">Keine Extras hinterlegt.</p>
       )}
 
-      <div className="border-t border-white/10 pt-4">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-              Gesamt
-            </p>
-            <p className="mt-1 text-sm text-slate-400">
-              {days > 0 ? `${days} Miettage` : "–"}
-              {extrasTotal > 0 ? ` · Extras ${formatEuroExact(extrasTotal)}` : ""}
-            </p>
-          </div>
-          <p className="text-3xl font-semibold tabular-nums text-white">
-            {grandTotal == null ? "auf Anfrage" : formatEuroExact(grandTotal)}
-          </p>
-        </div>
-        {depositEur ? (
-          <p className="mt-2 text-xs text-slate-500">Kaution: {depositEur} €</p>
-        ) : null}
-        {paymentNote ? (
-          <p className="mt-1 text-xs text-slate-500">{paymentNote}</p>
-        ) : null}
-      </div>
-
       <button
         type="button"
         disabled={pending}
@@ -194,6 +168,22 @@ export function ExtrasPanel({
         {pending ? "Weiter…" : "Zur Anfrage"}
         <ArrowRight className="h-4 w-4" />
       </button>
+    </div>
+
+    <BookingPriceSummary
+      days={days}
+      baseTotal={baseTotal}
+      dailyRate={dailyRate}
+      seasonal={seasonal}
+      missingSeasonRates={missingSeasonRates}
+      segments={segments}
+      extrasTotal={extrasTotal}
+      grandTotal={grandTotal}
+      depositEur={depositEur}
+      minRentalDays={minRentalDays}
+      bookingLeadDays={bookingLeadDays}
+      notes={paymentNote ? [paymentNote] : []}
+    />
     </div>
   );
 }

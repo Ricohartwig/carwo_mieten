@@ -1127,6 +1127,93 @@ export async function listCustomers(): Promise<CustomerWithBookingCount[]> {
   }));
 }
 
+/** Mieter mit gleicher E-Mail oder Telefonnummer (normalisiert). */
+export async function listCustomerDuplicateGroups() {
+  const { findCustomerDuplicateGroups } = await import(
+    "@/lib/admin/customer-duplicates"
+  );
+  const customers = await listCustomers();
+  return findCustomerDuplicateGroups(customers);
+}
+
+/**
+ * Merge: Buchungen von `dropId` → `keepId`, leere Felder auffüllen, Duplikat löschen.
+ */
+export async function mergeCustomers(params: {
+  keepId: string;
+  dropId: string;
+}): Promise<{ error?: string; success?: string }> {
+  const { keepId, dropId } = params;
+  if (!keepId || !dropId || keepId === dropId) {
+    return { error: "Zwei unterschiedliche Mieter wählen." };
+  }
+
+  const supabase = await requireAdmin();
+  if (!supabase) return { error: "Supabase nicht konfiguriert." };
+
+  const [{ data: keep }, { data: drop }] = await Promise.all([
+    supabase.from("customers").select("*").eq("id", keepId).maybeSingle(),
+    supabase.from("customers").select("*").eq("id", dropId).maybeSingle(),
+  ]);
+
+  if (!keep || !drop) return { error: "Mieter nicht gefunden." };
+
+  const fill = <T extends string | null>(a: T, b: T): T =>
+    (a == null || String(a).trim() === "" ? b : a) as T;
+
+  const merged = {
+    name: keep.name || drop.name,
+    email: fill(keep.email as string | null, drop.email as string | null),
+    phone: fill(keep.phone as string | null, drop.phone as string | null),
+    street: fill(keep.street as string | null, drop.street as string | null),
+    house_number: fill(
+      keep.house_number as string | null,
+      drop.house_number as string | null,
+    ),
+    postal_code: fill(
+      keep.postal_code as string | null,
+      drop.postal_code as string | null,
+    ),
+    city: fill(keep.city as string | null, drop.city as string | null),
+    country: fill(keep.country as string | null, drop.country as string | null),
+    company: fill(keep.company as string | null, drop.company as string | null),
+    date_of_birth: fill(
+      keep.date_of_birth as string | null,
+      drop.date_of_birth as string | null,
+    ),
+    drivers_license_number: fill(
+      keep.drivers_license_number as string | null,
+      drop.drivers_license_number as string | null,
+    ),
+    notes: [keep.notes, drop.notes].filter(Boolean).join("\n\n") || null,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error: updateKeepError } = await supabase
+    .from("customers")
+    .update(merged)
+    .eq("id", keepId);
+  if (updateKeepError) return { error: updateKeepError.message };
+
+  const { error: reassignError } = await supabase
+    .from("bookings")
+    .update({
+      customer_id: keepId,
+      customer_name: merged.name,
+      customer_email: merged.email,
+    })
+    .eq("customer_id", dropId);
+  if (reassignError) return { error: reassignError.message };
+
+  const { error: deleteError } = await supabase
+    .from("customers")
+    .delete()
+    .eq("id", dropId);
+  if (deleteError) return { error: deleteError.message };
+
+  return { success: "Mieter zusammengeführt." };
+}
+
 export async function searchCustomers(
   query: string,
   limit = 20,

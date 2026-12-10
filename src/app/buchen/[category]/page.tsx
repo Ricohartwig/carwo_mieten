@@ -1,4 +1,5 @@
 import { BookingAvailability } from "@/components/booking/AvailabilityCalendar";
+import { BookingPriceSummary } from "@/components/booking/BookingPriceSummary";
 import { BookingShell } from "@/components/booking/BookingShell";
 import { ContactCard } from "@/components/booking/ContactCard";
 import { VehiclePicker } from "@/components/booking/VehiclePicker";
@@ -52,13 +53,15 @@ export default async function CategoryBookingPage({
     embed: query.embed,
   });
 
+  const days = rentalDayCount(query.start, query.end);
+
   return (
     <BookingShell
       step="fahrzeug"
       embed={query.embed}
       backHref={`/buchen/zeitraum?${backQs}`}
     >
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(280px,0.85fr)]">
         <div className="space-y-8">
           <header className="carwo-rise">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-carwo-yellow">
@@ -80,9 +83,7 @@ export default async function CategoryBookingPage({
               occupiedDates={detail.occupiedDates}
             />
           </section>
-        </div>
 
-        <div className="space-y-8">
           <VehiclePicker
             category={detail.category}
             start={query.start}
@@ -92,9 +93,23 @@ export default async function CategoryBookingPage({
             vehicles={detail.availableVehicles}
             baseTotal={price.baseTotal}
             dailyRate={price.dailyRate}
-            days={rentalDayCount(query.start, query.end)}
+            days={days}
             seasonal={price.seasonal}
             embed={query.embed}
+          />
+        </div>
+
+        <div className="space-y-8">
+          <BookingPriceSummary
+            days={days}
+            baseTotal={price.baseTotal}
+            dailyRate={price.dailyRate}
+            seasonal={price.seasonal}
+            missingSeasonRates={price.missingSeasonRates}
+            segments={price.segments}
+            minRentalDays={settings.min_rental_days}
+            bookingLeadDays={settings.booking_lead_days}
+            depositEur={settings.deposit_eur}
           />
           <ContactCard
             name={settings.contact_name}
