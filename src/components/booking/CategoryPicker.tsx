@@ -67,6 +67,9 @@ export function CategoryPicker({
                 <h3 className="text-2xl font-semibold tracking-tight text-white">
                   {offer.familyLabel}
                 </h3>
+                {offer.sampleName ? (
+                  <p className="text-sm text-slate-200/90">{offer.sampleName}</p>
+                ) : null}
                 <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
                   <div>
                     <p className="text-sm text-slate-300">

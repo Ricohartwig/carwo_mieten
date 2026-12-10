@@ -1,8 +1,12 @@
 # CarWo Mieter-App – Versionsverlauf
 
-Kurze nummerierte Admin-/Produkt-Doku. Aktuell: **1.0.2**.
+Kurze nummerierte Admin-/Produkt-Doku. Aktuell: **1.0.3**.
 
 Die Admin-Anzeige speist sich aus `src/lib/admin/version-history.ts`.
+
+## 1.0.3 – Kategorie-Heldenbilder
+
+- Heldenbilder je Mietklasse (Challenger V217/C194/C387/S194/260/317/Vollintegriert, Caravelair Alba 400/486/496) im öffentlichen Buchungsflow.
 
 ## 1.0.2 – Buchung nur nach Mietklasse
 
