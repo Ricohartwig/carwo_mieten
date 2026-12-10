@@ -391,8 +391,8 @@ export function BookingForm({
             defaultValue={booking?.booking_number ?? suggestedBookingNumber ?? ""}
             required
             disabled={isPending}
-            placeholder="CW-2026-001"
-            hint="Muss eindeutig sein (z. B. CW-2026-101)."
+            placeholder="2026-0001"
+            hint="Fortlaufend im Format JJJJ-0001 (z. B. 2026-0001)."
           />
           <label className="flex w-full flex-col gap-1.5 text-sm text-slate-700">
             <span className="font-medium text-slate-800">Buchungsstatus *</span>
