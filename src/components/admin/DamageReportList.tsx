@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  closeDamageReportAction,
   replyAsStaffToDamageReportAction,
   updateDamageReportStatusAction,
   type DamageAdminState,
 } from "@/app/admin/(panel)/damage-reports/actions";
+import { CloseDamageButton } from "@/components/admin/CloseDamageButton";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import type { DamageReportWithRelations } from "@/lib/admin/data";
@@ -137,23 +137,11 @@ export function DamageReportList({
                         {status.label}
                       </Button>
                     ))}
-                    <Button
-                      type="button"
-                      size="md"
-                      variant={closed ? "secondary" : "primary"}
-                      disabled={closed || (pending && pendingId === report.id)}
-                      onClick={() => {
-                        setPendingId(report.id);
-                        startTransition(async () => {
-                          const result = await closeDamageReportAction(report.id);
-                          setFlash(result.success ?? result.error ?? null);
-                          router.refresh();
-                          setPendingId(null);
-                        });
-                      }}
-                    >
-                      {closed ? "Behoben" : "Behoben + Werkstatt-Mail"}
-                    </Button>
+                    <CloseDamageButton
+                      reportId={report.id}
+                      closed={closed}
+                      onResult={(message) => setFlash(message)}
+                    />
                   </div>
                 </div>
               </div>
@@ -183,6 +171,20 @@ export function DamageReportList({
                             Admin
                           </dt>
                           <dd>{report.closed_by_email ?? "–"}</dd>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <dt className="text-xs uppercase tracking-[0.12em] text-slate-500">
+                            Schadenrechnung
+                          </dt>
+                          <dd>
+                            {report.invoice_confirmed_at
+                              ? `Bestätigt ${formatBerlin(report.invoice_confirmed_at)}${
+                                  report.invoice_confirmed_by_email
+                                    ? ` · ${report.invoice_confirmed_by_email}`
+                                    : ""
+                                }`
+                              : "–"}
+                          </dd>
                         </div>
                       </dl>
                     </div>

@@ -1,8 +1,7 @@
 "use client";
 
-import { closeDamageReportAction } from "@/app/admin/(panel)/damage-reports/actions";
+import { CloseDamageButton } from "@/components/admin/CloseDamageButton";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
 import type {
   BookingListItem,
@@ -18,8 +17,7 @@ import {
   Printer,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 
 function kindLabel(kind: string) {
   return DAMAGE_REPORT_KINDS.find((item) => item.value === kind)?.label ?? kind;
@@ -99,10 +97,7 @@ export function DashboardOpsSections({
   todaysDepartures,
   todaysReturns,
 }: Props) {
-  const router = useRouter();
-  const [pendingId, setPendingId] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
   const openReturns = todaysReturns.filter((b) => !b.returned_at).length;
 
   return (
@@ -115,7 +110,7 @@ export function DashboardOpsSections({
               Offene Schäden
             </CardTitle>
             <p className="mt-1 text-sm text-slate-600">
-              Bleiben offen, bis du hier „Behoben“ setzt – danach in der
+              Abschluss nur mit Bestätigung der Schadenrechnung – danach in der
               Fahrzeughistorie.
             </p>
           </div>
@@ -170,24 +165,11 @@ export function DashboardOpsSections({
                     {formatDateDe(report.created_at.slice(0, 10))}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      size="md"
-                      disabled={pending && pendingId === report.id}
-                      onClick={() => {
-                        setPendingId(report.id);
-                        startTransition(async () => {
-                          const result = await closeDamageReportAction(
-                            report.id,
-                          );
-                          setFlash(result.success ?? result.error ?? null);
-                          router.refresh();
-                          setPendingId(null);
-                        });
-                      }}
-                    >
-                      Behoben
-                    </Button>
+                    <CloseDamageButton
+                      reportId={report.id}
+                      label="Behoben"
+                      onResult={(message) => setFlash(message)}
+                    />
                     <Link
                       href="/admin/damage-reports"
                       className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"

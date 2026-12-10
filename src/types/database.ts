@@ -73,6 +73,9 @@ export interface DamageReport {
   closed_at: string | null;
   closed_by_email: string | null;
   closed_summary: string | null;
+  /** Bestätigung: Schadenrechnung an Kunden ausgestellt (Pflicht vor Abschluss). */
+  invoice_confirmed_at: string | null;
+  invoice_confirmed_by_email: string | null;
   created_at: string;
 }
 
