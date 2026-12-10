@@ -9,7 +9,7 @@ import {
   resolvePublicBasePrice,
 } from "@/lib/booking/data";
 import { buildBookingQuery, parseBookingSearchParams } from "@/lib/booking/params";
-import { computeBookingPrice } from "@/lib/booking/pricing";
+import { computeBookingPrice, parseEuroSetting } from "@/lib/booking/pricing";
 import { isMietklasseCode, mietklasseLabel } from "@/lib/mietklassen";
 import { formatDateDe } from "@/lib/utils/format";
 import { redirect } from "next/navigation";
@@ -53,11 +53,13 @@ export default async function CheckoutPage({
     flatDailyRate: detail.dailyRate,
   });
 
+  const handoverFee = parseEuroSetting(settings.handover_fee_eur);
   const price = computeBookingPrice({
     startDate: query.start,
     endDate: query.end,
     dailyRate: resolved.dailyRate,
     baseTotalOverride: resolved.baseTotal,
+    handoverFeeEur: handoverFee,
     extras,
     selectedExtraIds: query.extras,
   });
@@ -87,6 +89,7 @@ export default async function CheckoutPage({
           embed={query.embed}
           paymentNote={settings.payment_note}
           depositEur={settings.deposit_eur}
+          handoverFee={price.handoverFee}
           grandTotal={price.grandTotal}
           days={price.days}
           vehicleLabel={`${vehicle.name} · ${mietklasseLabel(category)}`}

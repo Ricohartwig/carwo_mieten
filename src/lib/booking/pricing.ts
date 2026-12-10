@@ -69,6 +69,8 @@ export type PriceBreakdown = {
   dailyRate: number | null;
   baseTotal: number | null;
   extrasTotal: number;
+  /** Fixe Übergabepauschale pro Buchung (EUR). */
+  handoverFee: number;
   grandTotal: number | null;
   extraLines: Array<{
     id: string;
@@ -79,12 +81,23 @@ export type PriceBreakdown = {
   }>;
 };
 
+/** Betrag aus rental_settings (z. B. „160“ / „160,00“). */
+export function parseEuroSetting(value: string | null | undefined): number {
+  if (value == null) return 0;
+  const normalized = String(value).trim().replace(/\s/g, "").replace(",", ".");
+  if (!normalized) return 0;
+  const amount = Number.parseFloat(normalized);
+  return Number.isFinite(amount) && amount >= 0 ? amount : 0;
+}
+
 export function computeBookingPrice(params: {
   startDate: string;
   endDate: string;
   dailyRate: number | null;
   /** Wenn gesetzt, ersetzt flat dailyRate × Tage (Saisonpreis). */
   baseTotalOverride?: number | null;
+  /** Fixe Übergabepauschale (Standard 160). */
+  handoverFeeEur?: number | null;
   extras: Array<Pick<RentalExtra, "id" | "name" | "price" | "pricing_type">>;
   selectedExtraIds: string[];
 }): PriceBreakdown {
@@ -99,6 +112,8 @@ export function computeBookingPrice(params: {
     params.baseTotalOverride === undefined
       ? flatBase
       : params.baseTotalOverride;
+
+  const handoverFee = Math.max(0, Number(params.handoverFeeEur) || 0);
 
   const selected = new Set(params.selectedExtraIds);
   const extraLines = params.extras
@@ -117,13 +132,16 @@ export function computeBookingPrice(params: {
 
   const extrasTotal = extraLines.reduce((sum, line) => sum + line.lineTotal, 0);
   const grandTotal =
-    baseTotal == null ? null : Math.round((baseTotal + extrasTotal) * 100) / 100;
+    baseTotal == null
+      ? null
+      : Math.round((baseTotal + extrasTotal + handoverFee) * 100) / 100;
 
   return {
     days,
     dailyRate,
     baseTotal,
     extrasTotal,
+    handoverFee,
     grandTotal,
     extraLines,
   };

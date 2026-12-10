@@ -106,6 +106,7 @@ h3 {
 /**
  * Native date/time auf dunklem /buchen-UI: Browser zeichnet den Wert sonst
  * oft schwarz → unsichtbar. Helle Felder + color-scheme light.
+ * WebKit-Datetime-Edit-Farben explizit setzen (Chrome/Safari).
  */
 .carwo-datetime-field {
   color-scheme: light;
@@ -117,6 +118,18 @@ h3 {
 .carwo-datetime-field::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: 0.75;
+}
+
+.carwo-datetime-field::-webkit-datetime-edit,
+.carwo-datetime-field::-webkit-datetime-edit-fields-wrapper,
+.carwo-datetime-field::-webkit-datetime-edit-text,
+.carwo-datetime-field::-webkit-datetime-edit-month-field,
+.carwo-datetime-field::-webkit-datetime-edit-day-field,
+.carwo-datetime-field::-webkit-datetime-edit-year-field,
+.carwo-datetime-field::-webkit-datetime-edit-hour-field,
+.carwo-datetime-field::-webkit-datetime-edit-minute-field,
+.carwo-datetime-field::-webkit-datetime-edit-ampm-field {
+  color: var(--carwo-ink);
 }
 
 .carwo-datetime-field:focus {

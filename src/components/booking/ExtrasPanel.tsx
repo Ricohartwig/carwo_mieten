@@ -32,6 +32,7 @@ type ExtrasPanelProps = {
   extras: RentalExtra[];
   initialExtraIds: string[];
   depositEur: string;
+  handoverFee?: number;
   paymentNote: string;
   embed?: boolean;
 };
@@ -53,6 +54,7 @@ export function ExtrasPanel({
   extras,
   initialExtraIds,
   depositEur,
+  handoverFee = 0,
   paymentNote,
   embed = false,
 }: ExtrasPanelProps) {
@@ -75,7 +77,9 @@ export function ExtrasPanel({
   }, [selected, extras, days]);
 
   const grandTotal =
-    baseTotal == null ? null : Math.round((baseTotal + extrasTotal) * 100) / 100;
+    baseTotal == null
+      ? null
+      : Math.round((baseTotal + extrasTotal + handoverFee) * 100) / 100;
 
   function toggleExtra(id: string) {
     setSelected((prev) =>
@@ -178,6 +182,7 @@ export function ExtrasPanel({
       missingSeasonRates={missingSeasonRates}
       segments={segments}
       extrasTotal={extrasTotal}
+      handoverFee={handoverFee}
       grandTotal={grandTotal}
       depositEur={depositEur}
       minRentalDays={minRentalDays}

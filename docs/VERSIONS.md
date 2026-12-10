@@ -1,8 +1,13 @@
 # CarWo Mieter-App – Versionsverlauf
 
-Kurze nummerierte Admin-/Produkt-Doku. Aktuell: **1.0.0**.
+Kurze nummerierte Admin-/Produkt-Doku. Aktuell: **1.0.1**.
 
 Die Admin-Anzeige speist sich aus `src/lib/admin/version-history.ts`.
+
+## 1.0.1 – Datumsauswahl & Übergabepauschale
+
+- Sichtbare Datumsfelder im Zeitraum-Schritt (deutsches Format + nativer Picker).
+- Fixe Übergabepauschale 160 € je Buchung; Admin: Katalog-Einstellungen.
 
 ## 1.0.0 – CarWo Mieten 1.0 – Buchung, Flotte & Ops live
 

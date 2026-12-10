@@ -138,6 +138,17 @@ export function RentalSettingsForm({
             disabled={isPending}
             hint="Fällig am Abholtag."
           />
+          <Input
+            name="handover_fee_eur"
+            type="number"
+            min={0}
+            step="0.01"
+            label="Übergabepauschale (EUR)"
+            defaultValue={settings.handover_fee_eur ?? "160"}
+            required
+            disabled={isPending}
+            hint="Fix je Buchung im öffentlichen Preisrechner und bei Anfragen."
+          />
         </div>
       </section>
 

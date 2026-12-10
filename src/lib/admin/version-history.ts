@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.0.0";
+export const CURRENT_APP_VERSION = "1.0.1";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -28,6 +28,21 @@ export const CURRENT_APP_VERSION = "1.0.0";
  * 1.0.0 = Produkt-Release: Brand-Buchung, Ops-PDF, Flotte & Preise (#43–#48).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "1.0.1",
+    date: "2026-12-10",
+    title: "Datumsauswahl & Übergabepauschale",
+    items: [
+      {
+        text: "Sichtbare Datumsfelder im /buchen-Zeitraum (DE-Format + Picker)",
+        status: "live",
+      },
+      {
+        text: "Fixe Übergabepauschale 160 € je Buchung, in Admin-Einstellungen anpassbar",
+        status: "live",
+      },
+    ],
+  },
   {
     version: "1.0.0",
     date: "2026-12-10",
