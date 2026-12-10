@@ -21,7 +21,7 @@ export const HANDOVER_CHECKLIST_SECTIONS: ChecklistSectionDef[] = [
   {
     id: "exterior",
     title: "Zustand der Fahrzeug-Außenflächen",
-    hint: "Bei Schäden bitte beschreiben und in der Skizze eintragen.",
+    hint: "Bei Schäden bitte unter Vorschäden / offene Schäden als Text eintragen.",
     items: [
       { key: "exterior.front", label: "Front" },
       { key: "exterior.left", label: "Seitenwand links" },

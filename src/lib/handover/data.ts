@@ -191,3 +191,36 @@ export async function getProtocolBundle(
   const markers = await loadMarkers(protocol.id);
   return { protocol, markers };
 }
+
+/** Nur lesen – kein Anlegen. */
+export async function getProtocolByBookingId(
+  bookingId: string,
+): Promise<HandoverProtocolBundle | null> {
+  await connection();
+  if (!bookingId) return null;
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("handover_protocols")
+    .select("*")
+    .eq("booking_id", bookingId)
+    .maybeSingle();
+  if (error || !data) {
+    if (error) console.error("getProtocolByBookingId", error.message);
+    return null;
+  }
+  const protocol = mapProtocol(data as Record<string, unknown>);
+  const markers = await loadMarkers(protocol.id);
+  return { protocol, markers };
+}
+
+/**
+ * Mieter-Sicht: Protokoll erst nach unterzeichneter Übergabe
+ * (Fahrzeug abgeholt).
+ */
+export async function getSignedProtocolForRenter(
+  bookingId: string,
+): Promise<HandoverProtocolBundle | null> {
+  const bundle = await getProtocolByBookingId(bookingId);
+  if (!bundle?.protocol.handover_signed_at) return null;
+  return bundle;
+}

@@ -49,6 +49,10 @@ export const VERSION_HISTORY: VersionRelease[] = [
         text: "Protokoll ohne Schadensskizzen/Fotos: nur Text-Vorschäden plus offene Fahrzeugschäden",
         status: "offen",
       },
+      {
+        text: "Protokoll kompakt auf eine A4-Seite; Mieter sieht es nach Abholung unter Mein Camper",
+        status: "offen",
+      },
     ],
   },
   {

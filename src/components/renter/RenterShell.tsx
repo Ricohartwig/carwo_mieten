@@ -26,16 +26,27 @@ export function RenterShell({ children }: { children: React.ReactNode }) {
   const { booking, status, vehicleRevealed } = useRenterData();
   const pathname = usePathname();
   const fullscreen = pathname.includes("/ferry-card") && vehicleRevealed;
+  const protocolView = pathname.includes("/vehicle/protocol");
 
   if (fullscreen) {
     return <div className="min-h-full flex-1 bg-carwo-ink">{children}</div>;
+  }
+
+  if (protocolView) {
+    return (
+      <div className="min-h-full flex-1 bg-slate-100 print:bg-white">
+        <div className="mx-auto w-full max-w-[210mm] px-3 py-4 print:max-w-none print:p-0">
+          {children}
+        </div>
+      </div>
+    );
   }
 
   const firstName = booking.customer_name.split(" ")[0] ?? booking.customer_name;
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-lg flex-1 flex-col pb-[calc(5.75rem+env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-30 border-b border-carwo-border/80 bg-white/92 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-carwo-border/80 bg-white/92 backdrop-blur-md print:hidden">
         <div className="flex items-start justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2.5">
@@ -73,7 +84,7 @@ export function RenterShell({ children }: { children: React.ReactNode }) {
       <main className="flex-1 px-4 pt-5">{children}</main>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-carwo-border bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-carwo-border bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md print:hidden"
         aria-label="Hauptnavigation"
       >
         <div className="mx-auto grid max-w-lg grid-cols-4 gap-0.5 px-1.5 pt-1.5">
