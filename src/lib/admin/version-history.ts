@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.1.1";
+export const CURRENT_APP_VERSION = "1.1.2";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -29,13 +29,24 @@ export const CURRENT_APP_VERSION = "1.1.1";
  */
 export const VERSION_HISTORY: VersionRelease[] = [
   {
+    version: "1.1.2",
+    date: "2026-12-10",
+    title: "Protokoll-Prüfer & Mitarbeiter-Accounts",
+    items: [
+      {
+        text: "Kopfdaten: Prüfer als Checkbox (Frank, Steffen, Andreas, Rico); Login für verwaltung/werkstatt/miet/werkstatt2@carwo.de",
+        status: "offen",
+      },
+    ],
+  },
+  {
     version: "1.1.1",
     date: "2026-12-10",
     title: "Admin schneller + klarere Mail-Fehler",
     items: [
       {
         text: "Admin schneller; Berlin-Zeitzone für Status/Buchungsdefaults; Protokoll-Race und öffentliche Overlap-Nachprüfung; Resend-Fehler klarer",
-        status: "offen",
+        status: "live",
       },
     ],
   },

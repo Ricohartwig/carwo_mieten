@@ -20,6 +20,11 @@ import {
   type ChecklistPhase,
   type ChecklistState,
 } from "@/lib/handover/checklist";
+import {
+  inspectorNameForEmail,
+  isProtocolInspectorName,
+  PROTOCOL_INSPECTORS,
+} from "@/lib/handover/inspectors";
 import { compressImageFile, dataUrlToFile } from "@/lib/handover/image";
 import { extraKm, formatIban } from "@/lib/handover/iban";
 import { countNights, formatDateDe, formatDateRangeDe } from "@/lib/utils/format";
@@ -40,7 +45,17 @@ type Props = {
   booking: BookingWithVehicle;
   protocol: HandoverProtocol;
   markers: HandoverMarker[];
+  actorEmail?: string;
 };
+
+function initialInspector(
+  stored: string | null | undefined,
+  actorEmail?: string,
+): string {
+  const value = (stored ?? "").trim();
+  if (value) return value;
+  return inspectorNameForEmail(actorEmail) ?? "";
+}
 
 function OkDefToggle({
   value,
@@ -75,7 +90,12 @@ function OkDefToggle({
   );
 }
 
-export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
+export function ProtocolWorkbench({
+  booking,
+  protocol,
+  markers,
+  actorEmail,
+}: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [flash, setFlash] = useState<string | null>(null);
@@ -91,10 +111,13 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
     HANDOVER_CHECKLIST_SECTIONS[0]?.id ?? "exterior",
   );
   const [checklist, setChecklist] = useState<ChecklistState>(protocol.checklist);
-  const [inspector, setInspector] = useState(
-    phase === "handover"
-      ? protocol.handover_inspector ?? ""
-      : protocol.return_inspector ?? "",
+  const [inspector, setInspector] = useState(() =>
+    initialInspector(
+      phase === "handover"
+        ? protocol.handover_inspector
+        : protocol.return_inspector,
+      actorEmail,
+    ),
   );
   const [odometer, setOdometer] = useState(
     String(
@@ -177,9 +200,12 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
   function switchPhase(next: ChecklistPhase) {
     setPhase(next);
     setInspector(
-      next === "handover"
-        ? protocol.handover_inspector ?? ""
-        : protocol.return_inspector ?? "",
+      initialInspector(
+        next === "handover"
+          ? protocol.handover_inspector
+          : protocol.return_inspector,
+        actorEmail,
+      ),
     );
     setOdometer(
       String(
@@ -428,16 +454,43 @@ export function ProtocolWorkbench({ booking, protocol, markers }: Props) {
 
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="text-sm font-semibold text-slate-900">Kopfdaten</h2>
-        <label className="block text-sm">
-          <span className="font-medium text-slate-800">Prüfer</span>
-          <input
-            value={inspector}
-            disabled={readonlyLocked || pending}
-            onChange={(e) => setInspector(e.target.value)}
-            className="mt-1 min-h-12 w-full rounded-xl border border-slate-200 px-3"
-            placeholder="Name / Kürzel"
-          />
-        </label>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-slate-800">Prüfer</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {PROTOCOL_INSPECTORS.map((row) => {
+              const checked = inspector === row.name;
+              return (
+                <label
+                  key={row.name}
+                  className={cn(
+                    "flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-medium",
+                    checked
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-800",
+                    (readonlyLocked || pending) && "cursor-not-allowed opacity-60",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-amber-500"
+                    checked={checked}
+                    disabled={readonlyLocked || pending}
+                    onChange={() =>
+                      setInspector(checked ? "" : row.name)
+                    }
+                  />
+                  {row.name}
+                </label>
+              );
+            })}
+          </div>
+          {inspector && !isProtocolInspectorName(inspector) ? (
+            <p className="text-xs text-amber-800">
+              Gespeicherter Prüfer „{inspector}“ – bitte einen der Namen
+              wählen.
+            </p>
+          ) : null}
+        </fieldset>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
             <span className="font-medium text-slate-800">Kilometerstand</span>
