@@ -2,6 +2,7 @@ import { ProtocolWorkbench } from "@/components/admin/protocol/ProtocolWorkbench
 import { getBooking } from "@/lib/admin/data";
 import { requireAdminSession } from "@/lib/auth/require-admin";
 import { getOrCreateProtocolForBooking } from "@/lib/handover/data";
+import { listOpenVehicleDamages } from "@/lib/handover/open-damages";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,11 +22,16 @@ async function ProtocolContent({ bookingId }: { bookingId: string }) {
   ]);
   if (!booking || !bundle) notFound();
 
+  const openDamages = await listOpenVehicleDamages(
+    booking.vehicle_id ?? bundle.protocol.vehicle_id,
+  );
+
   return (
     <ProtocolWorkbench
       booking={booking}
       protocol={bundle.protocol}
       markers={bundle.markers}
+      openDamages={openDamages}
       actorEmail={actor.email}
     />
   );

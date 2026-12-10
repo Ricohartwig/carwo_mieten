@@ -45,6 +45,10 @@ export const VERSION_HISTORY: VersionRelease[] = [
         text: "Blue-Füllstand analog Dieselfüllmenge (Presets + Freitext)",
         status: "offen",
       },
+      {
+        text: "Protokoll ohne Schadensskizzen/Fotos: nur Text-Vorschäden plus offene Fahrzeugschäden",
+        status: "offen",
+      },
     ],
   },
   {

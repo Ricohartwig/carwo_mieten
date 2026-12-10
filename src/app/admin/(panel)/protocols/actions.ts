@@ -171,9 +171,10 @@ export async function addMarkerAction(
   const bookingId = String(formData.get("booking_id") ?? "");
   const vehicleId = String(formData.get("vehicle_id") ?? "");
   const phase = String(formData.get("phase") ?? "") as HandoverPhase;
-  const sketchView = String(formData.get("sketch_view") ?? "") as HandoverSketchView;
-  const xPct = Number(formData.get("x_pct"));
-  const yPct = Number(formData.get("y_pct"));
+  // Skizzen entfernt: Position nur noch intern mit Defaults
+  const sketchView: HandoverSketchView = "front_left";
+  const xPct = 50;
+  const yPct = 50;
   const note = String(formData.get("note") ?? "").trim();
   const issueTypeRaw = String(formData.get("issue_type") ?? "").trim();
   const issueType =
@@ -188,11 +189,8 @@ export async function addMarkerAction(
   if (phase !== "handover" && phase !== "return") {
     return { error: "Ungültige Phase." };
   }
-  if (sketchView !== "front_left" && sketchView !== "rear_right") {
-    return { error: "Ungültige Skizzenansicht." };
-  }
-  if (!Number.isFinite(xPct) || !Number.isFinite(yPct)) {
-    return { error: "Marker-Position ungültig." };
+  if (!note) {
+    return { error: "Bitte den Schaden kurz beschreiben." };
   }
 
   const supabase = createAdminClient();
@@ -223,49 +221,33 @@ export async function addMarkerAction(
 
   if (error || !marker) return { error: error?.message ?? "Marker fehlgeschlagen." };
 
-  const files = formData.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
-  const photoUrls: string[] = [];
-  for (const file of files) {
-    const uploaded = await uploadCarwoAsset(file, "protocol");
-    if ("error" in uploaded) return { error: uploaded.error };
-    photoUrls.push(uploaded.url);
-    await supabase.from("handover_marker_photos").insert({
-      marker_id: marker.id,
-      photo_url: uploaded.url,
-    });
-  }
+  // Text-Eintrag ohne Skizze/Fotos; Schadenbericht für offene Fahrzeugliste
+  const kind = phase === "handover" ? "vorschaden" : "ruecknahme";
+  const { data: report, error: reportError } = await supabase
+    .from("damage_reports")
+    .insert({
+      booking_id: bookingId,
+      vehicle_id: vehicleId,
+      kind,
+      note,
+      photo_url: "",
+      status: "neu",
+    })
+    .select("id")
+    .single();
 
-  // damage_reports.photo_url ist NOT NULL — nur mit Foto spiegeln
-  if (photoUrls[0]) {
-    const kind = phase === "handover" ? "vorschaden" : "ruecknahme";
-    const { data: report, error: reportError } = await supabase
-      .from("damage_reports")
-      .insert({
-        booking_id: bookingId,
-        vehicle_id: vehicleId,
-        kind,
-        note:
-          note ||
-          (phase === "handover"
-            ? `Vorschaden Marker ${nextNo}`
-            : `Rücknahme Marker ${nextNo}`),
-        photo_url: photoUrls[0],
-        status: "neu",
-      })
-      .select("id")
-      .single();
-
-    if (!reportError && report) {
-      await supabase
-        .from("handover_markers")
-        .update({ damage_report_id: report.id })
-        .eq("id", marker.id);
-    }
+  if (!reportError && report) {
+    await supabase
+      .from("handover_markers")
+      .update({ damage_report_id: report.id })
+      .eq("id", marker.id);
+  } else if (reportError) {
+    console.error("addMarkerAction damage_reports", reportError.message);
   }
 
   revalidateProtocol(bookingId, protocolId);
   return {
-    success: "Schadenmarker gespeichert.",
+    success: phase === "handover" ? "Vorschaden eingetragen." : "Schaden eingetragen.",
     protocolId,
     markerId: String(marker.id),
   };

@@ -8,7 +8,6 @@ import {
   updateDepositStatusAction,
 } from "@/app/admin/(panel)/protocols/actions";
 import { SignaturePad } from "@/components/admin/protocol/SignaturePad";
-import { VehicleSketch } from "@/components/admin/protocol/VehicleSketch";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import {
@@ -26,21 +25,25 @@ import {
   isProtocolInspectorName,
   PROTOCOL_INSPECTORS,
 } from "@/lib/handover/inspectors";
-import { compressImageFile, dataUrlToFile } from "@/lib/handover/image";
+import { dataUrlToFile } from "@/lib/handover/image";
 import { extraKm, formatIban } from "@/lib/handover/iban";
 import {
   computeKmFreeUntil,
   FREE_KM_PER_BOOKING_DAY,
   parseOdometerInput,
 } from "@/lib/handover/km";
+import type { OpenVehicleDamage } from "@/lib/handover/open-damages";
 import { countNights, formatDateDe, formatDateRangeDe } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import type { BookingWithVehicle } from "@/lib/admin/data";
+import {
+  DAMAGE_REPORT_KINDS,
+  DAMAGE_REPORT_STATUSES,
+} from "@/types/database";
 import type {
   HandoverIssueType,
   HandoverMarker,
   HandoverProtocol,
-  HandoverSketchView,
 } from "@/types/handover";
 import { ChevronDown, Printer } from "lucide-react";
 import Link from "next/link";
@@ -51,6 +54,7 @@ type Props = {
   booking: BookingWithVehicle;
   protocol: HandoverProtocol;
   markers: HandoverMarker[];
+  openDamages?: OpenVehicleDamage[];
   actorEmail?: string;
 };
 
@@ -125,10 +129,21 @@ function OkDefToggle({
   );
 }
 
+function damageKindLabel(kind: string): string {
+  return DAMAGE_REPORT_KINDS.find((row) => row.value === kind)?.label ?? kind;
+}
+
+function damageStatusLabel(status: string): string {
+  return (
+    DAMAGE_REPORT_STATUSES.find((row) => row.value === status)?.label ?? status
+  );
+}
+
 export function ProtocolWorkbench({
   booking,
   protocol,
   markers,
+  openDamages = [],
   actorEmail,
 }: Props) {
   const router = useRouter();
@@ -217,14 +232,8 @@ export function ProtocolWorkbench({
       : "",
   );
   const [signature, setSignature] = useState<string | null>(null);
-  const [draftMarker, setDraftMarker] = useState<{
-    view: HandoverSketchView;
-    xPct: number;
-    yPct: number;
-  } | null>(null);
   const [markerNote, setMarkerNote] = useState("");
   const [markerType, setMarkerType] = useState<HandoverIssueType>("beschaedigung");
-  const [markerFiles, setMarkerFiles] = useState<FileList | null>(null);
 
   const vehicle = booking.vehicles;
   const nights = bookingDays;
@@ -296,7 +305,7 @@ export function ProtocolWorkbench({
       ),
     );
     setSignature(null);
-    setDraftMarker(null);
+    setMarkerNote("");
     setError(null);
   }
 
@@ -362,32 +371,25 @@ export function ProtocolWorkbench({
   }
 
   function saveMarker() {
-    if (!draftMarker) return;
+    const note = markerNote.trim();
+    if (!note) {
+      setError("Bitte den Schaden kurz beschreiben.");
+      return;
+    }
     setError(null);
     const fd = new FormData();
     fd.set("protocol_id", protocol.id);
     fd.set("booking_id", booking.id);
     fd.set("vehicle_id", booking.vehicle_id ?? protocol.vehicle_id);
     fd.set("phase", phase);
-    fd.set("sketch_view", draftMarker.view);
-    fd.set("x_pct", String(draftMarker.xPct));
-    fd.set("y_pct", String(draftMarker.yPct));
-    fd.set("note", markerNote);
+    fd.set("note", note);
     if (phase === "return") fd.set("issue_type", markerType);
     startTransition(async () => {
-      if (markerFiles) {
-        for (const file of Array.from(markerFiles)) {
-          const compressed = await compressImageFile(file);
-          fd.append("photos", compressed);
-        }
-      }
       const result = await addMarkerAction(fd);
       if (result.error) setError(result.error);
       else {
-        setFlash(result.success ?? "Marker gespeichert.");
-        setDraftMarker(null);
+        setFlash(result.success ?? "Schaden eingetragen.");
         setMarkerNote("");
-        setMarkerFiles(null);
         router.refresh();
       }
     });
@@ -774,29 +776,52 @@ export function ProtocolWorkbench({
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="text-sm font-semibold text-slate-900">
           {phase === "handover"
-            ? "Schäden vor Miet-Übergabe"
+            ? "Vorschäden / offene Schäden"
             : "Rücknahme: Schäden / Mängel"}
         </h2>
         <p className="text-xs text-slate-500">
-          Blau = Vorschaden (schreibgeschützt). Rot = neu in dieser Phase.
+          Nur Text – keine Skizzen oder Fotos. Offene Schäden am Fahrzeug
+          werden mit angezeigt.
         </p>
-        <VehicleSketch
-          view="front_left"
-          markers={phaseMarkers}
-          interactive={!readonlyLocked}
-          onPlace={(view, xPct, yPct) => setDraftMarker({ view, xPct, yPct })}
-        />
-        <VehicleSketch
-          view="rear_right"
-          markers={phaseMarkers}
-          interactive={!readonlyLocked}
-          onPlace={(view, xPct, yPct) => setDraftMarker({ view, xPct, yPct })}
-        />
 
-        {draftMarker ? (
-          <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
-            <p className="text-sm font-semibold text-amber-950">
-              Neuer Marker · {draftMarker.view}
+        {openDamages.length > 0 ? (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Offen am Fahrzeug
+            </p>
+            <ul className="space-y-2">
+              {openDamages.map((damage) => (
+                <li
+                  key={damage.id}
+                  className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm"
+                >
+                  <p className="font-semibold text-slate-900">
+                    {damageKindLabel(damage.kind)} ·{" "}
+                    {damageStatusLabel(damage.status)}
+                  </p>
+                  <p className="text-slate-700">{damage.note || "–"}</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {formatDateDe(damage.created_at)}
+                    {damage.booking_id === booking.id
+                      ? " · diese Buchung"
+                      : null}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500">
+            Keine offenen Schäden am Fahrzeug.
+          </p>
+        )}
+
+        {!readonlyLocked ? (
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <p className="text-sm font-semibold text-slate-900">
+              {phase === "handover"
+                ? "Vorschaden eintragen"
+                : "Schaden / Mangel eintragen"}
             </p>
             {phase === "return" ? (
               <select
@@ -817,60 +842,37 @@ export function ProtocolWorkbench({
               value={markerNote}
               onChange={(e) => setMarkerNote(e.target.value)}
               rows={3}
-              placeholder="Beschreibung"
+              placeholder="z. B. Kratzer Stoßstange hinten links, Delle Tür Beifahrer…"
               className="min-h-24 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
             />
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              multiple
-              onChange={(e) => setMarkerFiles(e.target.files)}
-              className="block w-full text-sm"
-            />
-            <div className="flex gap-2">
-              <Button type="button" disabled={pending} onClick={saveMarker}>
-                Marker speichern
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setDraftMarker(null)}
-              >
-                Abbrechen
-              </Button>
-            </div>
+            <Button type="button" disabled={pending} onClick={saveMarker}>
+              Eintragen
+            </Button>
           </div>
         ) : null}
 
-        <ul className="space-y-2">
-          {phaseMarkers.map((marker) => (
-            <li
-              key={marker.id}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-            >
-              <p className="font-semibold text-slate-900">
-                #{marker.marker_no}
-                {marker.is_readonly ? " · Vorschaden" : ""}
-                {marker.issue_type ? ` · ${marker.issue_type}` : ""}
-              </p>
-              <p className="text-slate-700">{marker.note || "–"}</p>
-              {marker.photos.length > 0 ? (
-                <div className="mt-2 flex gap-2 overflow-x-auto">
-                  {marker.photos.map((photo) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={photo.id}
-                      src={photo.photo_url}
-                      alt=""
-                      className="h-16 w-16 rounded-lg object-cover"
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        {phaseMarkers.length > 0 ? (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              In diesem Protokoll
+            </p>
+            <ul className="space-y-2">
+              {phaseMarkers.map((marker) => (
+                <li
+                  key={marker.id}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                >
+                  <p className="font-semibold text-slate-900">
+                    #{marker.marker_no}
+                    {marker.is_readonly ? " · übernommen" : " · neu"}
+                    {marker.issue_type ? ` · ${marker.issue_type}` : ""}
+                  </p>
+                  <p className="text-slate-700">{marker.note || "–"}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       {phase === "handover" ? (

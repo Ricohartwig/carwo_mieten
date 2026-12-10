@@ -118,29 +118,20 @@ async function PrintContent({ bookingId }: { bookingId: string }) {
       </section>
 
       <section className="space-y-2 text-sm">
-        <h2 className="font-semibold">Schadensmarker</h2>
+        <h2 className="font-semibold">Schäden / Vorschäden</h2>
         {markers.length === 0 ? (
-          <p>Keine Marker.</p>
+          <p>Keine Einträge.</p>
         ) : (
           <ul className="space-y-2">
             {markers.map((marker) => (
               <li key={marker.id} className="border border-slate-200 p-2">
                 <p className="font-medium">
-                  {marker.phase} #{marker.marker_no}
-                  {marker.is_readonly ? " · Vorschaden" : ""}
+                  {marker.phase === "handover" ? "Übergabe" : "Rücknahme"} #
+                  {marker.marker_no}
+                  {marker.is_readonly ? " · übernommen" : ""}
+                  {marker.issue_type ? ` · ${marker.issue_type}` : ""}
                 </p>
                 <p>{marker.note || "–"}</p>
-                <div className="mt-1 flex flex-wrap gap-2">
-                  {marker.photos.map((photo) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={photo.id}
-                      src={photo.photo_url}
-                      alt=""
-                      className="h-16 w-16 object-cover"
-                    />
-                  ))}
-                </div>
               </li>
             ))}
           </ul>
