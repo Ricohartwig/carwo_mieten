@@ -1,0 +1,54 @@
+import { ProtocolWorkbench } from "@/components/admin/protocol/ProtocolWorkbench";
+import { getBooking } from "@/lib/admin/data";
+import { getOrCreateProtocolForBooking } from "@/lib/handover/data";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+export const metadata: Metadata = {
+  title: "Übergabe-/Rücknahmeprotokoll",
+};
+
+export const instant = false;
+
+async function ProtocolContent({ bookingId }: { bookingId: string }) {
+  const [booking, bundle] = await Promise.all([
+    getBooking(bookingId),
+    getOrCreateProtocolForBooking(bookingId),
+  ]);
+  if (!booking || !bundle) notFound();
+
+  return (
+    <ProtocolWorkbench
+      booking={booking}
+      protocol={bundle.protocol}
+      markers={bundle.markers}
+    />
+  );
+}
+
+export default async function ProtocolPage({
+  params,
+}: {
+  params: Promise<{ bookingId: string }>;
+}) {
+  const { bookingId } = await params;
+  return (
+    <div className="space-y-4">
+      <Link
+        href={`/admin/bookings/${bookingId}`}
+        className="text-sm font-medium text-slate-600 underline-offset-4 hover:underline"
+      >
+        ← Zurück zur Buchung
+      </Link>
+      <Suspense
+        fallback={
+          <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+        }
+      >
+        <ProtocolContent bookingId={bookingId} />
+      </Suspense>
+    </div>
+  );
+}

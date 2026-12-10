@@ -86,6 +86,20 @@ async function EditBookingContent({
           </p>
         ) : null}
       </div>
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <p className="font-semibold text-slate-900">
+          Übergabe-/Rücknahmeprotokoll
+        </p>
+        <p className="mt-1 text-sm text-slate-600">
+          Digitales Protokoll mit Skizze, Fotos, Checkliste und Unterschriften.
+        </p>
+        <Link
+          href={`/admin/protocols/${booking.id}`}
+          className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white"
+        >
+          Protokoll öffnen
+        </Link>
+      </div>
       <ReturnHandoverPanel
         bookingId={booking.id}
         vehicleId={booking.vehicle_id}

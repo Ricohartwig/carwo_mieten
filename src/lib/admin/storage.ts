@@ -11,7 +11,7 @@ function sanitizeFileName(name: string): string {
 
 export async function uploadCarwoAsset(
   file: File,
-  folder: "vehicles" | "floorplans" | "damage",
+  folder: "vehicles" | "floorplans" | "damage" | "signatures" | "protocol",
 ): Promise<{ url: string } | { error: string }> {
   if (!file || file.size === 0) {
     return { error: "Keine Datei ausgewählt." };
