@@ -670,3 +670,8 @@ on conflict (trigger_key) do nothing;
 -- (angewandt via migration_damage_invoice_confirmed.sql)
 -- payment_reminder_subject / payment_reminder_body:
 -- (angewandt via migration_payment_reminder_template.sql)
+
+-- ---------------------------------------------------------------------------
+-- handover_protocols / handover_markers / handover_marker_photos (additive)
+-- Vollständiges Create: migration_handover_protocols.sql
+-- ---------------------------------------------------------------------------

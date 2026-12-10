@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.0.14";
+export const CURRENT_APP_VERSION = "1.1.0";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -29,13 +29,24 @@ export const CURRENT_APP_VERSION = "1.0.14";
  */
 export const VERSION_HISTORY: VersionRelease[] = [
   {
+    version: "1.1.0",
+    date: "2026-12-10",
+    title: "Digitales Übergabe-/Rücknahmeprotokoll",
+    items: [
+      {
+        text: "Mobile-first Protokoll mit zwei Phasen, Akkordeons, Skizze, Fotos, Unterschriften, Kaution und Druck; Restore-Tag restore-1.0.11",
+        status: "offen",
+      },
+    ],
+  },
+  {
     version: "1.0.14",
     date: "2026-12-10",
     title: "Admin-Navigation übersichtlicher",
     items: [
       {
         text: "Linke Navigation in Gruppen (Betrieb, Kunden, Angebot, Bindung, System) mit kürzeren Labels",
-        status: "offen",
+        status: "live",
       },
     ],
   },
