@@ -83,6 +83,8 @@ export function computeBookingPrice(params: {
   startDate: string;
   endDate: string;
   dailyRate: number | null;
+  /** Wenn gesetzt, ersetzt flat dailyRate × Tage (Saisonpreis). */
+  baseTotalOverride?: number | null;
   extras: Array<Pick<RentalExtra, "id" | "name" | "price" | "pricing_type">>;
   selectedExtraIds: string[];
 }): PriceBreakdown {
@@ -91,8 +93,12 @@ export function computeBookingPrice(params: {
     params.dailyRate == null || Number.isNaN(Number(params.dailyRate))
       ? null
       : Number(params.dailyRate);
-  const baseTotal =
+  const flatBase =
     dailyRate == null || days <= 0 ? null : dailyRate * days;
+  const baseTotal =
+    params.baseTotalOverride === undefined
+      ? flatBase
+      : params.baseTotalOverride;
 
   const selected = new Set(params.selectedExtraIds);
   const extraLines = params.extras

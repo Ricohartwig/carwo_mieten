@@ -1,0 +1,131 @@
+import { BookingShell } from "@/components/booking/BookingShell";
+import { ContactCard } from "@/components/booking/ContactCard";
+import { ExtrasPanel } from "@/components/booking/ExtrasPanel";
+import {
+  getCategoryDetail,
+  getPublicRentalSettings,
+  getPublicVehicleById,
+  listActiveRentalExtras,
+  resolvePublicBasePrice,
+} from "@/lib/booking/data";
+import { buildBookingQuery, parseBookingSearchParams } from "@/lib/booking/params";
+import { isMietklasseCode, mietklasseLabel } from "@/lib/mietklassen";
+import { formatDateDe } from "@/lib/utils/format";
+import { redirect } from "next/navigation";
+
+export default async function ExtrasPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const raw = await searchParams;
+  const settings = await getPublicRentalSettings();
+  const query = parseBookingSearchParams(raw, {
+    startTime: settings.default_pickup_time,
+    endTime: settings.default_return_time,
+    minRentalDays: settings.min_rental_days,
+  });
+
+  const category = query.category;
+  if (!category || !isMietklasseCode(category) || !query.vehicleId) {
+    redirect(`/buchen${query.embed ? "?embed=1" : ""}`);
+  }
+
+  const [detail, extras, vehicle] = await Promise.all([
+    getCategoryDetail({
+      category,
+      start: query.start,
+      end: query.end,
+    }),
+    listActiveRentalExtras(),
+    getPublicVehicleById(query.vehicleId),
+  ]);
+
+  if (!detail || !vehicle || vehicle.category !== category) {
+    redirect(
+      `/buchen/${category}?${buildBookingQuery({
+        start: query.start,
+        end: query.end,
+        startTime: query.startTime,
+        endTime: query.endTime,
+        category,
+        embed: query.embed,
+      })}`,
+    );
+  }
+
+  const available = detail.availableVehicles.some((v) => v.id === vehicle.id);
+  if (!available) {
+    redirect(
+      `/buchen/${category}?${buildBookingQuery({
+        start: query.start,
+        end: query.end,
+        startTime: query.startTime,
+        endTime: query.endTime,
+        category,
+        embed: query.embed,
+      })}`,
+    );
+  }
+
+  const price = await resolvePublicBasePrice({
+    category,
+    start: query.start,
+    end: query.end,
+    flatDailyRate: detail.dailyRate,
+  });
+
+  const backQs = buildBookingQuery({
+    category,
+    start: query.start,
+    end: query.end,
+    startTime: query.startTime,
+    endTime: query.endTime,
+    vehicleId: vehicle.id,
+    embed: query.embed,
+  });
+
+  return (
+    <BookingShell
+      step="extras"
+      embed={query.embed}
+      backHref={`/buchen/${category}?${backQs}`}
+    >
+      <div className="mx-auto grid max-w-4xl gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <ExtrasPanel
+          category={category}
+          vehicleId={vehicle.id}
+          start={query.start}
+          end={query.end}
+          startTime={query.startTime}
+          endTime={query.endTime}
+          baseTotal={price.baseTotal}
+          dailyRate={price.dailyRate}
+          seasonal={price.seasonal}
+          extras={extras}
+          initialExtraIds={query.extras}
+          depositEur={settings.deposit_eur}
+          paymentNote={settings.payment_note}
+          embed={query.embed}
+        />
+        <div className="space-y-4">
+          <aside className="rounded-2xl border border-slate-200/80 bg-white p-5 text-sm text-slate-600 shadow-sm shadow-slate-900/5">
+            <p className="font-semibold text-carwo-ink">{vehicle.name}</p>
+            <p className="mt-1 text-xs text-slate-500">
+              {mietklasseLabel(category)}
+            </p>
+            <p className="mt-3">
+              {formatDateDe(query.start)} {query.startTime}
+              <br />
+              bis {formatDateDe(query.end)} {query.endTime}
+            </p>
+          </aside>
+          <ContactCard
+            name={settings.contact_name}
+            email={settings.contact_email}
+          />
+        </div>
+      </div>
+    </BookingShell>
+  );
+}

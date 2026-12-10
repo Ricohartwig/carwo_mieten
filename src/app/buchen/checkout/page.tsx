@@ -4,7 +4,9 @@ import { ContactCard } from "@/components/booking/ContactCard";
 import {
   getCategoryDetail,
   getPublicRentalSettings,
+  getPublicVehicleById,
   listActiveRentalExtras,
+  resolvePublicBasePrice,
 } from "@/lib/booking/data";
 import { buildBookingQuery, parseBookingSearchParams } from "@/lib/booking/params";
 import { computeBookingPrice } from "@/lib/booking/pricing";
@@ -22,40 +24,48 @@ export default async function CheckoutPage({
   const query = parseBookingSearchParams(raw, {
     startTime: settings.default_pickup_time,
     endTime: settings.default_return_time,
+    minRentalDays: settings.min_rental_days,
   });
 
-  const categoryRaw = Array.isArray(raw.category)
-    ? String(raw.category[0] ?? "")
-    : String(raw.category ?? "");
-  const category = categoryRaw.trim().toUpperCase();
-
-  if (!isMietklasseCode(category)) {
-    redirect(`/buchen?${buildBookingQuery(query)}`);
+  const category = query.category;
+  if (!category || !isMietklasseCode(category) || !query.vehicleId) {
+    redirect(`/buchen${query.embed ? "?embed=1" : ""}`);
   }
 
-  const [detail, extras] = await Promise.all([
+  const [detail, extras, vehicle] = await Promise.all([
     getCategoryDetail({
       category,
       start: query.start,
       end: query.end,
     }),
     listActiveRentalExtras(),
+    getPublicVehicleById(query.vehicleId),
   ]);
 
-  if (!detail) {
-    redirect(`/buchen?${buildBookingQuery(query)}`);
+  if (!detail || !vehicle) {
+    redirect(`/buchen?${buildBookingQuery({ embed: query.embed })}`);
   }
+
+  const resolved = await resolvePublicBasePrice({
+    category,
+    start: query.start,
+    end: query.end,
+    flatDailyRate: detail.dailyRate,
+  });
 
   const price = computeBookingPrice({
     startDate: query.start,
     endDate: query.end,
-    dailyRate: detail.dailyRate,
+    dailyRate: resolved.dailyRate,
+    baseTotalOverride: resolved.baseTotal,
     extras,
     selectedExtraIds: query.extras,
   });
 
   const backQs = buildBookingQuery({
     ...query,
+    category,
+    vehicleId: vehicle.id,
     extras: query.extras,
   });
 
@@ -63,11 +73,12 @@ export default async function CheckoutPage({
     <BookingShell
       step="daten"
       embed={query.embed}
-      backHref={`/buchen/${category}?${backQs}`}
+      backHref={`/buchen/extras?${backQs}`}
     >
       <div className="mx-auto grid max-w-4xl gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <CheckoutForm
           category={category}
+          vehicleId={vehicle.id}
           start={query.start}
           end={query.end}
           startTime={query.startTime}
@@ -78,7 +89,7 @@ export default async function CheckoutPage({
           depositEur={settings.deposit_eur}
           grandTotal={price.grandTotal}
           days={price.days}
-          vehicleLabel={mietklasseLabel(category)}
+          vehicleLabel={`${vehicle.name} · ${mietklasseLabel(category)}`}
           stationName={settings.station_name}
           startLabel={formatDateDe(query.start)}
           endLabel={formatDateDe(query.end)}
@@ -96,6 +107,9 @@ export default async function CheckoutPage({
               <br />
               bis {formatDateDe(query.end)} {query.endTime}
             </p>
+            {resolved.seasonal ? (
+              <p className="mt-2 text-xs text-slate-500">Saisonpreis berechnet</p>
+            ) : null}
           </aside>
           <ContactCard
             name={settings.contact_name}

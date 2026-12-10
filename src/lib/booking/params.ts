@@ -12,6 +12,8 @@ export type BookingSearchParams = {
   families: MietklasseFamily[];
   groups: MietklasseCode[];
   extras: string[];
+  vehicleId: string | null;
+  category: MietklasseCode | null;
   embed: boolean;
 };
 
@@ -33,15 +35,19 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function defaultEndIso(start: string): string {
+function defaultEndIso(start: string, minDays = 5): string {
   const d = new Date(`${start}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 4);
+  d.setUTCDate(d.getUTCDate() + Math.max(1, minDays));
   return d.toISOString().slice(0, 10);
 }
 
 export function parseBookingSearchParams(
   raw: Record<string, string | string[] | undefined>,
-  defaults?: { startTime?: string; endTime?: string },
+  defaults?: {
+    startTime?: string;
+    endTime?: string;
+    minRentalDays?: number;
+  },
 ): BookingSearchParams {
   const get = (key: string): string => {
     const value = raw[key];
@@ -49,10 +55,12 @@ export function parseBookingSearchParams(
     return String(value ?? "").trim();
   };
 
+  const minDays = Math.max(1, defaults?.minRentalDays ?? 5);
+
   let start = get("start");
   let end = get("end");
   if (!isIsoDate(start)) start = todayIso();
-  if (!isIsoDate(end) || end < start) end = defaultEndIso(start);
+  if (!isIsoDate(end) || end < start) end = defaultEndIso(start, minDays);
 
   let startTime = get("startTime") || defaults?.startTime || "15:00";
   let endTime = get("endTime") || defaults?.endTime || "11:00";
@@ -74,6 +82,12 @@ export function parseBookingSearchParams(
     .map((v) => v.trim())
     .filter(Boolean);
 
+  const vehicleRaw = get("vehicle");
+  const vehicleId = vehicleRaw || null;
+
+  const categoryRaw = get("category").toUpperCase();
+  const category = isMietklasseCode(categoryRaw) ? categoryRaw : null;
+
   const embed = get("embed") === "1" || get("embed") === "true";
 
   return {
@@ -84,21 +98,25 @@ export function parseBookingSearchParams(
     families,
     groups,
     extras,
+    vehicleId,
+    category,
     embed,
   };
 }
 
 export function buildBookingQuery(
   params: Partial<BookingSearchParams> & {
-    start: string;
-    end: string;
+    start?: string;
+    end?: string;
   },
 ): string {
   const qs = new URLSearchParams();
-  qs.set("start", params.start);
-  qs.set("end", params.end);
+  if (params.start) qs.set("start", params.start);
+  if (params.end) qs.set("end", params.end);
   if (params.startTime) qs.set("startTime", params.startTime);
   if (params.endTime) qs.set("endTime", params.endTime);
+  if (params.category) qs.set("category", params.category);
+  if (params.vehicleId) qs.set("vehicle", params.vehicleId);
   if (params.families?.length) qs.set("families", params.families.join(","));
   if (params.groups?.length) qs.set("groups", params.groups.join(","));
   if (params.extras?.length) qs.set("extras", params.extras.join(","));
