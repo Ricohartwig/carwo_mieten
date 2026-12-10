@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.1.5";
+export const CURRENT_APP_VERSION = "1.1.6";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -28,6 +28,17 @@ export const CURRENT_APP_VERSION = "1.1.5";
  * 1.0.0 = Produkt-Release: Brand-Buchung, Ops-PDF, Flotte & Preise (#43–#48).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "1.1.6",
+    date: "2026-12-11",
+    title: "Abschluss-Screen nach der Reise",
+    items: [
+      {
+        text: "Start zeigt nach Mietende klaren Abschluss: Bewertung + offene Restpunkte (Schäden, Anfragen, Kaution)",
+        status: "offen",
+      },
+    ],
+  },
   {
     version: "1.1.5",
     date: "2026-12-11",

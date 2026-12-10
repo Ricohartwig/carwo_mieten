@@ -5,13 +5,15 @@ import { CategoryLockedNotice } from "@/components/renter/CategoryLockedNotice";
 import { FuelTireCard, hasFuelTireData } from "@/components/renter/FuelTireCard";
 import { LoyaltyOfferCard } from "@/components/renter/LoyaltyOfferCard";
 import { PushOptInBanner } from "@/components/renter/PushOptInBanner";
-import { ReferralCard } from "@/components/renter/ReferralCard";
-import { ReviewRouterCard } from "@/components/renter/ReviewRouterCard";
+import {
+  isTripEndedForAbschluss,
+  TripAbschlussScreen,
+} from "@/components/renter/TripAbschlussScreen";
 import { useRenterData } from "@/components/renter/RenterDataContext";
 import { Badge } from "@/components/ui/Badge";
 import { mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
-import { formatCm, formatDateDe, formatKg, todayIsoDate } from "@/lib/utils/format";
+import { formatCm, formatDateDe, formatKg } from "@/lib/utils/format";
 import {
   Caravan,
   Fuel,
@@ -27,27 +29,22 @@ export function StartHome() {
     vehicle,
     vehicleRevealed,
     videos,
-    referral,
     loyaltyOffer,
-    review,
     extras,
     depositEur,
     depositPaid,
   } = useRenterData();
-  const tripEndedOrReturnDay = todayIsoDate() >= booking.end_date;
-  const showReferralHighlight = Boolean(referral) && tripEndedOrReturnDay;
+  const tripEnded = isTripEndedForAbschluss({
+    endDate: booking.end_date,
+    returnedAt: booking.returned_at,
+  });
   const showFuel = vehicleRevealed && hasFuelTireData(vehicle);
 
   return (
     <div className="carwo-rise space-y-5 pb-4">
       {loyaltyOffer ? <LoyaltyOfferCard offer={loyaltyOffer} /> : null}
       <PushOptInBanner />
-      {tripEndedOrReturnDay ? (
-        <ReviewRouterCard existingReview={review} variant="highlight" />
-      ) : null}
-      {showReferralHighlight && referral ? (
-        <ReferralCard referral={referral} variant="highlight" />
-      ) : null}
+      {tripEnded ? <TripAbschlussScreen /> : null}
 
       <BookingCostsCard
         extras={extras}
