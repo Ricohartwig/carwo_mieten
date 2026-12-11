@@ -1,29 +1,19 @@
-import { SiteFooter } from "@/components/marketing/SiteFooter";
-import { SiteHeader } from "@/components/marketing/SiteHeader";
 import type { ReactNode } from "react";
+import { SiteFooter } from "./SiteFooter";
+import { SiteHeader } from "./SiteHeader";
 
-type Props = {
+type MarketingShellProps = {
   children: ReactNode;
-  /** Header auf dunklem Hero (Start) oder hellen Content-Seiten */
+  /** Header über dunklem Hero: dark; über hellen Inhaltsseiten: light */
   headerVariant?: "dark" | "light";
-  /** Gesamthintergrund der Seite */
-  tone?: "dark" | "light";
 };
 
 export function MarketingShell({
   children,
   headerVariant = "light",
-  tone = "light",
-}: Props) {
-  const darkPage = tone === "dark";
+}: MarketingShellProps) {
   return (
-    <div
-      className={
-        darkPage
-          ? "flex min-h-full flex-1 flex-col bg-[#111827] text-white"
-          : "flex min-h-full flex-1 flex-col bg-carwo-bg text-carwo-ink"
-      }
-    >
+    <div className="flex min-h-full flex-1 flex-col bg-carwo-bg">
       <SiteHeader variant={headerVariant} />
       <div className="flex flex-1 flex-col">{children}</div>
       <SiteFooter />
