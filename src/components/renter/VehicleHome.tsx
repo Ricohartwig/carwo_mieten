@@ -66,7 +66,7 @@ export function VehicleHome() {
                 alt={vehicle.name}
                 className={
                   isCategoryHeroImageUrl(vehicle.main_image_url)
-                    ? "h-full w-full object-contain object-center p-4"
+                    ? "h-full w-full object-contain object-center p-[5%]"
                     : "h-full w-full object-cover"
                 }
               />
