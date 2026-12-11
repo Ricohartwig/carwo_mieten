@@ -35,7 +35,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Orphan-Buchungen verknüpfen/als Mieter anlegen, Kontaktdaten aus Buchung übernehmen, dichtere CRM-Liste mit Initialen und Kopieren",
-        status: "offen",
+        status: "live",
       },
     ],
   },
