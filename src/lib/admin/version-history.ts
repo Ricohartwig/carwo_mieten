@@ -35,7 +35,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Fahrzeuge in Buchen-Kacheln deutlich skaliert (~90% Hintergrund), auch Mieter-Hero",
-        status: "offen",
+        status: "live",
       },
     ],
   },
