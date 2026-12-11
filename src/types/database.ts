@@ -39,6 +39,14 @@ export interface Vehicle {
   fuel_cap_side: "links" | "rechts" | null;
   tire_pressure_front_bar: number | null;
   tire_pressure_rear_bar: number | null;
+  /** Letzte TÜV-Prüfung (jährlich Pflicht). */
+  tuev_at: string | null;
+  /** Letzte Gasprüfung (jährlich Pflicht). */
+  gaspruefung_at: string | null;
+  /** Letzte Dichtheitsprüfung (jährlich Pflicht). */
+  dichtheit_at: string | null;
+  /** Letzte Durchsicht (jährlich Pflicht). */
+  durchsicht_at: string | null;
   sort_order: number;
   created_at: string;
 }

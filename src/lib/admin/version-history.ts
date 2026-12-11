@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.1.17";
+export const CURRENT_APP_VERSION = "1.1.18";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -28,6 +28,17 @@ export const CURRENT_APP_VERSION = "1.1.17";
  * 1.0.0 = Produkt-Release: Brand-Buchung, Ops-PDF, Flotte & Preise (#43–#48).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "1.1.18",
+    date: "2026-12-11",
+    title: "Werkstatt-Prüfungen",
+    items: [
+      {
+        text: "Pro Fahrzeug TÜV/Gasprüfung/Dichtheit/Durchsicht (jährlich); Warnung 1 Monat vorher; Überfällig-Popup; Werkstatt-Tabelle offener Arbeiten",
+        status: "offen",
+      },
+    ],
+  },
   {
     version: "1.1.17",
     date: "2026-12-11",

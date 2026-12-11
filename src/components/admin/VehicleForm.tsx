@@ -426,6 +426,48 @@ export function VehicleForm({ vehicle }: Props) {
         ) : null}
       </section>
 
+      <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <div>
+          <h2 className="font-[family-name:var(--font-syne)] text-lg font-semibold">
+            Prüfungen (jährlich)
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Datum der letzten Durchführung. Fällig jeweils nach 12 Monaten –
+            Warnung ab 1 Monat vorher, Überfällig danach.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            name="tuev_at"
+            type="date"
+            label="TÜV zuletzt"
+            defaultValue={vehicle?.tuev_at ?? ""}
+            disabled={isPending}
+          />
+          <Input
+            name="gaspruefung_at"
+            type="date"
+            label="Gasprüfung zuletzt"
+            defaultValue={vehicle?.gaspruefung_at ?? ""}
+            disabled={isPending}
+          />
+          <Input
+            name="dichtheit_at"
+            type="date"
+            label="Dichtheit zuletzt"
+            defaultValue={vehicle?.dichtheit_at ?? ""}
+            disabled={isPending}
+          />
+          <Input
+            name="durchsicht_at"
+            type="date"
+            label="Durchsicht zuletzt"
+            defaultValue={vehicle?.durchsicht_at ?? ""}
+            disabled={isPending}
+          />
+        </div>
+      </section>
+
       {state.error ? (
         <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
           {state.error}

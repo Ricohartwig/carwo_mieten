@@ -2,7 +2,9 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import {
   countNewInquiries,
   countNewInternalFeedback,
+  listVehicles,
 } from "@/lib/admin/data";
+import { overdueInspections } from "@/lib/admin/vehicle-inspections";
 import { Suspense } from "react";
 
 export const instant = false;
@@ -12,14 +14,16 @@ async function AdminShellWithBadges({
 }: {
   children: React.ReactNode;
 }) {
-  const [newInquiryCount, newFeedbackCount] = await Promise.all([
+  const [newInquiryCount, newFeedbackCount, vehicles] = await Promise.all([
     countNewInquiries(),
     countNewInternalFeedback(),
+    listVehicles(),
   ]);
   return (
     <AdminShell
       newInquiryCount={newInquiryCount}
       newFeedbackCount={newFeedbackCount}
+      overdueInspections={overdueInspections(vehicles)}
     >
       {children}
     </AdminShell>
