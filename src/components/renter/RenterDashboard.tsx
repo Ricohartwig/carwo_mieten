@@ -298,7 +298,7 @@ function StartTab({
               alt={vehicleName}
               className={
                 isCategoryHeroImageUrl(imageUrl)
-                  ? "h-full w-full object-contain object-center p-4 pb-16"
+                  ? "h-full w-full object-contain object-center p-[5%] pb-[10%]"
                   : "h-full w-full object-cover"
               }
             />

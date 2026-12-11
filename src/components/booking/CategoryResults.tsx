@@ -63,16 +63,18 @@ export function CategoryResults({
             style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
           >
             <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
-              <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl bg-[#0c1220] sm:h-24 sm:w-36">
+              <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-xl bg-[#0c1220] sm:h-28 sm:w-40">
                 {offer.sampleImageUrl ? (
-                  <Image
-                    src={offer.sampleImageUrl}
-                    alt={offer.sampleName ?? offer.category}
-                    fill
-                    className="object-contain object-center p-2"
-                    sizes="144px"
-                    unoptimized
-                  />
+                  <div className="absolute inset-[5%]">
+                    <Image
+                      src={offer.sampleImageUrl}
+                      alt={offer.sampleName ?? offer.category}
+                      fill
+                      className="object-contain object-center"
+                      sizes="160px"
+                      unoptimized
+                    />
+                  </div>
                 ) : (
                   <div className="flex h-full items-center justify-center text-xs font-medium text-slate-400">
                     {offer.category}

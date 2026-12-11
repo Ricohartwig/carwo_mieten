@@ -43,20 +43,22 @@ export function CategoryPicker({
           >
             <Link
               href={href}
-              className="relative flex min-h-[17rem] flex-col justify-end outline-none focus-visible:ring-2 focus-visible:ring-carwo-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c1220]"
+              className="relative flex min-h-[20rem] flex-col justify-end outline-none focus-visible:ring-2 focus-visible:ring-carwo-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-[#0c1220]"
             >
               <div className="absolute inset-0 bg-[#0c1220]">
                 {offer.sampleImageUrl ? (
-                  <Image
-                    src={offer.sampleImageUrl}
-                    alt={offer.sampleName ?? offer.category}
-                    fill
-                    className="object-contain object-center p-5 pb-28 transition duration-700 group-hover:scale-[1.03]"
-                    sizes="(max-width: 640px) 100vw, 50vw"
-                    unoptimized
-                  />
+                  <div className="absolute inset-x-[5%] top-[5%] bottom-[12%]">
+                    <Image
+                      src={offer.sampleImageUrl}
+                      alt={offer.sampleName ?? offer.category}
+                      fill
+                      className="object-contain object-center transition duration-700 group-hover:scale-[1.02]"
+                      sizes="(max-width: 640px) 100vw, 50vw"
+                      unoptimized
+                    />
+                  </div>
                 ) : null}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0c1220] via-[#0c1220]/70 to-[#0c1220]/15" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0c1220] via-[#0c1220]/45 to-transparent" />
               </div>
 
               <div className="relative z-10 space-y-2 p-5">
