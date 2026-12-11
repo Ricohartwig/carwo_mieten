@@ -35,15 +35,15 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Öffentliche Vermietseiten: Start, Dresden/Leipzig/Chemnitz/Berlin, Mietklassen, Preise, Standort, FAQ, Rechtliches; Header/Footer mit Mitarbeiter-Login",
-        status: "offen",
+        status: "live",
       },
       {
         text: "robots.ts + sitemap.ts; noindex Admin/Dashboard/Login; Root-Metadata Camper mieten Dresden (Domain vorerst Vercel)",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Restore-Tag restore-1.1.18-vor-marketing für Rollback",
-        status: "offen",
+        status: "live",
       },
     ],
   },
