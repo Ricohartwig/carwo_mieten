@@ -152,7 +152,7 @@ export function SiteFooter() {
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-slate-500 sm:px-6">
-          <p>© {new Date().getFullYear()} CarWo · Dresden</p>
+          <p>© 2026 CarWo · Dresden</p>
           <Link
             href="/admin"
             className="text-slate-400 underline-offset-4 hover:text-slate-300 hover:underline"

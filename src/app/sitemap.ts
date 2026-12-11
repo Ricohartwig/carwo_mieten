@@ -4,7 +4,8 @@ import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const site = getMarketingSiteUrl();
-  const now = new Date();
+  /** Festes Datum – kein `new Date()` beim Prerender (Next Cache Components). */
+  const lastModified = "2026-12-11";
 
   const staticPaths = [
     "",
@@ -28,7 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [...staticPaths, ...classPaths].map((path, index) => ({
     url: `${site}${path}`,
-    lastModified: now,
+    lastModified,
     changeFrequency: path === "" || path === "/buchen" ? "weekly" : "monthly",
     priority:
       path === ""
