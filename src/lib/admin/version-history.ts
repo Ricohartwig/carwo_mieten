@@ -35,7 +35,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Freigestellte Kategoriebilder ~90% der Kachel/Heldenfläche (Buchen + Mieter)",
-        status: "offen",
+        status: "live",
       },
     ],
   },
