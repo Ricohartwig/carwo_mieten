@@ -1,8 +1,13 @@
 import { RenterDataProvider } from "@/components/renter/RenterDataContext";
 import { RenterShell } from "@/components/renter/RenterShell";
 import { getRenterDashboardData } from "@/lib/data/renter";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export const instant = false;
 

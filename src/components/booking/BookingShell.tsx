@@ -62,7 +62,7 @@ export function BookingShell({
               href="/"
               className="ml-auto text-sm font-medium text-slate-400 transition hover:text-carwo-yellow sm:ml-0"
             >
-              App
+              Start
             </Link>
           ) : (
             <span className="ml-auto sm:ml-0" />

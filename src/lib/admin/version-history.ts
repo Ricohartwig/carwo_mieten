@@ -31,10 +31,18 @@ export const VERSION_HISTORY: VersionRelease[] = [
   {
     version: "1.1.19",
     date: "2026-12-11",
-    title: "Marketing-Website Vermietung",
+    title: "Marketing-Website & SEO",
     items: [
       {
-        text: "Öffentliche Vermietseiten (Start, Dresden/Leipzig/Chemnitz/Berlin, Mietklassen, Preise, Standort, FAQ); Footer Mitarbeiter-Login; robots/sitemap – Domain vorerst Vercel, später carwo-camper.de",
+        text: "Öffentliche Vermietseiten: Start, Dresden/Leipzig/Chemnitz/Berlin, Mietklassen, Preise, Standort, FAQ, Rechtliches; Header/Footer mit Mitarbeiter-Login",
+        status: "offen",
+      },
+      {
+        text: "robots.ts + sitemap.ts; noindex Admin/Dashboard/Login; Root-Metadata Camper mieten Dresden (Domain vorerst Vercel)",
+        status: "offen",
+      },
+      {
+        text: "Restore-Tag restore-1.1.18-vor-marketing für Rollback",
         status: "offen",
       },
     ],

@@ -1,8 +1,4 @@
-import {
-  EXTERNAL_LEGAL,
-  MARKETING_CONTACT,
-  MARKETING_NAV,
-} from "@/lib/marketing/site";
+import { MARKETING_CONTACT, MARKETING_NAV } from "@/lib/marketing/site";
 import { MARKETING_CLASS_PAGES } from "@/lib/marketing/mietklassen";
 import Image from "next/image";
 import Link from "next/link";
@@ -135,24 +131,20 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <a
-                href={EXTERNAL_LEGAL.datenschutz}
+              <Link
+                href="/datenschutz"
                 className="text-slate-300 underline-offset-4 hover:text-white hover:underline"
-                target="_blank"
-                rel="noreferrer"
               >
                 Datenschutz
-              </a>
+              </Link>
             </li>
             <li>
-              <a
-                href={EXTERNAL_LEGAL.agb}
+              <Link
+                href="/agb"
                 className="text-slate-300 underline-offset-4 hover:text-white hover:underline"
-                target="_blank"
-                rel="noreferrer"
               >
                 AGB
-              </a>
+              </Link>
             </li>
           </ul>
         </div>
