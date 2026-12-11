@@ -1,35 +1,42 @@
+import { MARKETING_CLASS_PAGES } from "@/lib/marketing/mietklassen";
 import { getMarketingSiteUrl } from "@/lib/marketing/site";
 import type { MetadataRoute } from "next";
 
-const PUBLIC_PATHS = [
-  "/",
-  "/camper-mieten-dresden",
-  "/camper-mieten-leipzig",
-  "/camper-mieten-chemnitz",
-  "/camper-mieten-berlin",
-  "/mietklassen",
-  "/preise",
-  "/standort",
-  "/faq",
-  "/buchen",
-  "/impressum",
-  "/datenschutz",
-  "/agb",
-] as const;
-
-/**
- * Absolute URLs über NEXT_PUBLIC_APP_URL bzw. Vercel-Fallback.
- * Später nur Env auf carwo-camper.de umstellen – Pfade bleiben gleich.
- */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const origin = getMarketingSiteUrl();
-  const lastModified = new Date();
+  const site = getMarketingSiteUrl();
+  const now = new Date();
 
-  return PUBLIC_PATHS.map((path) => ({
-    url: `${origin}${path === "/" ? "" : path}`,
-    lastModified,
-    changeFrequency:
-      path === "/" || path.startsWith("/camper") ? "weekly" : "monthly",
-    priority: path === "/" || path === "/camper-mieten-dresden" ? 1 : 0.7,
+  const staticPaths = [
+    "",
+    "/camper-mieten-dresden",
+    "/camper-mieten-leipzig",
+    "/camper-mieten-chemnitz",
+    "/camper-mieten-berlin",
+    "/preise",
+    "/standort",
+    "/faq",
+    "/mietklassen",
+    "/buchen",
+    "/impressum",
+    "/datenschutz",
+    "/agb",
+  ];
+
+  const classPaths = MARKETING_CLASS_PAGES.map(
+    (page) => `/mietklassen/${page.slug}`,
+  );
+
+  return [...staticPaths, ...classPaths].map((path, index) => ({
+    url: `${site}${path}`,
+    lastModified: now,
+    changeFrequency: path === "" || path === "/buchen" ? "weekly" : "monthly",
+    priority:
+      path === ""
+        ? 1
+        : path === "/camper-mieten-dresden" || path === "/buchen"
+          ? 0.9
+          : index < 10
+            ? 0.7
+            : 0.5,
   }));
 }

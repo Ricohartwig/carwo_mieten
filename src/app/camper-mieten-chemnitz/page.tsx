@@ -4,16 +4,16 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Camper mieten Chemnitz – Abholung Dresden",
   description:
-    "Camper mieten für Chemnitz: Abholung bei CarWo in Dresden. Online Verfügbarkeit prüfen und anfragen.",
+    "Camper mieten für Chemnitz: Abholung bei CarWo in Dresden. Ideal für Erzgebirge und Touren ab Sachsen.",
 };
 
 export default function CamperMietenChemnitzPage() {
   return (
     <CityLanding
       city="Chemnitz"
-      travelHint="gut über die A4 / S-Verbindung erreichbar."
-      title="Camper mieten Chemnitz – Abholung in Dresden"
-      description="Gäste aus Chemnitz und Umgebung holen bei CarWo in Dresden ab – persönlich vor Ort am Galgenberg."
+      travelHint="gut erreichbar Richtung Autobahn, oft unter einer Stunde."
+      title="Camper mieten Chemnitz – Abholung Dresden"
+      description="CarWo vermietet in Dresden. Gäste aus Chemnitz starten am Galgenberg und sind schnell im Erzgebirge oder unterwegs Richtung Osten."
     />
   );
 }
