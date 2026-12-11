@@ -35,11 +35,11 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Pro Fahrzeug TÜV/Gasprüfung/Dichtheit/Durchsicht (jährlich); Warnung 1 Monat vorher; Überfällig-Popup; Werkstatt-Tabelle offener Arbeiten",
-        status: "offen",
+        status: "live",
       },
       {
         text: "Auswertungen: Auslastung in Miettagen, Mieterträge/Fahrzeug, Umsatz netto (−19% MwSt.; Preise in der App sind brutto)",
-        status: "offen",
+        status: "live",
       },
     ],
   },
