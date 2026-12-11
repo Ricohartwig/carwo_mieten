@@ -35,7 +35,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Tab Auswertungen: ≥10 Kennzahlen (Anfragen/Monat, Umsatz, Conversion, Storno, Quellen, Schäden, Bewertungen, Stammkunden u. a.)",
-        status: "offen",
+        status: "live",
       },
     ],
   },
