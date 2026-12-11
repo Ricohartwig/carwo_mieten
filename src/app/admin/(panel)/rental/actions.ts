@@ -41,6 +41,7 @@ function revalidateRental() {
   revalidatePath("/admin/rental/extras");
   revalidatePath("/admin/rental/rates");
   revalidatePath("/admin/rental/settings");
+  revalidatePath("/admin/rental/textvorlagen");
 }
 
 export async function createRentalExtraAction(
@@ -484,9 +485,6 @@ export async function updateRentalSettingsAction(
     "short_rental_contact_email",
     "contact_name",
     "contact_email",
-    "payment_note",
-    "payment_reminder_subject",
-    "payment_reminder_body",
     "embed_allowed_origins",
   ] as const;
 
@@ -573,6 +571,40 @@ export async function updateRentalSettingsAction(
     }
     revalidateRental();
     return { success: "Einstellungen gespeichert." };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : "Unbekannter Fehler",
+    };
+  }
+}
+
+export async function updateTextTemplatesAction(
+  _prev: RentalAdminState,
+  formData: FormData,
+): Promise<RentalAdminState> {
+  try {
+    await requireAdminSession();
+  } catch {
+    return { error: "Nicht autorisiert. Bitte erneut anmelden." };
+  }
+
+  const { TEXT_TEMPLATE_KEYS } = await import("@/lib/admin/text-templates");
+
+  try {
+    const supabase = createAdminClient();
+    const now = new Date().toISOString();
+    for (const key of TEXT_TEMPLATE_KEYS) {
+      const value = String(formData.get(key) ?? "").trim();
+      const { error } = await supabase.from("rental_settings").upsert({
+        key,
+        value,
+        updated_at: now,
+      });
+      if (error) return { error: error.message };
+    }
+    revalidateRental();
+    revalidatePath("/admin/rental/textvorlagen");
+    return { success: "Textvorlagen gespeichert." };
   } catch (err) {
     return {
       error: err instanceof Error ? err.message : "Unbekannter Fehler",

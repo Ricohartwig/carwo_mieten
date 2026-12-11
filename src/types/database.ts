@@ -288,6 +288,15 @@ export const RENTAL_SETTING_KEYS = [
   "payment_reminder_subject",
   "payment_reminder_body",
   "embed_allowed_origins",
+  "short_rental_hint",
+  "access_letter_intro",
+  "booking_anfrage_mail_subject",
+  "booking_anfrage_mail_body",
+  "extension_mail_subject",
+  "extension_mail_body",
+  "damage_customer_mail_subject",
+  "damage_customer_mail_body",
+  "customer_mail_signature",
 ] as const;
 
 export type RentalSettingKey = (typeof RENTAL_SETTING_KEYS)[number];

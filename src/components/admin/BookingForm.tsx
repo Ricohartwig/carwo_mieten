@@ -250,14 +250,19 @@ export function BookingForm({
             ))}
           </ul>
           <p className="mt-2">
-            Dem Kunden mitteilen: bitte an{" "}
-            <a
-              className="font-semibold underline-offset-2 hover:underline"
-              href={`mailto:${rentalRules.shortRentalContactEmail}`}
-            >
-              {rentalRules.shortRentalContactEmail}
-            </a>{" "}
-            schreiben. Status wird beim Speichern auf Anfrage gesetzt.
+            {rulePreview.customerNotice ?? (
+              <>
+                Dem Kunden mitteilen: bitte an{" "}
+                <a
+                  className="font-semibold underline-offset-2 hover:underline"
+                  href={`mailto:${rentalRules.shortRentalContactEmail}`}
+                >
+                  {rentalRules.shortRentalContactEmail}
+                </a>{" "}
+                schreiben.
+              </>
+            )}{" "}
+            Status wird beim Speichern auf Anfrage gesetzt.
           </p>
         </div>
       ) : null}

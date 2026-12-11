@@ -1,4 +1,5 @@
 import { RentalSeasonRatesForm } from "@/components/admin/RentalSeasonRatesForm";
+import { RentalSubNav } from "@/components/admin/RentalSubNav";
 import {
   listRentalSeasonRates,
   listRentalSeasonWindows,
@@ -7,7 +8,6 @@ import {
 import { parseYearParam } from "@/lib/admin/rental-seasons";
 import { berlinTodayIsoDate } from "@/lib/utils/format";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -46,15 +46,7 @@ export default async function AdminRentalRatesPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm">
-          <Link
-            href="/admin/rental"
-            className="font-medium text-slate-600 hover:text-slate-900"
-          >
-            ← Katalog
-          </Link>
-        </p>
-        <h1 className="mt-2 font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
+        <h1 className="font-[family-name:var(--font-syne)] text-2xl font-semibold tracking-tight">
           Saisonpreise
         </h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -62,6 +54,7 @@ export default async function AdminRentalRatesPage({
           Mietklasse und Jahr.
         </p>
       </div>
+      <RentalSubNav />
       <Suspense
         fallback={
           <div className="h-40 animate-pulse rounded-2xl border border-slate-200 bg-white" />

@@ -50,6 +50,7 @@ export type PublicRentalSettings = {
   min_rental_days: number;
   booking_lead_days: number;
   short_rental_contact_email: string;
+  short_rental_hint: string;
 };
 
 const DEFAULT_SETTINGS: PublicRentalSettings = {
@@ -65,6 +66,8 @@ const DEFAULT_SETTINGS: PublicRentalSettings = {
   min_rental_days: 5,
   booking_lead_days: 0,
   short_rental_contact_email: "miet@carwo.de",
+  short_rental_hint:
+    "Kürzere Mietzeiten bzw. kurzfristige Buchungen sind nur als Anfrage möglich. Bitte den Kunden auf {email} verweisen.",
 };
 
 function settingsFromMap(map: Record<string, string>): PublicRentalSettings {
@@ -86,6 +89,7 @@ function settingsFromMap(map: Record<string, string>): PublicRentalSettings {
     min_rental_days: rules.minRentalDays,
     booking_lead_days: rules.bookingLeadDays,
     short_rental_contact_email: rules.shortRentalContactEmail,
+    short_rental_hint: rules.shortRentalHint,
   };
 }
 
@@ -96,6 +100,7 @@ export function publicRulesFromSettings(
     minRentalDays: settings.min_rental_days,
     bookingLeadDays: settings.booking_lead_days,
     shortRentalContactEmail: settings.short_rental_contact_email,
+    shortRentalHint: settings.short_rental_hint,
   };
 }
 
