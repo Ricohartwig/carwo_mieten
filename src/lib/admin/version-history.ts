@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.1.13";
+export const CURRENT_APP_VERSION = "1.1.14";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -28,6 +28,17 @@ export const CURRENT_APP_VERSION = "1.1.13";
  * 1.0.0 = Produkt-Release: Brand-Buchung, Ops-PDF, Flotte & Preise (#43–#48).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "1.1.14",
+    date: "2026-12-11",
+    title: "Mieter-CMS Folge",
+    items: [
+      {
+        text: "Orphan-Buchungen verknüpfen/als Mieter anlegen, Kontaktdaten aus Buchung übernehmen, dichtere CRM-Liste mit Initialen und Kopieren",
+        status: "offen",
+      },
+    ],
+  },
   {
     version: "1.1.13",
     date: "2026-12-11",

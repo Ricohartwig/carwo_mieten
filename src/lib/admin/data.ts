@@ -1089,6 +1089,8 @@ export type CustomerDetail = Customer & {
       | "rental_price"
       | "vehicle_id"
       | "source"
+      | "customer_email"
+      | "customer_phone"
     > & {
       vehicles: Pick<Vehicle, "id" | "name" | "license_plate"> | null;
     }
@@ -1097,6 +1099,24 @@ export type CustomerDetail = Customer & {
   is_stammkunde: boolean;
   next_booking: CustomerDetail["bookings"][number] | null;
   last_booking: CustomerDetail["bookings"][number] | null;
+  /** Aus verknüpften Buchungen, wenn Stammdaten leer sind. */
+  contact_suggestions: {
+    email: string | null;
+    phone: string | null;
+    source_booking_number: string | null;
+  };
+};
+
+export type OrphanBookingRow = {
+  id: string;
+  booking_number: string;
+  customer_name: string;
+  customer_email: string | null;
+  customer_phone: string | null;
+  start_date: string;
+  end_date: string;
+  booking_status: Booking["booking_status"];
+  suggested_customer: { id: string; name: string } | null;
 };
 
 export async function listCustomers(): Promise<CustomerWithBookingCount[]> {
@@ -1316,7 +1336,7 @@ export async function getCustomer(id: string): Promise<CustomerDetail | null> {
       supabase
         .from("bookings")
         .select(
-          "id, booking_number, start_date, end_date, booking_status, rental_price, vehicle_id, source, vehicles(id, name, license_plate)",
+          "id, booking_number, start_date, end_date, booking_status, rental_price, vehicle_id, source, customer_email, customer_phone, vehicles(id, name, license_plate)",
         )
         .eq("customer_id", id)
         .order("start_date", { ascending: false }),
@@ -1341,6 +1361,8 @@ export async function getCustomer(id: string): Promise<CustomerDetail | null> {
       rental_price: number | null;
       vehicle_id: string;
       source: Booking["source"];
+      customer_email: string | null;
+      customer_phone: string | null;
       vehicles:
         | Pick<Vehicle, "id" | "name" | "license_plate">
         | Pick<Vehicle, "id" | "name" | "license_plate">[]
@@ -1359,6 +1381,8 @@ export async function getCustomer(id: string): Promise<CustomerDetail | null> {
       rental_price: row.rental_price,
       vehicle_id: row.vehicle_id,
       source: row.source,
+      customer_email: row.customer_email,
+      customer_phone: row.customer_phone,
       vehicles: vehicle,
     };
   });
@@ -1374,14 +1398,291 @@ export async function getCustomer(id: string): Promise<CustomerDetail | null> {
     .filter((b) => b.start_date < today)
     .sort((a, b) => b.start_date.localeCompare(a.start_date));
 
+  const customer = data as Customer;
+  let suggestedEmail: string | null = null;
+  let suggestedPhone: string | null = null;
+  let sourceBookingNumber: string | null = null;
+  for (const booking of normalizedBookings) {
+    if (!suggestedEmail && booking.customer_email?.trim()) {
+      suggestedEmail = booking.customer_email.trim().toLowerCase();
+      sourceBookingNumber = booking.booking_number;
+    }
+    if (!suggestedPhone && booking.customer_phone?.trim()) {
+      suggestedPhone = booking.customer_phone.trim();
+      if (!sourceBookingNumber) sourceBookingNumber = booking.booking_number;
+    }
+    if (suggestedEmail && suggestedPhone) break;
+  }
+
   return {
-    ...(data as Customer),
+    ...customer,
     bookings: normalizedBookings,
     confirmed_booking_count: confirmed.length,
     is_stammkunde: confirmed.length >= 2,
     next_booking: upcoming[0] ?? null,
     last_booking: past[0] ?? null,
+    contact_suggestions: {
+      email:
+        !customer.email?.trim() && suggestedEmail ? suggestedEmail : null,
+      phone:
+        !customer.phone?.trim() && suggestedPhone ? suggestedPhone : null,
+      source_booking_number:
+        (!customer.email?.trim() && suggestedEmail) ||
+        (!customer.phone?.trim() && suggestedPhone)
+          ? sourceBookingNumber
+          : null,
+    },
   };
+}
+
+/** Buchungen ohne customer_id – Kandidaten zum Anlegen/Verknüpfen. */
+export async function listOrphanBookings(): Promise<OrphanBookingRow[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const [{ data: bookings, error }, { data: customers, error: customersError }] =
+    await Promise.all([
+      supabase
+        .from("bookings")
+        .select(
+          "id, booking_number, customer_name, customer_email, customer_phone, start_date, end_date, booking_status",
+        )
+        .is("customer_id", null)
+        .order("start_date", { ascending: false })
+        .limit(50),
+      supabase.from("customers").select("id, name, email, phone"),
+    ]);
+
+  if (error) {
+    console.error("listOrphanBookings", error.message);
+    return [];
+  }
+  if (customersError) {
+    console.error("listOrphanBookings:customers", customersError.message);
+  }
+
+  const { normalizeEmail, normalizePhone } = await import(
+    "@/lib/admin/customer-duplicates"
+  );
+
+  const byEmail = new Map<string, { id: string; name: string }>();
+  const byPhone = new Map<string, { id: string; name: string }>();
+  for (const row of (customers ?? []) as Array<
+    Pick<Customer, "id" | "name" | "email" | "phone">
+  >) {
+    const email = normalizeEmail(row.email);
+    const phone = normalizePhone(row.phone);
+    if (email) byEmail.set(email, { id: row.id, name: row.name });
+    if (phone) byPhone.set(phone, { id: row.id, name: row.name });
+  }
+
+  return ((bookings ?? []) as Array<{
+    id: string;
+    booking_number: string;
+    customer_name: string;
+    customer_email: string | null;
+    customer_phone: string | null;
+    start_date: string;
+    end_date: string;
+    booking_status: Booking["booking_status"];
+  }>).map((booking) => {
+    const email = normalizeEmail(booking.customer_email);
+    const phone = normalizePhone(booking.customer_phone);
+    const suggested =
+      (email ? byEmail.get(email) : null) ??
+      (phone ? byPhone.get(phone) : null) ??
+      null;
+    return {
+      ...booking,
+      suggested_customer: suggested,
+    };
+  });
+}
+
+/** Orphan-Buchung an bestehenden Mieter hängen; leere Kontaktfelder auffüllen. */
+export async function linkBookingToCustomer(params: {
+  bookingId: string;
+  customerId: string;
+}): Promise<{ error?: string; success?: string }> {
+  const { bookingId, customerId } = params;
+  if (!bookingId || !customerId) {
+    return { error: "Buchung und Mieter sind Pflicht." };
+  }
+
+  const supabase = await requireAdmin();
+  if (!supabase) return { error: "Supabase nicht konfiguriert." };
+
+  const [{ data: booking }, { data: customer }] = await Promise.all([
+    supabase
+      .from("bookings")
+      .select(
+        "id, customer_id, customer_name, customer_email, customer_phone",
+      )
+      .eq("id", bookingId)
+      .maybeSingle(),
+    supabase.from("customers").select("*").eq("id", customerId).maybeSingle(),
+  ]);
+
+  if (!booking) return { error: "Buchung nicht gefunden." };
+  if (!customer) return { error: "Mieter nicht gefunden." };
+  if (booking.customer_id && booking.customer_id !== customerId) {
+    return { error: "Buchung ist bereits einem anderen Mieter zugeordnet." };
+  }
+
+  const { error: linkError } = await supabase
+    .from("bookings")
+    .update({
+      customer_id: customerId,
+      customer_name: customer.name || booking.customer_name,
+      customer_email: customer.email ?? booking.customer_email,
+      customer_phone: customer.phone ?? booking.customer_phone,
+    })
+    .eq("id", bookingId);
+  if (linkError) return { error: linkError.message };
+
+  const fill = <T extends string | null>(a: T, b: T): T =>
+    (a == null || String(a).trim() === "" ? b : a) as T;
+  const patch = {
+    email: fill(
+      customer.email as string | null,
+      (booking.customer_email as string | null) ?? null,
+    ),
+    phone: fill(
+      customer.phone as string | null,
+      (booking.customer_phone as string | null) ?? null,
+    ),
+    updated_at: new Date().toISOString(),
+  };
+  if (patch.email !== customer.email || patch.phone !== customer.phone) {
+    await supabase.from("customers").update(patch).eq("id", customerId);
+  }
+
+  return { success: "Buchung verknüpft." };
+}
+
+/** Aus Orphan-Buchung Mieter anlegen (oder bestehenden matchen) und verknüpfen. */
+export async function createCustomerFromOrphanBooking(
+  bookingId: string,
+): Promise<{ error?: string; success?: string; customerId?: string }> {
+  if (!bookingId) return { error: "Buchung fehlt." };
+
+  const supabase = await requireAdmin();
+  if (!supabase) return { error: "Supabase nicht konfiguriert." };
+
+  const { data: booking } = await supabase
+    .from("bookings")
+    .select(
+      "id, customer_id, customer_name, customer_email, customer_phone, booking_number",
+    )
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  if (!booking) return { error: "Buchung nicht gefunden." };
+  if (booking.customer_id) {
+    return {
+      error: "Buchung ist bereits verknüpft.",
+      customerId: booking.customer_id as string,
+    };
+  }
+
+  const { normalizeEmail, normalizePhone } = await import(
+    "@/lib/admin/customer-duplicates"
+  );
+  const email = normalizeEmail(booking.customer_email as string | null);
+  const phone = normalizePhone(booking.customer_phone as string | null);
+
+  let existingId: string | null = null;
+  if (email) {
+    const { data: byEmail } = await supabase
+      .from("customers")
+      .select("id")
+      .eq("email", email)
+      .limit(1)
+      .maybeSingle();
+    existingId = byEmail?.id ?? null;
+  }
+  if (!existingId && phone) {
+    const { data: candidates } = await supabase
+      .from("customers")
+      .select("id, phone")
+      .not("phone", "is", null)
+      .limit(200);
+    for (const row of candidates ?? []) {
+      if (normalizePhone(row.phone as string | null) === phone) {
+        existingId = row.id as string;
+        break;
+      }
+    }
+  }
+
+  if (existingId) {
+    const linked = await linkBookingToCustomer({
+      bookingId,
+      customerId: existingId,
+    });
+    if (linked.error) return linked;
+    return {
+      success: "Bestehenden Mieter erkannt und Buchung verknüpft.",
+      customerId: existingId,
+    };
+  }
+
+  const name = String(booking.customer_name ?? "").trim() || "Unbekannt";
+  const { data: created, error: createError } = await supabase
+    .from("customers")
+    .insert({
+      name,
+      email,
+      phone: (booking.customer_phone as string | null)?.trim() || null,
+      country: "DE",
+      updated_at: new Date().toISOString(),
+    })
+    .select("id")
+    .single();
+
+  if (createError || !created) {
+    return { error: createError?.message ?? "Mieter konnte nicht angelegt werden." };
+  }
+
+  const linked = await linkBookingToCustomer({
+    bookingId,
+    customerId: created.id,
+  });
+  if (linked.error) return linked;
+
+  return {
+    success: `Mieter angelegt und mit ${booking.booking_number} verknüpft.`,
+    customerId: created.id,
+  };
+}
+
+/** Leere Stammdaten-Felder aus verknüpften Buchungen übernehmen. */
+export async function applyContactSuggestionsFromBookings(
+  customerId: string,
+): Promise<{ error?: string; success?: string }> {
+  const customer = await getCustomer(customerId);
+  if (!customer) return { error: "Mieter nicht gefunden." };
+
+  const email = customer.contact_suggestions.email;
+  const phone = customer.contact_suggestions.phone;
+  if (!email && !phone) {
+    return { error: "Keine Kontaktdaten in Buchungen gefunden." };
+  }
+
+  const supabase = await requireAdmin();
+  if (!supabase) return { error: "Supabase nicht konfiguriert." };
+
+  const { error } = await supabase
+    .from("customers")
+    .update({
+      email: customer.email?.trim() ? customer.email : email,
+      phone: customer.phone?.trim() ? customer.phone : phone,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", customerId);
+
+  if (error) return { error: error.message };
+  return { success: "Kontaktdaten aus Buchung übernommen." };
 }
 
 export type {

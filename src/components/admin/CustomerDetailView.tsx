@@ -1,6 +1,9 @@
 "use client";
 
-import { deleteCustomerAction } from "@/app/admin/(panel)/customers/actions";
+import {
+  applyContactFromBookingsAction,
+  deleteCustomerAction,
+} from "@/app/admin/(panel)/customers/actions";
 import { CustomerForm } from "@/components/admin/CustomerForm";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -13,8 +16,9 @@ import {
   formatEuro,
 } from "@/lib/utils/format";
 import type { BookingLifecycleStatus } from "@/types/database";
-import { Mail, Phone } from "lucide-react";
+import { Mail, Phone, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
 type Props = {
@@ -46,10 +50,15 @@ function completeness(customer: CustomerDetail): {
 }
 
 export function CustomerDetailView({ customer }: Props) {
+  const router = useRouter();
   const [pendingDelete, setPendingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [contactMsg, setContactMsg] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const profile = useMemo(() => completeness(customer), [customer]);
+  const hasContactSuggestion =
+    Boolean(customer.contact_suggestions.email) ||
+    Boolean(customer.contact_suggestions.phone);
 
   const todayIso = useMemo(() => {
     return new Intl.DateTimeFormat("en-CA", {
@@ -85,6 +94,19 @@ export function CustomerDetailView({ customer }: Props) {
         setError(result.error);
         setPendingDelete(false);
       }
+    });
+  }
+
+  function applyContact() {
+    setContactMsg(null);
+    startTransition(async () => {
+      const result = await applyContactFromBookingsAction(customer.id);
+      if (result.error) {
+        setContactMsg(result.error);
+        return;
+      }
+      setContactMsg(result.success ?? "Übernommen.");
+      router.refresh();
     });
   }
 
@@ -147,6 +169,43 @@ export function CustomerDetailView({ customer }: Props) {
             </Link>
           </div>
         </div>
+
+        {hasContactSuggestion ? (
+          <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+            <p className="inline-flex items-center gap-1.5 font-semibold">
+              <Sparkles className="h-4 w-4" />
+              Kontaktdaten in Buchung gefunden
+              {customer.contact_suggestions.source_booking_number
+                ? ` (${customer.contact_suggestions.source_booking_number})`
+                : ""}
+            </p>
+            <p className="mt-1 text-sky-900/90">
+              {[
+                customer.contact_suggestions.email
+                  ? `E-Mail: ${customer.contact_suggestions.email}`
+                  : null,
+                customer.contact_suggestions.phone
+                  ? `Telefon: ${customer.contact_suggestions.phone}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            {contactMsg ? (
+              <p className="mt-2 text-sky-900" role="status">
+                {contactMsg}
+              </p>
+            ) : null}
+            <Button
+              type="button"
+              className="mt-3"
+              disabled={isPending}
+              onClick={applyContact}
+            >
+              {isPending ? "Übernehmen…" : "In Stammdaten übernehmen"}
+            </Button>
+          </div>
+        ) : null}
 
         {customer.notes ? (
           <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
