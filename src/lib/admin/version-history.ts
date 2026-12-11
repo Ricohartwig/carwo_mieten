@@ -35,7 +35,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Buchungskalender: Zeitraum per Ziehen der Tage ändern, Monate per Pfeile wechseln; Farben verfügbar/belegt/Auswahl bleiben",
-        status: "offen",
+        status: "live",
       },
     ],
   },
