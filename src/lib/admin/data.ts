@@ -24,6 +24,8 @@ import type {
   Vehicle,
   Video,
   VideoVehicle,
+  Voucher,
+  VoucherStatus,
 } from "@/types/database";
 import { connection } from "next/server";
 
@@ -438,6 +440,117 @@ export async function listReferrals(): Promise<ReferralWithBooking[]> {
     return [];
   }
   return (data ?? []) as ReferralWithBooking[];
+}
+
+export type VoucherWithRelations = Voucher & {
+  customers: Pick<Customer, "id" | "name" | "email" | "phone"> | null;
+  bookings: Pick<
+    Booking,
+    "id" | "booking_number" | "customer_name" | "start_date" | "end_date"
+  > | null;
+  referrals: Pick<
+    Referral,
+    "id" | "referral_code" | "referrer_name" | "referrer_reward_text"
+  > | null;
+};
+
+export type VoucherStats = {
+  total: number;
+  issued: number;
+  draft: number;
+  redeemed: number;
+  voided: number;
+  openValueEur: number;
+  redeemedValueEur: number;
+};
+
+export async function listVouchers(): Promise<VoucherWithRelations[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("vouchers")
+    .select(
+      "*, customers(id, name, email, phone), bookings(id, booking_number, customer_name, start_date, end_date), referrals(id, referral_code, referrer_name, referrer_reward_text)",
+    )
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("listVouchers", error.message);
+    return [];
+  }
+  return (data ?? []) as VoucherWithRelations[];
+}
+
+export async function getVoucher(
+  id: string,
+): Promise<VoucherWithRelations | null> {
+  const supabase = await requireAdmin();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from("vouchers")
+    .select(
+      "*, customers(id, name, email, phone), bookings(id, booking_number, customer_name, start_date, end_date), referrals(id, referral_code, referrer_name, referrer_reward_text)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("getVoucher", error.message);
+    return null;
+  }
+  return (data as VoucherWithRelations | null) ?? null;
+}
+
+export function summarizeVouchers(
+  vouchers: Pick<Voucher, "status" | "amount_eur">[],
+): VoucherStats {
+  const stats: VoucherStats = {
+    total: vouchers.length,
+    issued: 0,
+    draft: 0,
+    redeemed: 0,
+    voided: 0,
+    openValueEur: 0,
+    redeemedValueEur: 0,
+  };
+
+  for (const voucher of vouchers) {
+    const amount = Number(voucher.amount_eur) || 0;
+    switch (voucher.status as VoucherStatus) {
+      case "issued":
+        stats.issued += 1;
+        stats.openValueEur += amount;
+        break;
+      case "draft":
+        stats.draft += 1;
+        break;
+      case "redeemed":
+        stats.redeemed += 1;
+        stats.redeemedValueEur += amount;
+        break;
+      case "void":
+        stats.voided += 1;
+        break;
+      default:
+        break;
+    }
+  }
+
+  return stats;
+}
+
+export async function listVoucherCodes(): Promise<string[]> {
+  const supabase = await requireAdmin();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase.from("vouchers").select("code");
+  if (error) {
+    console.error("listVoucherCodes", error.message);
+    return [];
+  }
+  return (data ?? []).map((row) => String((row as { code: string }).code));
 }
 
 export async function listJourneyImpulses(): Promise<JourneyImpulse[]> {
