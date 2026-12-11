@@ -1,5 +1,6 @@
 "use client";
 
+import { BookingAvailability } from "@/components/booking/AvailabilityCalendar";
 import { rentalDayCount } from "@/lib/booking/pricing";
 import { formatDateDe } from "@/lib/utils/format";
 import { ArrowRight, CalendarDays } from "lucide-react";
@@ -18,6 +19,7 @@ type PeriodFormProps = {
   bookingLeadDays: number;
   shortRentalContactEmail: string;
   earliestStartDate: string;
+  occupiedDates: string[];
   embed?: boolean;
 };
 
@@ -74,6 +76,7 @@ export function PeriodForm({
   bookingLeadDays,
   shortRentalContactEmail,
   earliestStartDate,
+  occupiedDates,
   embed = false,
 }: PeriodFormProps) {
   const router = useRouter();
@@ -82,6 +85,8 @@ export function PeriodForm({
   const [to, setTo] = useState(end);
   const [fromTime, setFromTime] = useState(startTime);
   const [toTime, setToTime] = useState(endTime);
+
+  const calendarMinDate = earliestStartDate || undefined;
 
   const days = rentalDayCount(from, to);
   const warnings = useMemo(() => {
@@ -232,6 +237,23 @@ export function PeriodForm({
         {pending ? "Weiter…" : "Freie Camper zeigen"}
         <ArrowRight className="h-4 w-4" />
       </button>
+
+      <section className="carwo-rise-delay border-t border-white/10 pt-6">
+        <BookingAvailability
+          start={from}
+          end={to}
+          occupiedDates={occupiedDates}
+          minDate={calendarMinDate}
+          onRangeChange={({ start: nextStart, end: nextEnd }) => {
+            setFrom(nextStart);
+            setTo(nextEnd);
+          }}
+        />
+        <p className="mt-3 text-xs text-slate-500">
+          Belegt = in dieser Mietklasse ist an dem Tag kein Camper frei. Auswahl
+          und Felder oben bleiben synchron.
+        </p>
+      </section>
     </form>
   );
 }
