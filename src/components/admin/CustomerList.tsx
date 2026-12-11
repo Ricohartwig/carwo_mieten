@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/Badge";
 import type { CustomerWithBookingCount } from "@/lib/admin/data";
 import { formatDateDe } from "@/lib/utils/format";
-import { Mail, Phone, Search, UserRound } from "lucide-react";
+import { Check, Copy, Mail, Phone, Search, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -15,6 +15,7 @@ type FilterId =
   | "alle"
   | "stammkunden"
   | "mit-buchung"
+  | "ohne-buchung"
   | "ohne-kontakt"
   | "ohne-email"
   | "kommend";
@@ -31,6 +32,40 @@ function missingContact(customer: CustomerWithBookingCount): boolean {
   return !customer.email?.trim() || !customer.phone?.trim();
 }
 
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
+}
+
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+
+  return (
+    <button
+      type="button"
+      title={`${label} kopieren`}
+      aria-label={`${label} kopieren`}
+      className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        void navigator.clipboard.writeText(value).then(() => {
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1200);
+        });
+      }}
+    >
+      {copied ? (
+        <Check className="h-3.5 w-3.5 text-emerald-600" />
+      ) : (
+        <Copy className="h-3.5 w-3.5" />
+      )}
+    </button>
+  );
+}
+
 export function CustomerList({ customers }: Props) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterId>("alle");
@@ -39,12 +74,14 @@ export function CustomerList({ customers }: Props) {
   const stats = useMemo(() => {
     const stammkunden = customers.filter((c) => c.is_stammkunde).length;
     const mitBuchung = customers.filter((c) => c.booking_count > 0).length;
+    const ohneBuchung = customers.filter((c) => c.booking_count === 0).length;
     const ohneKontakt = customers.filter(missingContact).length;
     const kommend = customers.filter((c) => c.next_start_date).length;
     return {
       total: customers.length,
       stammkunden,
       mitBuchung,
+      ohneBuchung,
       ohneKontakt,
       kommend,
     };
@@ -58,6 +95,8 @@ export function CustomerList({ customers }: Props) {
       rows = rows.filter((c) => c.is_stammkunde);
     } else if (filter === "mit-buchung") {
       rows = rows.filter((c) => c.booking_count > 0);
+    } else if (filter === "ohne-buchung") {
+      rows = rows.filter((c) => c.booking_count === 0);
     } else if (filter === "ohne-kontakt") {
       rows = rows.filter(missingContact);
     } else if (filter === "ohne-email") {
@@ -113,6 +152,7 @@ export function CustomerList({ customers }: Props) {
     { id: "alle", label: "Alle", count: stats.total },
     { id: "stammkunden", label: "Stammkunden", count: stats.stammkunden },
     { id: "mit-buchung", label: "Mit Buchung", count: stats.mitBuchung },
+    { id: "ohne-buchung", label: "Ohne Buchung", count: stats.ohneBuchung },
     { id: "kommend", label: "Nächste Reise", count: stats.kommend },
     { id: "ohne-kontakt", label: "Kontakt lückenhaft", count: stats.ohneKontakt },
     {
@@ -127,7 +167,7 @@ export function CustomerList({ customers }: Props) {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Mieter" value={stats.total} />
         <StatCard label="Stammkunden" value={stats.stammkunden} hint="≥ 2 bestätigte Buchungen" />
-        <StatCard label="Mit Buchung" value={stats.mitBuchung} />
+        <StatCard label="Nächste Reise" value={stats.kommend} />
         <StatCard
           label="Kontakt lückenhaft"
           value={stats.ohneKontakt}
@@ -206,9 +246,15 @@ export function CustomerList({ customers }: Props) {
             <li key={customer.id}>
               <Link
                 href={`/admin/customers/${customer.id}`}
-                className="flex flex-col gap-3 px-4 py-4 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between"
+                className="flex items-start gap-3 px-3 py-3 transition hover:bg-slate-50 sm:items-center sm:px-4"
               >
-                <div className="min-w-0 space-y-1.5">
+                <span
+                  className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold tracking-wide text-white sm:mt-0"
+                  aria-hidden
+                >
+                  {initials(customer.name)}
+                </span>
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate font-semibold text-slate-900">
                       {customer.name}
@@ -225,19 +271,21 @@ export function CustomerList({ customers }: Props) {
                       <Badge tone="warning">Kontakt unvollständig</Badge>
                     ) : null}
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
                     {customer.email ? (
-                      <span className="inline-flex items-center gap-1 truncate">
+                      <span className="inline-flex max-w-full items-center gap-0.5">
                         <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                        {customer.email}
+                        <span className="truncate">{customer.email}</span>
+                        <CopyButton value={customer.email} label="E-Mail" />
                       </span>
                     ) : (
                       <span className="text-orange-700">Keine E-Mail</span>
                     )}
                     {customer.phone ? (
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-0.5">
                         <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                        {customer.phone}
+                        <span>{customer.phone}</span>
+                        <CopyButton value={customer.phone} label="Telefon" />
                       </span>
                     ) : (
                       <span className="text-orange-700">Kein Telefon</span>
@@ -252,11 +300,11 @@ export function CustomerList({ customers }: Props) {
                         : ""}
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+                <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium tabular-nums text-slate-600">
                   {customer.booking_count} Buchung
                   {customer.booking_count === 1 ? "" : "en"}
                   {customer.confirmed_booking_count > 0
-                    ? ` · ${customer.confirmed_booking_count} bestätigt`
+                    ? ` · ${customer.confirmed_booking_count} OK`
                     : ""}
                 </span>
               </Link>

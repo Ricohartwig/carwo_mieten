@@ -220,3 +220,72 @@ export async function mergeCustomersAction(
     };
   }
 }
+
+export async function linkBookingToCustomerAction(
+  bookingId: string,
+  customerId: string,
+): Promise<{ error?: string; success?: string }> {
+  try {
+    const { linkBookingToCustomer } = await import("@/lib/admin/data");
+    const result = await linkBookingToCustomer({ bookingId, customerId });
+    if (result.error) return result;
+    revalidatePath("/admin/customers");
+    revalidatePath(`/admin/customers/${customerId}`);
+    revalidatePath(`/admin/bookings/${bookingId}`);
+    revalidatePath("/admin");
+    return result;
+  } catch (err) {
+    return {
+      error:
+        err instanceof Error ? err.message : "Verknüpfen fehlgeschlagen.",
+    };
+  }
+}
+
+export async function createCustomerFromOrphanBookingAction(
+  bookingId: string,
+): Promise<{ error?: string; success?: string; customerId?: string }> {
+  try {
+    const { createCustomerFromOrphanBooking } = await import(
+      "@/lib/admin/data"
+    );
+    const result = await createCustomerFromOrphanBooking(bookingId);
+    if (result.error) return result;
+    revalidatePath("/admin/customers");
+    if (result.customerId) {
+      revalidatePath(`/admin/customers/${result.customerId}`);
+    }
+    revalidatePath(`/admin/bookings/${bookingId}`);
+    revalidatePath("/admin");
+    return result;
+  } catch (err) {
+    return {
+      error:
+        err instanceof Error
+          ? err.message
+          : "Mieter aus Buchung anlegen fehlgeschlagen.",
+    };
+  }
+}
+
+export async function applyContactFromBookingsAction(
+  customerId: string,
+): Promise<{ error?: string; success?: string }> {
+  try {
+    const { applyContactSuggestionsFromBookings } = await import(
+      "@/lib/admin/data"
+    );
+    const result = await applyContactSuggestionsFromBookings(customerId);
+    if (result.error) return result;
+    revalidatePath("/admin/customers");
+    revalidatePath(`/admin/customers/${customerId}`);
+    return result;
+  } catch (err) {
+    return {
+      error:
+        err instanceof Error
+          ? err.message
+          : "Kontaktdaten übernehmen fehlgeschlagen.",
+    };
+  }
+}
