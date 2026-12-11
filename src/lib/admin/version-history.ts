@@ -35,7 +35,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Mietklassen-Heldenbilder freigestellt (PNG) in Buchen, Embed und Mieter-Ansicht; dunkler Grund ohne Crop",
-        status: "offen",
+        status: "live",
       },
     ],
   },
