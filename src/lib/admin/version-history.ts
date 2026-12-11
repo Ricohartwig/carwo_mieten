@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.1.11";
+export const CURRENT_APP_VERSION = "1.1.12";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -28,6 +28,17 @@ export const CURRENT_APP_VERSION = "1.1.11";
  * 1.0.0 = Produkt-Release: Brand-Buchung, Ops-PDF, Flotte & Preise (#43–#48).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "1.1.12",
+    date: "2026-12-11",
+    title: "Kategoriebilder noch größer",
+    items: [
+      {
+        text: "Fahrzeuge in Buchen-Kacheln deutlich skaliert (~90% Hintergrund), auch Mieter-Hero",
+        status: "offen",
+      },
+    ],
+  },
   {
     version: "1.1.11",
     date: "2026-12-11",

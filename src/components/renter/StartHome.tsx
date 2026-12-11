@@ -84,7 +84,7 @@ export function StartHome() {
               alt={vehicle.name}
               className={
                 isCategoryHeroImageUrl(vehicle.main_image_url)
-                  ? "h-full w-full object-contain object-center p-[5%] pb-[10%]"
+                  ? "h-full w-full object-contain object-center scale-[1.35]"
                   : "h-full w-full object-cover"
               }
             />
