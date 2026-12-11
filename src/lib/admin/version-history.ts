@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.1.18";
+export const CURRENT_APP_VERSION = "1.1.19";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -28,6 +28,17 @@ export const CURRENT_APP_VERSION = "1.1.18";
  * 1.0.0 = Produkt-Release: Brand-Buchung, Ops-PDF, Flotte & Preise (#43–#48).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "1.1.19",
+    date: "2026-12-11",
+    title: "Marketing-Website Vermietung",
+    items: [
+      {
+        text: "Öffentliche Vermietseiten (Start, Dresden/Leipzig/Chemnitz/Berlin, Mietklassen, Preise, Standort, FAQ); Footer Mitarbeiter-Login; robots/sitemap – Domain vorerst Vercel, später carwo-camper.de",
+        status: "offen",
+      },
+    ],
+  },
   {
     version: "1.1.18",
     date: "2026-12-11",

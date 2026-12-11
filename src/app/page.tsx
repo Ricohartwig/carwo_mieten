@@ -5,7 +5,8 @@ import {
   MIETKLASSE_FAMILY_LABELS,
   MIETKLASSE_HERO_IMAGE,
   MIETKLASSE_MODEL_LABELS,
-  familyOf,
+  mietklasseFamily,
+  type MietklasseCode,
 } from "@/lib/mietklassen";
 import { ArrowRight, MapPin } from "lucide-react";
 import type { Metadata } from "next";
@@ -52,8 +53,7 @@ const WHY = [
   },
 ] as const;
 
-/** Repräsentative Klassen für die Startseite (nicht alle Codes). */
-const FEATURED = ["V1", "A1", "T2", "C2"] as const;
+const FEATURED: MietklasseCode[] = ["V1", "A1", "T2", "C2"];
 
 export default function HomePage() {
   return (
@@ -152,7 +152,7 @@ export default function HomePage() {
           </div>
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURED.map((code) => {
-              const family = familyOf(code);
+              const family = mietklasseFamily(code);
               const familyLabel = family
                 ? MIETKLASSE_FAMILY_LABELS[family]
                 : code;

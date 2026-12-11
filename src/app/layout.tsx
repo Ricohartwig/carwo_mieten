@@ -11,12 +11,15 @@ const plusJakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "CarWo Dresden – Mein Camper",
-    template: "%s · CarWo Camper",
+    default: "Camper mieten Dresden | CarWo",
+    template: "%s · CarWo",
   },
   description:
-    "Digitaler Fahrzeug-Guide, Erklärvideos & Service für deine CarWo Vermietung in Dresden.",
+    "Camper und Wohnmobile mieten in Dresden bei CarWo – Verfügbarkeit prüfen, Abholung am Galgenberg, digitaler Guide für unterwegs.",
   applicationName: "CarWo Camper",
+  metadataBase: process.env.NEXT_PUBLIC_APP_URL
+    ? new URL(process.env.NEXT_PUBLIC_APP_URL)
+    : undefined,
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
