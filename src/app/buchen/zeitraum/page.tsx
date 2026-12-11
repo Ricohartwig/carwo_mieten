@@ -1,4 +1,3 @@
-import { BookingAvailability } from "@/components/booking/AvailabilityCalendar";
 import { BookingPriceSummary } from "@/components/booking/BookingPriceSummary";
 import { BookingShell } from "@/components/booking/BookingShell";
 import { ContactCard } from "@/components/booking/ContactCard";
@@ -48,11 +47,9 @@ export default async function ZeitraumPage({
 
   await connection();
   const today = berlinTodayIsoDate();
-  const calendarStart = query.start || today;
-  const calendarEnd =
-    query.end && query.end > calendarStart
-      ? query.end
-      : addDaysIso(calendarStart, 60);
+  const occupancyStart = today;
+  /** Genug Horizont für Monatswechsel im Kalender (~13 Monate). */
+  const occupancyEnd = addDaysIso(today, 400);
   const priceEnd =
     query.end && query.end > (query.start || today)
       ? query.end
@@ -60,8 +57,8 @@ export default async function ZeitraumPage({
 
   const detail = await getCategoryDetail({
     category,
-    start: calendarStart,
-    end: calendarEnd,
+    start: occupancyStart,
+    end: occupancyEnd,
   });
 
   const price = await resolvePublicBasePrice({
@@ -94,20 +91,9 @@ export default async function ZeitraumPage({
             bookingLeadDays={settings.booking_lead_days}
             shortRentalContactEmail={settings.short_rental_contact_email}
             earliestStartDate={evaluation.earliestStartDate}
+            occupiedDates={detail?.occupiedDates ?? []}
             embed={query.embed}
           />
-
-          <section className="carwo-rise-delay">
-            <BookingAvailability
-              start={calendarStart}
-              end={calendarEnd}
-              occupiedDates={detail?.occupiedDates ?? []}
-            />
-            <p className="mt-3 text-xs text-slate-500">
-              Belegt = in dieser Mietklasse ist an dem Tag kein Camper frei.
-              Kalender aktualisiert sich mit dem gewählten Zeitraum.
-            </p>
-          </section>
         </div>
 
         <div className="space-y-8">
