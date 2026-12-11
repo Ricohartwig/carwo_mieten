@@ -33,15 +33,42 @@ export type NamedCount = {
   hint?: string;
 };
 
+/** Fahrzeug-Kennzahlen (nicht stornierte Buchungen). */
+export type VehicleAnalyticsRow = {
+  key: string;
+  label: string;
+  /** Anzahl Vermietungen / Mieterträge */
+  rentalCount: number;
+  /** Auslastung in Miettagen (Nächte) */
+  rentalDays: number;
+  /** Umsatz brutto (inkl. MwSt.) */
+  revenueGross: number;
+  /** Umsatz netto (ohne MwSt.) */
+  revenueNet: number;
+};
+
+/**
+ * Mietpreise in der App sind brutto (inkl. MwSt.).
+ * Standard-Umsatzsteuer DE für Vermietung: 19 %.
+ */
+export const RENTAL_VAT_RATE = 0.19;
+
+export function grossToNet(gross: number, vatRate = RENTAL_VAT_RATE): number {
+  if (!Number.isFinite(gross) || gross === 0) return 0;
+  return Math.round((gross / (1 + vatRate)) * 100) / 100;
+}
+
 export type AnalyticsDashboard = {
   generatedAt: string;
   months: string[];
+  vatRate: number;
   /** 1 */ bookingInquiriesByMonth: MonthPoint[];
   /** 2 */ bookingsCreatedByMonth: MonthPoint[];
   /** 3 */ departuresByMonth: MonthPoint[];
   /** 4 */ conversionByMonth: Array<MonthPoint & { confirmed: number; inquiries: number }>;
   /** 5 */ cancelRateByMonth: Array<MonthPoint & { cancelled: number; total: number }>;
   /** 6 */ revenueByMonth: MonthPoint[];
+  /** 6b Netto */ revenueNetByMonth: MonthPoint[];
   /** 7 */ topCategories: NamedCount[];
   /** 8 */ sources: NamedCount[];
   /** 9 */   avgRentalNights: number | null;
@@ -67,11 +94,23 @@ export type AnalyticsDashboard = {
     stammkundenShare: number | null;
   };
   /** 16 */ avgLeadDays: number | null;
+  /**
+   * 17–19: Pro Fahrzeug – Auslastung in Tagen, Anzahl Mieterträge,
+   * Umsatz netto (MwSt. herausgerechnet).
+   */
+  perVehicle: VehicleAnalyticsRow[];
   kpis: {
+    /** Brutto (inkl. MwSt.) */
+    revenueTotalGross: number;
+    /** Netto (ohne MwSt.) */
+    revenueTotalNet: number;
+    /** Alias = netto, für bestehende Anzeigen */
     revenueTotal: number;
     activeConfirmed: number;
     openBookingInquiries: number;
     openRenterInquiries: number;
+    /** Summe Miettage (nicht storniert) */
+    rentalDaysTotal: number;
   };
 };
 
@@ -243,11 +282,21 @@ export async function loadAnalyticsDashboard(
 
   const categoryMap = new Map<string, number>();
   const sourceMap = new Map<string, number>();
+  const perVehicleMap = new Map<
+    string,
+    {
+      label: string;
+      rentalCount: number;
+      rentalDays: number;
+      revenueGross: number;
+    }
+  >();
   let nightsSum = 0;
   let nightsCount = 0;
   let leadSum = 0;
   let leadCount = 0;
-  let revenueTotal = 0;
+  let revenueTotalGross = 0;
+  let rentalDaysTotal = 0;
 
   for (const booking of bookings) {
     const createdMonth = berlinYearMonthFromInstant(booking.created_at);
@@ -279,13 +328,14 @@ export async function loadAnalyticsDashboard(
         booking.rental_price == null ? 0 : Number(booking.rental_price);
       if (Number.isFinite(price)) {
         bump(revenueByMonth, startMonth, price);
-        revenueTotal += price;
+        revenueTotalGross += price;
       }
       const nights = nightsBetween(booking.start_date, booking.end_date);
       bump(rentalNightsByMonth, startMonth, nights);
       if (nights > 0) {
         nightsSum += nights;
         nightsCount += 1;
+        rentalDaysTotal += nights;
       }
 
       const category = booking.vehicles?.category ?? "offen";
@@ -299,8 +349,59 @@ export async function loadAnalyticsDashboard(
         leadSum += lead;
         leadCount += 1;
       }
+
+      const vehicleId = booking.vehicle_id || "unknown";
+      const vehicleLabel = booking.vehicles
+        ? [
+            booking.vehicles.name,
+            booking.vehicles.internal_number,
+            booking.vehicles.license_plate,
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : "Unbekanntes Fahrzeug";
+      const current = perVehicleMap.get(vehicleId) ?? {
+        label: vehicleLabel,
+        rentalCount: 0,
+        rentalDays: 0,
+        revenueGross: 0,
+      };
+      current.rentalCount += 1;
+      current.rentalDays += nights;
+      if (Number.isFinite(price)) current.revenueGross += price;
+      perVehicleMap.set(vehicleId, current);
     }
   }
+
+  // Fahrzeuge ohne Buchungen trotzdem listen
+  for (const vehicle of vehicles) {
+    if (perVehicleMap.has(vehicle.id)) continue;
+    perVehicleMap.set(vehicle.id, {
+      label: [vehicle.name, vehicle.internal_number, vehicle.license_plate]
+        .filter(Boolean)
+        .join(" · "),
+      rentalCount: 0,
+      rentalDays: 0,
+      revenueGross: 0,
+    });
+  }
+
+  const perVehicle: VehicleAnalyticsRow[] = [...perVehicleMap.entries()]
+    .map(([key, row]) => ({
+      key,
+      label: row.label,
+      rentalCount: row.rentalCount,
+      rentalDays: row.rentalDays,
+      revenueGross: Math.round(row.revenueGross * 100) / 100,
+      revenueNet: grossToNet(row.revenueGross),
+    }))
+    .sort((a, b) => b.revenueNet - a.revenueNet || b.rentalDays - a.rentalDays);
+
+  const revenueNetByMonth = revenueByMonth.map((row) => ({
+    ...row,
+    value: grossToNet(row.value),
+  }));
+  const revenueTotalNet = grossToNet(revenueTotalGross);
 
   for (const row of conversionByMonth) {
     const base = row.inquiries + row.confirmed;
@@ -405,12 +506,14 @@ export async function loadAnalyticsDashboard(
   return {
     generatedAt: today,
     months,
+    vatRate: RENTAL_VAT_RATE,
     bookingInquiriesByMonth,
     bookingsCreatedByMonth,
     departuresByMonth,
     conversionByMonth,
     cancelRateByMonth,
     revenueByMonth,
+    revenueNetByMonth,
     topCategories,
     sources,
     avgRentalNights:
@@ -463,8 +566,11 @@ export async function loadAnalyticsDashboard(
     },
     avgLeadDays:
       leadCount > 0 ? Math.round((leadSum / leadCount) * 10) / 10 : null,
+    perVehicle,
     kpis: {
-      revenueTotal: Math.round(revenueTotal * 100) / 100,
+      revenueTotalGross: Math.round(revenueTotalGross * 100) / 100,
+      revenueTotalNet,
+      revenueTotal: revenueTotalNet,
       activeConfirmed: bookings.filter(
         (b) =>
           isConfirmedLike(b) &&
@@ -475,6 +581,7 @@ export async function loadAnalyticsDashboard(
       openBookingInquiries: bookings.filter(isBookingInquiry).length,
       openRenterInquiries: inquiries.filter((i) => i.status !== "erledigt")
         .length,
+      rentalDaysTotal,
     },
   };
 }

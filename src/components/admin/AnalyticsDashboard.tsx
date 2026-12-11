@@ -2,6 +2,7 @@ import type {
   AnalyticsDashboard as AnalyticsData,
   MonthPoint,
   NamedCount,
+  VehicleAnalyticsRow,
 } from "@/lib/admin/analytics";
 import { formatEuro } from "@/lib/utils/format";
 import { formatDateDe } from "@/lib/utils/format";
@@ -11,12 +12,19 @@ type Props = {
 };
 
 export function AnalyticsDashboard({ data }: Props) {
+  const vatPct = Math.round(data.vatRate * 100);
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi
-          label="Umsatz (nicht storniert)"
-          value={formatEuro(data.kpis.revenueTotal)}
+          label={`Umsatz netto (−${vatPct}% MwSt.)`}
+          value={formatEuro(data.kpis.revenueTotalNet)}
+          hint={`Brutto ${formatEuro(data.kpis.revenueTotalGross)}`}
+        />
+        <Kpi
+          label="Miettage gesamt"
+          value={String(data.kpis.rentalDaysTotal)}
+          hint="Auslastung in Tagen (ohne Storno)"
         />
         <Kpi
           label="Aktive Vermietungen"
@@ -26,15 +34,12 @@ export function AnalyticsDashboard({ data }: Props) {
           label="Offene Buchungsanfragen"
           value={String(data.kpis.openBookingInquiries)}
         />
-        <Kpi
-          label="Offene Mieter-Anfragen"
-          value={String(data.kpis.openRenterInquiries)}
-        />
       </div>
 
       <p className="text-xs text-slate-500">
         Stand {formatDateDe(data.generatedAt)} · letzte {data.months.length}{" "}
-        Monate (Europe/Berlin)
+        Monate (Europe/Berlin) · Mietpreise in der App sind brutto; Auswertungen
+        zeigen Netto (÷ 1,{vatPct}).
       </p>
 
       <div className="grid gap-4 xl:grid-cols-2">
@@ -66,9 +71,15 @@ export function AnalyticsDashboard({ data }: Props) {
           valueSuffix="%"
         />
         <ChartCard
-          title="6. Umsatz / Monat"
-          subtitle="Summe Mietpreis nach Startmonat (ohne Storno)."
+          title="6. Umsatz brutto / Monat"
+          subtitle="Summe Mietpreis inkl. MwSt. nach Startmonat (ohne Storno)."
           series={data.revenueByMonth}
+          formatValue={(v) => formatEuro(v)}
+        />
+        <ChartCard
+          title="6b. Umsatz netto / Monat"
+          subtitle={`Brutto ÷ 1,${vatPct} (MwSt. ${vatPct} % herausgerechnet).`}
+          series={data.revenueNetByMonth}
           formatValue={(v) => formatEuro(v)}
         />
         <BreakdownCard
@@ -82,16 +93,17 @@ export function AnalyticsDashboard({ data }: Props) {
           rows={data.sources}
         />
         <ChartCard
-          title="9. Mietnächte / Monat"
-          subtitle={`Summe Nächte nach Startmonat. Ø ${data.avgRentalNights ?? "–"} Nächte je Buchung.`}
+          title="9. Auslastung Mieten in Tagen / Monat"
+          subtitle={`Summe Miettage nach Startmonat. Ø ${data.avgRentalNights ?? "–"} Tage je Buchung · gesamt ${data.kpis.rentalDaysTotal}.`}
           series={data.rentalNightsByMonth}
         />
         <ChartCard
-          title="9b. Auslastung / Monat"
-          subtitle={`Mietnächte ÷ (${data.fleetSize} Fahrzeuge × Monatstage), in %.`}
+          title="9b. Auslastung % / Monat"
+          subtitle={`Miettage ÷ (${data.fleetSize} Fahrzeuge × Monatstage), in %.`}
           series={data.occupancyByMonth}
           valueSuffix="%"
         />
+        <VehicleAnalyticsCard rows={data.perVehicle} vatPct={vatPct} />
         <StatPairCard
           title="10. Offene Posten"
           subtitle="Anzahlung, Restzahlung oder Kaution noch offen."
@@ -169,7 +181,15 @@ export function AnalyticsDashboard({ data }: Props) {
   );
 }
 
-function Kpi({ label, value }: { label: string; value: string }) {
+function Kpi({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
@@ -178,7 +198,75 @@ function Kpi({ label, value }: { label: string; value: string }) {
       <p className="mt-1 font-[family-name:var(--font-syne)] text-2xl font-semibold tabular-nums text-slate-900">
         {value}
       </p>
+      {hint ? <p className="mt-0.5 text-xs text-slate-500">{hint}</p> : null}
     </div>
+  );
+}
+
+function VehicleAnalyticsCard({
+  rows,
+  vatPct,
+}: {
+  rows: VehicleAnalyticsRow[];
+  vatPct: number;
+}) {
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 xl:col-span-2">
+      <h2 className="font-[family-name:var(--font-syne)] text-base font-semibold text-slate-900">
+        17–19. Pro Fahrzeug
+      </h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Auslastung in Miettagen, Anzahl Mieterträge und Umsatz netto (−{vatPct}%
+        MwSt.). Ohne Stornos.
+      </p>
+      {rows.length === 0 ? (
+        <p className="mt-4 text-sm text-slate-500">Noch keine Daten.</p>
+      ) : (
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[40rem] text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wide text-slate-400">
+                <th className="py-2 pr-3 font-semibold">Fahrzeug</th>
+                <th className="py-2 pr-3 text-right font-semibold">
+                  Mieterträge
+                </th>
+                <th className="py-2 pr-3 text-right font-semibold">
+                  Auslastung (Tage)
+                </th>
+                <th className="py-2 pr-3 text-right font-semibold">
+                  Umsatz netto
+                </th>
+                <th className="py-2 text-right font-semibold">Brutto</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr
+                  key={row.key}
+                  className="border-b border-slate-50 text-slate-700"
+                >
+                  <td className="py-2 pr-3 font-medium text-slate-900">
+                    {row.label}
+                  </td>
+                  <td className="py-2 pr-3 text-right tabular-nums">
+                    {row.rentalCount}
+                  </td>
+                  <td className="py-2 pr-3 text-right tabular-nums">
+                    {row.rentalDays}
+                  </td>
+                  <td className="py-2 pr-3 text-right tabular-nums font-semibold text-slate-900">
+                    {formatEuro(row.revenueNet)}
+                  </td>
+                  <td className="py-2 text-right tabular-nums text-slate-500">
+                    {formatEuro(row.revenueGross)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
 

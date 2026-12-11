@@ -31,10 +31,14 @@ export const VERSION_HISTORY: VersionRelease[] = [
   {
     version: "1.1.18",
     date: "2026-12-11",
-    title: "Werkstatt-Prüfungen",
+    title: "Werkstatt & Auswertungen",
     items: [
       {
         text: "Pro Fahrzeug TÜV/Gasprüfung/Dichtheit/Durchsicht (jährlich); Warnung 1 Monat vorher; Überfällig-Popup; Werkstatt-Tabelle offener Arbeiten",
+        status: "offen",
+      },
+      {
+        text: "Auswertungen: Auslastung in Miettagen, Mieterträge/Fahrzeug, Umsatz netto (−19% MwSt.; Preise in der App sind brutto)",
         status: "offen",
       },
     ],
