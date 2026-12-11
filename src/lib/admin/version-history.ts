@@ -35,7 +35,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Katalog mit Subnav; Einstellungen in Abschnitte; neuer Bereich Textvorlagen (Mails, Hinweise, Zugangsblatt)",
-        status: "offen",
+        status: "live",
       },
     ],
   },
