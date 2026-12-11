@@ -47,19 +47,29 @@ export const MIETKLASSE_MODEL_LABELS: Record<MietklasseCode, string> = {
   C3: "Caravelair Alba 496",
 };
 
-/** Statische Kategorie-Heldenbilder unter public/categories/. */
+/**
+ * Freigestellte Kategorie-Heldenbilder (PNG, transparent/schwarz)
+ * unter public/categories/.
+ */
 export const MIETKLASSE_HERO_IMAGE: Record<MietklasseCode, string> = {
-  V1: "/categories/V1.jpg",
-  A1: "/categories/A1.jpg",
-  A2: "/categories/A2.jpg",
-  T1: "/categories/T1.jpg",
-  T2: "/categories/T2.jpg",
-  T3: "/categories/T3.jpg",
-  I1: "/categories/I1.jpg",
-  C1: "/categories/C1.jpg",
-  C2: "/categories/C2.jpg",
-  C3: "/categories/C3.jpg",
+  V1: "/categories/V1.png",
+  A1: "/categories/A1.png",
+  A2: "/categories/A2.png",
+  T1: "/categories/T1.png",
+  T2: "/categories/T2.png",
+  T3: "/categories/T3.png",
+  I1: "/categories/I1.png",
+  C1: "/categories/C1.png",
+  C2: "/categories/C2.png",
+  C3: "/categories/C3.png",
 };
+
+/** Kategorie-Heldenbilder: freigestellt → object-contain auf dunklem Grund. */
+export function isCategoryHeroImageUrl(
+  url: string | null | undefined,
+): boolean {
+  return Boolean(url && url.startsWith("/categories/"));
+}
 
 /** Reihenfolge für Selects / Filter (offen zuerst, dann offizielle Codes) */
 export const VEHICLE_CATEGORIES: VehicleCategory[] = [
