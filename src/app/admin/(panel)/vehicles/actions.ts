@@ -151,6 +151,12 @@ async function buildVehiclePayload(formData: FormData) {
       tire_pressure_rear_bar: parseOptionalNumber(
         formData.get("tire_pressure_rear_bar"),
       ),
+      tuev_at: String(formData.get("tuev_at") ?? "").trim() || null,
+      gaspruefung_at:
+        String(formData.get("gaspruefung_at") ?? "").trim() || null,
+      dichtheit_at: String(formData.get("dichtheit_at") ?? "").trim() || null,
+      durchsicht_at:
+        String(formData.get("durchsicht_at") ?? "").trim() || null,
       sort_order,
     },
   } as const;
@@ -159,6 +165,7 @@ async function buildVehiclePayload(formData: FormData) {
 function revalidateVehiclePaths(id?: string) {
   revalidatePath("/admin");
   revalidatePath("/admin/vehicles");
+  revalidatePath("/admin/werkstatt");
   revalidatePath("/admin/bookings/new");
   if (id) revalidatePath(`/admin/vehicles/${id}`);
 }
@@ -237,6 +244,46 @@ export async function deleteVehicleAction(id: string): Promise<VehicleActionStat
     redirect("/admin/vehicles");
   } catch (err) {
     if (err && typeof err === "object" && "digest" in err) throw err;
+    const message = err instanceof Error ? err.message : "Unbekannter Fehler";
+    return { error: message };
+  }
+}
+
+export async function completeVehicleInspectionAction(
+  vehicleId: string,
+  kind: "tuev" | "gaspruefung" | "dichtheit" | "durchsicht",
+  doneOn?: string,
+): Promise<VehicleActionState> {
+  const fieldMap = {
+    tuev: "tuev_at",
+    gaspruefung: "gaspruefung_at",
+    dichtheit: "dichtheit_at",
+    durchsicht: "durchsicht_at",
+  } as const;
+  const field = fieldMap[kind];
+  if (!field) return { error: "Unbekannte Prüfung." };
+
+  const date =
+    doneOn?.trim() ||
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Berlin",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase
+      .from("vehicles")
+      .update({ [field]: date })
+      .eq("id", vehicleId);
+    if (error) {
+      return { error: `Prüfung speichern fehlgeschlagen: ${error.message}` };
+    }
+    revalidateVehiclePaths(vehicleId);
+    return { success: `Prüfung auf ${date} gesetzt.` };
+  } catch (err) {
     const message = err instanceof Error ? err.message : "Unbekannter Fehler";
     return { error: message };
   }

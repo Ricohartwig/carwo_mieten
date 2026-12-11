@@ -1,6 +1,8 @@
 "use client";
 
 import { logoutAdminAction } from "@/app/admin/login/actions";
+import { InspectionOverduePopup } from "@/components/admin/InspectionOverduePopup";
+import type { VehicleInspectionItem } from "@/lib/admin/vehicle-inspections";
 import { cn } from "@/lib/utils/cn";
 import {
   Bell,
@@ -21,6 +23,7 @@ import {
   Sun,
   UserRound,
   Video,
+  Wrench,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -66,6 +69,7 @@ const NAV_GROUPS: NavGroup[] = [
         icon: CalendarDays,
       },
       { href: "/admin/damage-reports", label: "Schäden", icon: Camera },
+      { href: "/admin/werkstatt", label: "Werkstatt", icon: Wrench },
       { href: "/admin/exports", label: "Exporte", icon: FileDown },
     ],
   },
@@ -115,14 +119,17 @@ export function AdminShell({
   children,
   newInquiryCount = 0,
   newFeedbackCount = 0,
+  overdueInspections = [],
 }: {
   children: React.ReactNode;
   newInquiryCount?: number;
   newFeedbackCount?: number;
+  overdueInspections?: VehicleInspectionItem[];
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const headerBadgeCount = newInquiryCount + newFeedbackCount;
+  const overdueCount = overdueInspections.length;
+  const headerBadgeCount = newInquiryCount + newFeedbackCount + overdueCount;
 
   const nav = (
     <nav className="flex flex-col gap-4">
@@ -140,7 +147,9 @@ export function AdminShell({
                   ? newInquiryCount
                   : item.href === "/admin/feedback"
                     ? newFeedbackCount
-                    : 0;
+                    : item.href === "/admin/werkstatt"
+                      ? overdueCount
+                      : 0;
               const showBadge = badgeCount > 0;
               return (
                 <Link
@@ -162,12 +171,16 @@ export function AdminShell({
                         "inline-flex min-h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold",
                         active
                           ? "bg-slate-900 text-amber-300"
-                          : "bg-amber-500 text-slate-900",
+                          : item.href === "/admin/werkstatt"
+                            ? "bg-rose-500 text-white"
+                            : "bg-amber-500 text-slate-900",
                       )}
                       aria-label={
                         item.href === "/admin/feedback"
                           ? `${badgeCount} neues internes Feedback`
-                          : `${badgeCount} neue Anfragen`
+                          : item.href === "/admin/werkstatt"
+                            ? `${badgeCount} überfällige Prüfungen`
+                            : `${badgeCount} neue Anfragen`
                       }
                     >
                       {badgeCount > 99 ? "99+" : badgeCount}
@@ -207,6 +220,7 @@ export function AdminShell({
 
   return (
     <div className="min-h-full bg-carwo-bg">
+      <InspectionOverduePopup items={overdueInspections} />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-slate-900 px-3 py-5 text-white print:hidden lg:flex">
         <div className="mb-6 px-2">
           <p className="font-[family-name:var(--font-syne)] text-2xl font-extrabold tracking-tight">
