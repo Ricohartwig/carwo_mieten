@@ -35,7 +35,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Gutschein-Tool: an Kunden anlegen, A4-Druck, E-Mail mit Text, Einlösen/Storno; Empfehlungs-Belohnung 50 €",
-        status: "offen",
+        status: "live",
       },
     ],
   },
