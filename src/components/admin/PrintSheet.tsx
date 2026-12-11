@@ -12,10 +12,17 @@ type Props = {
   loginUrl: string;
   qrDataUrl: string;
   appOrigin: string;
+  introText?: string;
 };
 
 /** Kunden-Zugangsblatt: eine A4-Seite, Logo statt Text. */
-export function PrintSheet({ booking, loginUrl, qrDataUrl, appOrigin }: Props) {
+export function PrintSheet({
+  booking,
+  loginUrl,
+  qrDataUrl,
+  appOrigin,
+  introText,
+}: Props) {
   const vehicle = booking.vehicles;
   const category = vehicle?.category ?? "";
   const revealed = isVehicleRevealedToRenter(booking.start_date);
@@ -46,9 +53,8 @@ export function PrintSheet({ booking, loginUrl, qrDataUrl, appOrigin }: Props) {
           Hallo {booking.customer_name},
         </h1>
         <p className="text-xs leading-snug text-slate-700">
-          willkommen bei CarWo Dresden. Mit diesem Blatt loggst du dich in die
-          Mieter-App ein. Bis zur Abholung: Mietklasse, Videos und Kosten – das
-          konkrete Fahrzeug am Abholtag.
+          {introText?.trim() ||
+            "willkommen bei CarWo Dresden. Mit diesem Blatt loggst du dich in die Mieter-App ein. Bis zur Abholung: Mietklasse, Videos und Kosten – das konkrete Fahrzeug am Abholtag."}
         </p>
         <p className="text-xs text-slate-700">
           Mietzeitraum:{" "}

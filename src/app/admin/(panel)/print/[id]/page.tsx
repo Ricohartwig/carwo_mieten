@@ -2,6 +2,10 @@ import { PrintSheet } from "@/components/admin/PrintSheet";
 import { PrintToolbar } from "@/components/admin/PrintToolbar";
 import { getBooking, listRentalSettings, rentalSettingsMap } from "@/lib/admin/data";
 import { rentalRulesFromMap } from "@/lib/admin/rental-rules";
+import {
+  DEFAULT_ACCESS_LETTER_INTRO,
+  textTemplateValue,
+} from "@/lib/admin/text-templates";
 import { buildLoginUrl, resolveAppOrigin } from "@/lib/utils/app-url";
 import { toQrDataUrl } from "@/lib/utils/qr";
 import type { Metadata } from "next";
@@ -30,7 +34,13 @@ async function PrintContent({
   ]);
   if (!booking) notFound();
 
-  const rules = rentalRulesFromMap(rentalSettingsMap(settingsRows));
+  const settingsMap = rentalSettingsMap(settingsRows);
+  const rules = rentalRulesFromMap(settingsMap);
+  const introText = textTemplateValue(
+    settingsMap,
+    "access_letter_intro",
+    DEFAULT_ACCESS_LETTER_INTRO,
+  );
   const headerStore = await headers();
   const proto = headerStore.get("x-forwarded-proto") ?? "https";
   const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
@@ -52,6 +62,7 @@ async function PrintContent({
         loginUrl={loginUrl}
         qrDataUrl={qrDataUrl}
         appOrigin={appOrigin}
+        introText={introText}
       />
     </div>
   );

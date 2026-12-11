@@ -1,9 +1,15 @@
+import {
+  applySimpleTemplate,
+  DEFAULT_SHORT_RENTAL_HINT,
+  textTemplateValue,
+} from "@/lib/admin/text-templates";
 import { berlinTodayIsoDate } from "@/lib/utils/format";
 
 export type RentalBookingRules = {
   minRentalDays: number;
   bookingLeadDays: number;
   shortRentalContactEmail: string;
+  shortRentalHint: string;
 };
 
 export type RentalRuleViolation = {
@@ -28,14 +34,20 @@ export function rentalRulesFromMap(
   const email = String(settings.short_rental_contact_email ?? "")
     .trim()
     .toLowerCase();
+  const shortRentalContactEmail =
+    email && email.includes("@") ? email : "miet@carwo.de";
   return {
     minRentalDays: Math.max(1, parseIntSetting(settings, "min_rental_days", 5)),
     bookingLeadDays: Math.max(
       0,
       parseIntSetting(settings, "booking_lead_days", 0),
     ),
-    shortRentalContactEmail:
-      email && email.includes("@") ? email : "miet@carwo.de",
+    shortRentalContactEmail,
+    shortRentalHint: textTemplateValue(
+      settings,
+      "short_rental_hint",
+      DEFAULT_SHORT_RENTAL_HINT,
+    ),
   };
 }
 
@@ -92,7 +104,9 @@ export function evaluateRentalRules(params: {
 
   const requiresInquiry = violations.length > 0;
   const customerNotice = requiresInquiry
-    ? `Kürzere Mietzeiten bzw. kurzfristige Buchungen sind nur als Anfrage möglich. Bitte den Kunden auf ${params.rules.shortRentalContactEmail} verweisen.`
+    ? applySimpleTemplate(params.rules.shortRentalHint, {
+        email: params.rules.shortRentalContactEmail,
+      })
     : null;
 
   return {
