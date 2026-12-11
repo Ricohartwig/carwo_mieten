@@ -376,6 +376,57 @@ export interface Referral {
   created_at: string;
 }
 
+export type VoucherKind =
+  | "referral_reward"
+  | "goodwill"
+  | "marketing"
+  | "compensation"
+  | "other";
+
+export type VoucherStatus = "draft" | "issued" | "redeemed" | "void";
+
+export interface Voucher {
+  id: string;
+  code: string;
+  kind: VoucherKind;
+  title: string;
+  message: string | null;
+  amount_eur: number;
+  recipient_name: string;
+  recipient_email: string | null;
+  recipient_phone: string | null;
+  customer_id: string | null;
+  booking_id: string | null;
+  referral_id: string | null;
+  valid_until: string | null;
+  status: VoucherStatus;
+  redeemed_at: string | null;
+  redeemed_note: string | null;
+  email_sent_at: string | null;
+  created_by_email: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const VOUCHER_KINDS: Array<{ value: VoucherKind; label: string }> = [
+  { value: "referral_reward", label: "Empfehlungs-Belohnung" },
+  { value: "goodwill", label: "Kulanz / Dankeschön" },
+  { value: "marketing", label: "Marketing / Aktion" },
+  { value: "compensation", label: "Entschädigung" },
+  { value: "other", label: "Sonstiges" },
+];
+
+export const VOUCHER_STATUSES: Array<{
+  value: VoucherStatus;
+  label: string;
+}> = [
+  { value: "draft", label: "Entwurf" },
+  { value: "issued", label: "Ausgestellt" },
+  { value: "redeemed", label: "Eingelöst" },
+  { value: "void", label: "Storniert" },
+];
+
 export type ReviewFeedbackStatus = "neu" | "bearbeitet";
 
 export interface ReviewFeedback {

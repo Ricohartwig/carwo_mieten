@@ -1,11 +1,12 @@
 "use client";
 
 import { redeemReferralAction } from "@/app/admin/(panel)/referrals/actions";
+import { createReferralRewardVoucherAction } from "@/app/admin/(panel)/referrals/vouchers/actions";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import type { ReferralWithBooking } from "@/lib/admin/data";
 import { formatDateRangeDe } from "@/lib/utils/format";
-import { Plus, Search } from "lucide-react";
+import { Gift, Plus, Search } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 
 type Props = {
@@ -45,6 +46,17 @@ export function ReferralList({ referrals }: Props) {
         return;
       }
       setMessage(result.success ?? "Einlösung verbucht.");
+    });
+  }
+
+  function createVoucher(id: string) {
+    setError(null);
+    setMessage(null);
+    startTransition(async () => {
+      const result = await createReferralRewardVoucherAction(id);
+      if (result.error) {
+        setError(result.error);
+      }
     });
   }
 
@@ -114,16 +126,26 @@ export function ReferralList({ referrals }: Props) {
                     </p>
                   </div>
 
-                  <Button
-                    type="button"
-                    variant="primary"
-                    className="shrink-0"
-                    disabled={isPending}
-                    onClick={() => redeem(item.id)}
-                  >
-                    <Plus className="h-4 w-4" />
-                    Einlösung verbuchen (+1)
-                  </Button>
+                  <div className="flex shrink-0 flex-col gap-2 sm:items-stretch">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      disabled={isPending}
+                      onClick={() => redeem(item.id)}
+                    >
+                      <Plus className="h-4 w-4" />
+                      Einlösung verbuchen (+1)
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={isPending}
+                      onClick={() => createVoucher(item.id)}
+                    >
+                      <Gift className="h-4 w-4" />
+                      50-€-Gutschein anlegen
+                    </Button>
+                  </div>
                 </div>
               </li>
             );

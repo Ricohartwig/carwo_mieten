@@ -53,6 +53,6 @@ export async function redeemReferralAction(
 
   revalidateReferralPaths();
   return {
-    success: `Einlösung verbucht (${nextCount}×). Bitte 50 € Gutschein für ${String(current.referrer_name)} ausstellen (Code ${String(current.referral_code)}).`,
+    success: `Einlösung verbucht (${nextCount}×). Jetzt „50-€-Gutschein anlegen“ für ${String(current.referrer_name)} (Code ${String(current.referral_code)}) – dann A4 drucken oder per Mail senden.`,
   };
 }

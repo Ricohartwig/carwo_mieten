@@ -20,7 +20,7 @@ export type VersionRelease = {
 };
 
 /** Aktuelle App-Version für Admin-Anzeige. */
-export const CURRENT_APP_VERSION = "1.1.16";
+export const CURRENT_APP_VERSION = "1.1.17";
 
 /**
  * Neueste zuerst. Historie bis 0.8.2 knapp aus gemergten Schritten;
@@ -28,6 +28,17 @@ export const CURRENT_APP_VERSION = "1.1.16";
  * 1.0.0 = Produkt-Release: Brand-Buchung, Ops-PDF, Flotte & Preise (#43–#48).
  */
 export const VERSION_HISTORY: VersionRelease[] = [
+  {
+    version: "1.1.17",
+    date: "2026-12-11",
+    title: "Gutscheine unter Empfehlungen",
+    items: [
+      {
+        text: "Gutschein-Tool: an Kunden anlegen, A4-Druck, E-Mail mit Text, Einlösen/Storno; Empfehlungs-Belohnung 50 €",
+        status: "offen",
+      },
+    ],
+  },
   {
     version: "1.1.16",
     date: "2026-12-11",
