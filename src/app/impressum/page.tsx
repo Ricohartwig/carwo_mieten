@@ -1,50 +1,55 @@
-import { LegalPage } from "@/components/marketing/LegalPage";
+import { MarketingShell } from "@/components/marketing/MarketingShell";
+import { PageHero } from "@/components/marketing/PageHero";
+import { MARKETING_CONTACT } from "@/lib/marketing/site";
 import type { Metadata } from "next";
-import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Impressum",
-  description: "Impressum CarWo Dresden – Camper Vermietung.",
+  description: "Impressum CarWo Camper Vermietung Dresden.",
 };
 
 export default function ImpressumPage() {
   return (
-    <LegalPage title="Impressum">
-      <p>
-        CarWo
-        <br />
-        Am Galgenberg 46
-        <br />
-        01257 Dresden
-      </p>
-      <p>
-        Ausführliche Anbieterkennzeichnung und Kontaktdaten findet ihr auch
-        unter{" "}
-        <a
-          href="https://carwo.de"
-          className="font-semibold text-amber-800 underline-offset-2 hover:underline"
-          rel="noreferrer"
-          target="_blank"
-        >
-          carwo.de
-        </a>
-        .
-      </p>
-      <p>
-        <Link
-          href="/datenschutz"
-          className="font-semibold text-amber-800 underline-offset-2 hover:underline"
-        >
-          Datenschutzerklärung
-        </Link>
-        {" · "}
-        <Link
-          href="/agb"
-          className="font-semibold text-amber-800 underline-offset-2 hover:underline"
-        >
-          AGB
-        </Link>
-      </p>
-    </LegalPage>
+    <MarketingShell>
+      <PageHero
+        eyebrow="Rechtliches"
+        title="Impressum"
+        description="Angaben gemäß § 5 TMG – Stub mit Kontaktdaten. Ausführliche Rechtstexte folgen bzw. auf carwo.de."
+        primaryHref="/"
+        primaryLabel="Zur Startseite"
+        secondaryHref={undefined}
+        secondaryLabel={undefined}
+      />
+      <section className="mx-auto w-full max-w-3xl space-y-4 px-4 py-12 text-base leading-relaxed text-slate-700 sm:px-6">
+        <p>
+          <strong>CarWo</strong>
+          <br />
+          {MARKETING_CONTACT.addressLine1}
+          <br />
+          {MARKETING_CONTACT.addressLine2}
+        </p>
+        <p>
+          E-Mail:{" "}
+          <a
+            href={`mailto:${MARKETING_CONTACT.email}`}
+            className="font-semibold underline-offset-2 hover:underline"
+          >
+            {MARKETING_CONTACT.email}
+          </a>
+          <br />
+          Telefon:{" "}
+          <a
+            href={`tel:${MARKETING_CONTACT.phoneTel}`}
+            className="font-semibold underline-offset-2 hover:underline"
+          >
+            {MARKETING_CONTACT.phoneDisplay}
+          </a>
+        </p>
+        <p className="text-sm text-slate-500">
+          Hinweis: Diese Seite ist ein vorläufiger Stub. Vollständige
+          Impressumsangaben werden ergänzt.
+        </p>
+      </section>
+    </MarketingShell>
   );
 }

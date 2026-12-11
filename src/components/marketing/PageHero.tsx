@@ -13,6 +13,33 @@ type Props = {
   children?: ReactNode;
 };
 
+function isExternal(href: string) {
+  return /^https?:\/\//i.test(href);
+}
+
+function HeroLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className: string;
+  children: ReactNode;
+}) {
+  if (isExternal(href)) {
+    return (
+      <a href={href} className={className} target="_blank" rel="noreferrer">
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
 export function PageHero({
   eyebrow,
   title,
@@ -38,20 +65,20 @@ export function PageHero({
           {description}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link
+          <HeroLink
             href={primaryHref}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-carwo-yellow px-5 text-base font-semibold text-carwo-ink shadow-lg shadow-carwo-yellow/25 transition hover:brightness-105"
           >
             {primaryLabel}
             <ArrowRight className="h-4 w-4" />
-          </Link>
+          </HeroLink>
           {secondaryHref && secondaryLabel ? (
-            <Link
+            <HeroLink
               href={secondaryHref}
               className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 text-base font-semibold text-slate-800 transition hover:bg-slate-50"
             >
               {secondaryLabel}
-            </Link>
+            </HeroLink>
           ) : null}
         </div>
         {children}

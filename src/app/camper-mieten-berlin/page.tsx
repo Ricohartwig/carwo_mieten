@@ -4,16 +4,16 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Camper mieten Berlin – Abholung Dresden",
   description:
-    "Alternative zu Camper mieten in Berlin: Abholung bei CarWo in Dresden. Oft entspannter Start Richtung Sachsen & Tschechien.",
+    "Camper mieten aus Berlin: Abholung bei CarWo Dresden (ca. 2 Std.). Sächsische Schweiz und Roadtrips ab Sachsen.",
 };
 
 export default function CamperMietenBerlinPage() {
   return (
     <CityLanding
       city="Berlin"
-      travelHint="ca. 2–2,5 Stunden – dafür direkter Start Richtung Sächsische Schweiz und Tschechien."
-      title="Camper mieten ab Berlin – Abholung Dresden"
-      description="Statt in Berlin zu mieten: Camper bei CarWo in Dresden abholen und sofort Richtung Süden/Osten starten. Persönliche Übergabe am Galgenberg."
+      travelHint="ca. 2 Stunden mit dem Auto oder bequem per Bahn + Taxi/ÖPNV zum Galgenberg."
+      title="Camper mieten Berlin – Abholung in Dresden"
+      description="Wir haben keine Filiale in Berlin. Abholung und Rückgabe sind bei CarWo in Dresden – dafür startet ihr direkt in die Sächsische Schweiz und Mitteldeutschland."
     />
   );
 }
