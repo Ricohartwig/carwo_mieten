@@ -7,7 +7,11 @@ import { ReferralCard } from "@/components/renter/ReferralCard";
 import { useRenterData } from "@/components/renter/RenterDataContext";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
-import { mietklasseFamilyLabel, mietklasseLabel } from "@/lib/mietklassen";
+import {
+  isCategoryHeroImageUrl,
+  mietklasseFamilyLabel,
+  mietklasseLabel,
+} from "@/lib/mietklassen";
 import { formatCm, formatDateRangeDe, formatKg, formatLiters, todayIsoDate } from "@/lib/utils/format";
 import {
   AlertTriangle,
@@ -60,7 +64,11 @@ export function VehicleHome() {
               <img
                 src={vehicle.main_image_url}
                 alt={vehicle.name}
-                className="h-full w-full object-cover"
+                className={
+                  isCategoryHeroImageUrl(vehicle.main_image_url)
+                    ? "h-full w-full object-contain object-center p-4"
+                    : "h-full w-full object-cover"
+                }
               />
             ) : (
               <div className="flex h-full items-center justify-center text-slate-400">

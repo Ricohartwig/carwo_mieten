@@ -12,7 +12,7 @@ import {
 } from "@/components/renter/TripAbschlussScreen";
 import { useRenterData } from "@/components/renter/RenterDataContext";
 import { Badge } from "@/components/ui/Badge";
-import { mietklasseLabel } from "@/lib/mietklassen";
+import { isCategoryHeroImageUrl, mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
 import { formatCm, formatDateDe, formatKg } from "@/lib/utils/format";
 import {
@@ -82,7 +82,11 @@ export function StartHome() {
             <img
               src={vehicle.main_image_url}
               alt={vehicle.name}
-              className="h-full w-full object-cover"
+              className={
+                isCategoryHeroImageUrl(vehicle.main_image_url)
+                  ? "h-full w-full object-contain object-center p-4 pb-16"
+                  : "h-full w-full object-cover"
+              }
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-carwo-ink via-slate-800 to-carwo-ink text-slate-300">

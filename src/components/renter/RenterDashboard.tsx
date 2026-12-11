@@ -10,7 +10,7 @@ import { VideoPlayerModal } from "@/components/renter/VideoPlayerModal";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardDescription, CardTitle } from "@/components/ui/Card";
 import type { RenterDashboardData, RenterVideo } from "@/lib/data/renter";
-import { mietklasseLabel } from "@/lib/mietklassen";
+import { isCategoryHeroImageUrl, mietklasseLabel } from "@/lib/mietklassen";
 import { cn } from "@/lib/utils/cn";
 import {
   bookingStatusTone,
@@ -296,7 +296,11 @@ function StartTab({
             <img
               src={imageUrl}
               alt={vehicleName}
-              className="h-full w-full object-cover"
+              className={
+                isCategoryHeroImageUrl(imageUrl)
+                  ? "h-full w-full object-contain object-center p-4 pb-16"
+                  : "h-full w-full object-cover"
+              }
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-slate-300">
