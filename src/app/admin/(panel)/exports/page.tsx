@@ -1,3 +1,4 @@
+import { ExportsSubNav } from "@/components/admin/ExportsSubNav";
 import { Card, CardTitle } from "@/components/ui/Card";
 import {
   AlertTriangle,
@@ -56,9 +57,12 @@ export default function AdminExportsPage() {
           Exporte / PDF
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Druckseiten öffnen und im Browser als PDF speichern.
+          Druckseiten öffnen und im Browser als PDF speichern – oder unter
+          Auswertungen Kennzahlen prüfen.
         </p>
       </div>
+
+      <ExportsSubNav />
 
       <div className="grid gap-4 sm:grid-cols-2">
         {EXPORTS.map((item) => {
