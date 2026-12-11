@@ -8,6 +8,7 @@ import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Willkommen an Bord",
+  robots: { index: false, follow: false },
 };
 
 export const instant = false;

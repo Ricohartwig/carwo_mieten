@@ -11,12 +11,23 @@ const plusJakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "CarWo Dresden – Mein Camper",
+    default: "Camper mieten Dresden | CarWo",
     template: "%s · CarWo Camper",
   },
   description:
-    "Digitaler Fahrzeug-Guide, Erklärvideos & Service für deine CarWo Vermietung in Dresden.",
+    "Camper und Wohnmobile mieten in Dresden bei CarWo am Galgenberg – Verfügbarkeit prüfen, online anfragen, digitaler Guide für unterwegs.",
   applicationName: "CarWo Camper",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
+      "https://carwomietapp.vercel.app",
+  ),
+  keywords: [
+    "Camper mieten Dresden",
+    "Wohnmobil mieten Dresden",
+    "Campervan mieten Dresden",
+    "CarWo",
+    "Camperverleih Sachsen",
+  ],
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",

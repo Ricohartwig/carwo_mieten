@@ -4,6 +4,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Admin-Login",
+  robots: { index: false, follow: false },
 };
 
 export const instant = false;
