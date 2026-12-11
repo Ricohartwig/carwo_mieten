@@ -35,7 +35,7 @@ export const VERSION_HISTORY: VersionRelease[] = [
     items: [
       {
         text: "Mieter-CRM: KPIs, Filter/Sortierung, Stammkunden-Badge, Profilvollständigkeit, Schnellkontakt, Buchungen geplant/vergangen, Duplikat-Warnung",
-        status: "offen",
+        status: "live",
       },
     ],
   },
