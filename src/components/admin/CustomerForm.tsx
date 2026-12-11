@@ -27,9 +27,28 @@ export function CustomerForm({ customer }: Props) {
   return (
     <form action={formAction} className="space-y-5">
       {state.error ? (
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {state.error}
-        </p>
+        <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p>{state.error}</p>
+          {state.duplicateCustomerId ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href={`/admin/customers/${state.duplicateCustomerId}`}
+                className="font-semibold underline-offset-4 hover:underline"
+              >
+                Bestehenden Mieter öffnen
+              </Link>
+              <label className="inline-flex items-center gap-2 text-red-900">
+                <input
+                  type="checkbox"
+                  name="force_create"
+                  value="1"
+                  className="h-4 w-4 rounded border-red-300"
+                />
+                Trotzdem neuen Mieter anlegen
+              </label>
+            </div>
+          ) : null}
+        </div>
       ) : null}
       {state.success ? (
         <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
