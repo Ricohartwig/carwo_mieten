@@ -34,8 +34,8 @@ export default function AdminCustomersPage() {
           Mieter
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Stammdaten pflegen, Adressen hinterlegen und Buchungen je Mieter
-          einsehen. Doppelte werden über E-Mail/Telefon erkannt.
+          CRM-Übersicht: suchen, filtern, Stammkunden erkennen, Kontakte
+          vervollständigen. Doppelte über E-Mail/Telefon mergen.
         </p>
       </div>
       <Suspense

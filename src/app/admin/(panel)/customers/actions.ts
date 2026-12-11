@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 export type CustomerActionState = {
   error?: string;
   success?: string;
+  /** Bei E-Mail-Duplikat beim Anlegen. */
+  duplicateCustomerId?: string;
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -64,6 +66,23 @@ export async function createCustomerAction(
 
   try {
     const supabase = createAdminClient();
+    const force = String(formData.get("force_create") ?? "") === "1";
+
+    if (parsed.payload.email && !force) {
+      const { data: existing } = await supabase
+        .from("customers")
+        .select("id, name")
+        .eq("email", parsed.payload.email)
+        .limit(1)
+        .maybeSingle();
+      if (existing) {
+        return {
+          error: `E-Mail bereits bei „${existing.name}“ hinterlegt. Bestehenden Mieter öffnen oder erneut speichern mit Bestätigung.`,
+          duplicateCustomerId: existing.id,
+        };
+      }
+    }
+
     const { data, error } = await supabase
       .from("customers")
       .insert(parsed.payload)

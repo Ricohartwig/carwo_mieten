@@ -1067,6 +1067,14 @@ export function rentalSettingsMap(
 
 export type CustomerWithBookingCount = Customer & {
   booking_count: number;
+  /** Bestätigte/aktive Buchungen (nicht Anfrage/Storno). */
+  confirmed_booking_count: number;
+  /** Nächster Starttermin (heute oder später), sonst null. */
+  next_start_date: string | null;
+  /** Letzter Starttermin in der Vergangenheit, sonst null. */
+  last_start_date: string | null;
+  /** Ab 2 bestätigten Buchungen. */
+  is_stammkunde: boolean;
 };
 
 export type CustomerDetail = Customer & {
@@ -1085,19 +1093,26 @@ export type CustomerDetail = Customer & {
       vehicles: Pick<Vehicle, "id" | "name" | "license_plate"> | null;
     }
   >;
+  confirmed_booking_count: number;
+  is_stammkunde: boolean;
+  next_booking: CustomerDetail["bookings"][number] | null;
+  last_booking: CustomerDetail["bookings"][number] | null;
 };
 
 export async function listCustomers(): Promise<CustomerWithBookingCount[]> {
   const supabase = await requireAdmin();
   if (!supabase) return [];
 
+  const today = berlinTodayIsoDate();
   const [{ data, error }, { data: bookingRows, error: bookingError }] =
     await Promise.all([
       supabase
         .from("customers")
         .select("*")
         .order("name", { ascending: true }),
-      supabase.from("bookings").select("customer_id"),
+      supabase
+        .from("bookings")
+        .select("customer_id, start_date, booking_status"),
     ]);
 
   if (error) {
@@ -1108,17 +1123,55 @@ export async function listCustomers(): Promise<CustomerWithBookingCount[]> {
     console.error("listCustomers:bookings", bookingError.message);
   }
 
-  const counts = new Map<string, number>();
+  type Agg = {
+    count: number;
+    confirmed: number;
+    next: string | null;
+    last: string | null;
+  };
+  const stats = new Map<string, Agg>();
+
   for (const row of bookingRows ?? []) {
     const id = (row as { customer_id?: string | null }).customer_id;
     if (!id) continue;
-    counts.set(id, (counts.get(id) ?? 0) + 1);
+    const start = String(
+      (row as { start_date?: string }).start_date ?? "",
+    );
+    const status = String(
+      (row as { booking_status?: string }).booking_status ?? "",
+    );
+    const current = stats.get(id) ?? {
+      count: 0,
+      confirmed: 0,
+      next: null,
+      last: null,
+    };
+    current.count += 1;
+    if (status !== "anfrage" && status !== "storniert") {
+      current.confirmed += 1;
+    }
+    if (start) {
+      if (start >= today) {
+        if (!current.next || start < current.next) current.next = start;
+      } else if (!current.last || start > current.last) {
+        current.last = start;
+      }
+    }
+    stats.set(id, current);
   }
 
-  return ((data ?? []) as Customer[]).map((customer) => ({
-    ...customer,
-    booking_count: counts.get(customer.id) ?? 0,
-  }));
+  return ((data ?? []) as Customer[]).map((customer) => {
+    const agg = stats.get(customer.id);
+    const confirmed = agg?.confirmed ?? 0;
+    return {
+      ...customer,
+      booking_count: agg?.count ?? 0,
+      confirmed_booking_count: confirmed,
+      next_start_date: agg?.next ?? null,
+      last_start_date: agg?.last ?? null,
+      is_stammkunde: confirmed >= 2,
+    };
+  });
 }
 
 /** Mieter mit gleicher E-Mail oder Telefonnummer (normalisiert). */
@@ -1310,9 +1363,24 @@ export async function getCustomer(id: string): Promise<CustomerDetail | null> {
     };
   });
 
+  const today = berlinTodayIsoDate();
+  const confirmed = normalizedBookings.filter(
+    (b) => b.booking_status !== "anfrage" && b.booking_status !== "storniert",
+  );
+  const upcoming = normalizedBookings
+    .filter((b) => b.start_date >= today && b.booking_status !== "storniert")
+    .sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const past = normalizedBookings
+    .filter((b) => b.start_date < today)
+    .sort((a, b) => b.start_date.localeCompare(a.start_date));
+
   return {
     ...(data as Customer),
     bookings: normalizedBookings,
+    confirmed_booking_count: confirmed.length,
+    is_stammkunde: confirmed.length >= 2,
+    next_booking: upcoming[0] ?? null,
+    last_booking: past[0] ?? null,
   };
 }
 
